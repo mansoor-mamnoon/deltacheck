@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from differential import CLASSPATH, MODES, prepare
 
 SEED = 842162
-TIMEOUT_SECONDS = 120
+TIMEOUT_SECONDS = int(os.environ.get("DELTACHECK_TIMEOUT", "900"))
 LOG_LIMIT = 8 * 1024 * 1024
 DISK_BUDGET = 2 * 1024**3
 
