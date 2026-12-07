@@ -6,21 +6,35 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
+import tla2sany.semantic.ExprNode;
 import tla2sany.semantic.LetInNode;
 import tla2sany.semantic.ModuleNode;
 import tla2sany.semantic.OpApplNode;
 import tla2sany.semantic.OpDefNode;
 import tla2sany.semantic.SemanticNode;
+import tla2sany.semantic.SymbolNode;
 import tla2sany.st.Location;
 import tlc2.tool.Action;
 import tlc2.tool.BuiltInOPs;
 import tlc2.util.Context;
+import tlc2.util.Vect;
+import tlc2.value.impl.BoolValue;
+import tlc2.value.impl.IntValue;
+import tlc2.value.impl.ModelValue;
+import tlc2.value.impl.SetEnumValue;
+import tlc2.value.impl.StringValue;
+import tlc2.value.impl.Value;
 import util.FilenameToStream.TLAFile;
 
+import static tla2sany.semantic.LevelConstants.ActionLevel;
+import static tla2sany.semantic.LevelConstants.VariableLevel;
 import static tlc2.tool.ToolGlobals.*;
 
 final class Certificates {
@@ -28,23 +42,76 @@ final class Certificates {
     private final Model model;
     private final ModuleNode root;
     private final List<String> lines;
-    private final List<String> configuration;
+    private final Map<String, ConfigValue> configuration;
+    private final boolean factorTargets;
+    private final boolean factorGuards = Boolean.getBoolean("deltacheck.factorGuards");
     private final boolean certifiedEnvironment;
 
-    record Version(String root, List<String> schema, List<String> constants, List<String> definitions) {}
-    record Group(String name, Action action, Version version, int[] reads, int[] residual) {}
+    record ConfigValue(String tag, Object value) {}
+    record Binding(String name, ConfigValue value) {}
+    record Version(String root, List<String> schema, List<Binding> constants, List<String> definitions) {}
+    record RowVersion(Version action, Version targetPredicate) {}
+    record Witnesses(List<OpApplNode> quantifiers, ExprNode guard,
+                     OpDefNode effect, List<SymbolNode> arguments) {}
+    record Group(String name, Action action, Version version, RowVersion rowVersion,
+                 Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {}
 
     Certificates(Model model, Path file) throws IOException {
         this.model = model;
         root = model.tool.getSpecProcessor().getRootModule();
         lines = Files.readAllLines(file);
         var cfg = model.tool.getModelConfig();
-        configuration = new ArrayList<>(cfg.getRawConstants());
+        configuration = readConfiguration(cfg.getConstants());
+        factorTargets = Boolean.parseBoolean(System.getProperty("deltacheck.factorTargets", "true"));
         var modules = model.tool.getSpecProcessor().getModuleTbl().getModuleNodes();
-        certifiedEnvironment = root.getInstances().length == 0 && root.getInnerModules().length == 0
+        certifiedEnvironment = configuration != null && root.getInstances().length == 0 && root.getInnerModules().length == 0
             && cfg.getOverrides().isEmpty() && cfg.getModOverrides().isEmpty() && cfg.getModConstants().isEmpty()
             && Arrays.stream(modules).allMatch(module -> module == root || officialModule(module))
             && lines.stream().allMatch(line -> line.chars().allMatch(c -> c >= 32 && c < 127));
+    }
+
+    private Map<String, ConfigValue> readConfiguration(Vect<?> assignments) {
+        var declared = new HashSet<String>();
+        for (var constant : root.getConstantDecls()) {
+            if (constant.getArity() != 0) {
+                return null;
+            }
+            declared.add(constant.getName().toString());
+        }
+        var bindings = new HashMap<String, ConfigValue>();
+        for (int i = 0; i < assignments.size(); i++) {
+            if (!(assignments.elementAt(i) instanceof Vect<?> fields) || fields.size() != 2
+                    || !(fields.elementAt(0) instanceof String name) || !declared.contains(name)
+                    || !(fields.elementAt(1) instanceof Value value)) {
+                return null;
+            }
+            ConfigValue encoded = encode(value);
+            if (encoded == null || bindings.putIfAbsent(name, encoded) != null) {
+                return null;
+            }
+        }
+        return Map.copyOf(bindings);
+    }
+
+    private static ConfigValue encode(Value value) {
+        return switch (value) {
+            case IntValue atom -> new ConfigValue("int", atom.val);
+            case BoolValue atom -> new ConfigValue("bool", atom.val);
+            case StringValue atom -> new ConfigValue("string", atom.val.toString());
+            case ModelValue atom -> new ConfigValue("model", atom.val.toString());
+            case SetEnumValue set -> {
+                var values = new ArrayList<ConfigValue>();
+                for (Value child : set.elems.toArray()) {
+                    ConfigValue encoded = encode(child);
+                    if (encoded == null) {
+                        yield null;
+                    }
+                    values.add(encoded);
+                }
+                yield new ConfigValue("set", List.copyOf(values));
+            }
+            default -> null;
+        };
     }
 
     private boolean officialModule(ModuleNode module) {
@@ -66,7 +133,7 @@ final class Certificates {
             var nativeActions = model.tool.getActions();
             var fresh = new ArrayList<Group>(nativeActions.length);
             for (int i = 0; i < nativeActions.length; i++) {
-                fresh.add(new Group("uncached-" + i, nativeActions[i], null, null, null));
+                fresh.add(new Group("uncached-" + i, nativeActions[i], null, null, null, null, null, null));
             }
             return fresh;
         }
@@ -90,16 +157,108 @@ final class Certificates {
     }
 
     private Group group(OpDefNode def) {
+        return factorTargets ? factoredGroup(def) : wholeGroup(def);
+    }
+
+    private Group factoredGroup(OpDefNode def) {
+        if (def.getBody() instanceof OpApplNode conjunction && conjunction.getArgs().length == 2
+                && (opcode(conjunction) == OPCODE_land || opcode(conjunction) == OPCODE_cl)
+                && conjunction.getArgs()[1] instanceof OpApplNode primed
+                && opcode(primed) == OPCODE_prime) {
+            OpDefNode action = rootNullary(conjunction.getArgs()[0]);
+            OpDefNode predicate = rootNullary(primed.getArgs()[0]);
+            if (action != null && predicate != null && predicate.getLevel() <= VariableLevel) {
+                var transitionScan = new Scan();
+                var predicateScan = new Scan();
+                if (transitionScan.definition(action, true) && predicateScan.definition(predicate, false)) {
+                    return executableGroup(def.getName().toString(), action, transitionScan,
+                        predicateScan.version(), executable(predicate));
+                }
+            }
+        }
+        return wholeGroup(def);
+    }
+
+    private OpDefNode rootNullary(SemanticNode node) {
+        if (node instanceof OpApplNode call && call.getOperator() instanceof OpDefNode def
+                && def.getArity() == 0 && def.getOriginallyDefinedInModuleNode() == root
+                && def.getSource() == def) {
+            return def;
+        }
+        return null;
+    }
+
+    private Group wholeGroup(OpDefNode def) {
         var scan = new Scan();
-        boolean reusable = scan.definition(def, true);
-        var action = new Action(model.tool, def.getBody(), Context.Empty, def);
-        Version version = reusable ? new Version(root.getName().toString(), model.schema,
-            List.copyOf(configuration), List.copyOf(scan.sources)) : null;
+        if (!scan.definition(def, true)) {
+            return new Group(def.getName().toString(), executable(def), null, null, null, null,
+                scan.reads.stream().toArray(), residual(scan));
+        }
+        return executableGroup(def.getName().toString(), def, scan, null, null);
+    }
+
+    private Group executableGroup(String name, OpDefNode definition, Scan whole,
+                                  Version predicateVersion, Action predicate) {
+        Version version = whole.version();
+        var row = new RowVersion(version, predicateVersion);
+        var witnesses = factorGuards ? splitWitnesses(definition.getBody()) : null;
+        if (witnesses != null) {
+            var effect = new Scan();
+            if (effect.definition(witnesses.effect(), true)) {
+                return new Group(name, executable(witnesses.effect()), effect.version(), row,
+                    predicate, witnesses, effect.reads.stream().toArray(), residual(effect));
+            }
+        }
+        return new Group(name, executable(definition), version, row, predicate, null,
+            whole.reads.stream().toArray(), residual(whole));
+    }
+
+    private Witnesses splitWitnesses(ExprNode body) {
+        var quantifiers = new ArrayList<OpApplNode>();
+        var bound = new HashSet<SymbolNode>();
+        while (body instanceof OpApplNode quantifier && opcode(quantifier) == OPCODE_be) {
+            if (Arrays.stream(quantifier.getBdedQuantBounds()).anyMatch(b -> b.getLevel() > VariableLevel)) {
+                return null;
+            }
+            quantifiers.add(quantifier);
+            for (var variables : quantifier.getBdedQuantSymbolLists()) {
+                bound.addAll(Arrays.asList(variables));
+            }
+            if (!(quantifier.getArgs()[0] instanceof ExprNode inner)) {
+                return null;
+            }
+            body = inner;
+        }
+        if (quantifiers.isEmpty() || !(body instanceof OpApplNode conjunction)
+                || (opcode(conjunction) != OPCODE_land && opcode(conjunction) != OPCODE_cl)
+                || conjunction.getArgs().length != 2
+                || !(conjunction.getArgs()[0] instanceof ExprNode guard) || guard.getLevel() > VariableLevel
+                || !(conjunction.getArgs()[1] instanceof OpApplNode application)
+                || !(application.getOperator() instanceof OpDefNode effect)
+                || effect.getOriginallyDefinedInModuleNode() != root || effect.getSource() != effect
+                || effect.getLevel() != ActionLevel) {
+            return null;
+        }
+        var arguments = new ArrayList<SymbolNode>();
+        for (var argument : application.getArgs()) {
+            if (!(argument instanceof OpApplNode reference) || reference.getArgs().length != 0
+                    || !bound.contains(reference.getOperator())) {
+                return null;
+            }
+            arguments.add(reference.getOperator());
+        }
+        return new Witnesses(List.copyOf(quantifiers), guard, effect, List.copyOf(arguments));
+    }
+
+    private Action executable(OpDefNode def) {
+        return new Action(model.tool, def.getBody(), Context.Empty, def);
+    }
+
+    private int[] residual(Scan scan) {
         var written = new BitSet(model.schema.size());
         written.set(0, model.schema.size());
         written.andNot(scan.copies);
-        return new Group(def.getName().toString(), action, version,
-            scan.reads.stream().toArray(), written.stream().toArray());
+        return written.stream().toArray();
     }
 
     private static int opcode(OpApplNode call) {
@@ -126,6 +285,13 @@ final class Certificates {
         final Set<Visit> visited = new HashSet<>();
         final BitSet reads = new BitSet();
         final BitSet copies = new BitSet();
+        final Set<String> constants = new TreeSet<>();
+
+        Version version() {
+            return new Version(root.getName().toString(), model.schema,
+                constants.stream().map(name -> new Binding(name, configuration.get(name))).toList(),
+                List.copyOf(sources));
+        }
 
         boolean definition(OpDefNode def, boolean top) {
             var origin = def.getOriginallyDefinedInModuleNode();
@@ -153,7 +319,7 @@ final class Certificates {
         boolean expression(SemanticNode node, boolean conjunct) {
             if (node instanceof LetInNode let) {
                 return Arrays.stream(let.getLets()).allMatch(def -> definition(def, false))
-                    && expression(let.getBody(), false);
+                    && expression(let.getBody(), conjunct);
             }
             if (!(node instanceof OpApplNode call)) {
                 return switch (node.getKind()) {
@@ -165,10 +331,16 @@ final class Certificates {
             int opcode = opcode(call);
             if (conjunct && opcode == OPCODE_unchanged) {
                 var slots = new BitSet();
-                if (copySlots(call.getArgs()[0], slots)) {
+                var aliases = new ArrayList<String>();
+                if (copySlots(call.getArgs()[0], slots, aliases, new HashSet<>())) {
                     copies.or(slots);
+                    sources.addAll(aliases);
                     return true;
                 }
+            }
+            if (opcode == OPCODE_prime && call.getArgs()[0] instanceof OpApplNode referenced
+                    && referenced.getOperator().getKind() == VariableDeclKind) {
+                return model.schema.contains(referenced.getOperator().getName().toString());
             }
             switch (call.getOperator().getKind()) {
                 case VariableDeclKind -> {
@@ -190,7 +362,14 @@ final class Certificates {
                         return false;
                     }
                 }
-                case FormalParamKind, BoundSymbolKind, ConstantDeclKind -> {
+                case ConstantDeclKind -> {
+                    String name = call.getOperator().getName().toString();
+                    if (call.getOperator().getArity() != 0 || !configuration.containsKey(name)) {
+                        return false;
+                    }
+                    constants.add(name);
+                }
+                case FormalParamKind, BoundSymbolKind -> {
                     if (call.getOperator().getArity() != 0) {
                         return false;
                     }
@@ -205,12 +384,26 @@ final class Certificates {
                 && Arrays.stream(call.getArgs()).allMatch(arg -> expression(arg, nestedConjunct));
         }
 
-        boolean copySlots(SemanticNode node, BitSet result) {
+        boolean copySlots(SemanticNode node, BitSet result, List<String> aliases, Set<OpDefNode> expanding) {
             if (!(node instanceof OpApplNode call)) {
                 return false;
             }
             if (opcode(call) == OPCODE_tup) {
-                return Arrays.stream(call.getArgs()).allMatch(arg -> copySlots(arg, result));
+                return Arrays.stream(call.getArgs()).allMatch(arg -> copySlots(arg, result, aliases, expanding));
+            }
+            var alias = rootNullary(call);
+            if (alias != null) {
+                if (alias.getInRecursive() || !expanding.add(alias)) {
+                    return false;
+                }
+                try {
+                    aliases.add("copy:" + alias.getName() + ":" + slice(alias.getLocation()));
+                    return copySlots(alias.getBody(), result, aliases, expanding);
+                } catch (IndexOutOfBoundsException | IllegalArgumentException ex) {
+                    return false;
+                } finally {
+                    expanding.remove(alias);
+                }
             }
             if (call.getOperator().getKind() != VariableDeclKind) {
                 return false;

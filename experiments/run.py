@@ -22,9 +22,9 @@ LOG_LIMIT = 8 * 1024 * 1024
 DISK_BUDGET = 2 * 1024**3
 
 
-def performance(mode, paths, destination):
+def performance(mode, paths, destination, java_options=()):
     timer = ["/usr/bin/time", "-lp" if platform.system() == "Darwin" else "-v"]
-    cmd = timer + ["java", "-XX:+UseParallelGC", "-Xms128m", "-Xmx2g", "-cp", CLASSPATH,
+    cmd = timer + ["java", "-XX:+UseParallelGC", "-Xms128m", "-Xmx2g", *java_options, "-cp", CLASSPATH,
                    "deltacheck.Sequence", mode, "-"]
     cmd.extend(str(path.resolve()) for pair in paths for path in pair)
     destination.mkdir(parents=True, exist_ok=True)

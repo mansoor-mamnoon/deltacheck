@@ -14,7 +14,7 @@ import static deltacheck.Certificates.Group;
 import static deltacheck.Model.State;
 
 final class Repair {
-    private record Identity(String name, Certificates.Version version) {}
+    private record Identity(String name, Certificates.RowVersion version) {}
     private record Snapshot(List<String> schema, List<Identity> groups, Set<State> initial,
                             Map<State, State> parents, Map<State, List<List<State>>> rows) {}
     private Snapshot old;
@@ -109,7 +109,7 @@ final class Repair {
                 rows.put(state, row);
             }
         }
-        old = new Snapshot(model.schema, groups.stream().map(group -> new Identity(group.name(), group.version())).toList(),
+        old = new Snapshot(model.schema, groups.stream().map(group -> new Identity(group.name(), group.rowVersion())).toList(),
             roots, parents, rows);
         var edges = new LinkedHashMap<State, Set<State>>();
         State bad = null;
@@ -143,8 +143,8 @@ final class Repair {
         for (int i = 0; i < groups.size(); i++) {
             var group = groups.get(i);
             Integer previous = previousByName.get(group.name());
-            if (previous != null && group.version() != null
-                    && group.version().equals(old.groups.get(previous).version())) {
+            if (previous != null && group.rowVersion() != null
+                    && group.rowVersion().equals(old.groups.get(previous).version())) {
                 result[i] = previous;
             }
         }

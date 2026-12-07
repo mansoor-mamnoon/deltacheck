@@ -194,6 +194,47 @@ def targeted(output):
         revisions.append((module, path))
     return revisions
 
+
+def bound_changes(output):
+    fixture = (ROOT / "specs" / "generated" / "fixture" / "Fixture.tla").read_text()
+    fixture = fixture.replace("VARIABLE x, y", "CONSTANT Limit\nVARIABLE x, y")
+    fixture = fixture.replace(r"Next == Step \/ Toggle", r"""Inside == x + y <= Limit
+BoundStep == Step /\ Inside'
+BoundToggle == Toggle /\ Inside'
+Next == BoundStep \/ BoundToggle""")
+    fixture = fixture.replace("y' = 1-y", r"y' \in {0, 1}")
+    fixture = fixture.replace(r"UNCHANGED y", "UNCHANGED FrameY")
+    fixture = fixture.replace(r"UNCHANGED x", "UNCHANGED FrameX")
+    fixture = fixture.replace("\nStep ==", "\nFrameY == <<y>>\nFrameX == x\n\nStep ==")
+    config = "CONSTANT Limit = {limit}\nINIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n"
+    revisions = []
+    for index, (source, limit) in enumerate([
+        (fixture, 2),
+        (fixture, 1),
+        (fixture, 2),
+        (fixture.replace("x + y <= Limit", "x + y < Limit"), 2),
+    ]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Fixture.tla", folder / "Fixture.cfg"
+        module.write_text(source)
+        cfg.write_text(config.format(limit=limit))
+        revisions.append((module, cfg))
+    return revisions
+
+
+def check_bound_reuse(work):
+    projected_log = (work / "projected" / "run.log").read_text()
+    warm = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", projected_log, re.M)][1:]
+    # Both raw actions survive every bound edit, with separate keys for x and y.
+    assert [row["states"] for row in warm] == [3, 5, 3]
+    assert all(row["projected_groups"] == row["kept_groups"] == 2 for row in warm)
+    assert all(row["evaluations"] == 0 for row in warm)
+    repair_log = (work / "repair" / "run.log").read_text()
+    rows = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", repair_log, re.M)]
+    # Previously filtered adjacency is a different cache and must be dropped.
+    assert all(row["reused_rows"] == 0 for row in rows)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -204,10 +245,13 @@ def main():
     batches = prepare(ROOT / ".work" / "corpus")
     batches["random"] = randomized(root / "random-input", trials=12 if args.smoke else 64)
     batches["targeted"] = targeted(root / "targeted-input")
-    selected = args.only or (["ring-history", "targeted", "random"] if args.smoke else list(batches))
+    batches["bounds"] = bound_changes(root / "bounds-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
+        if name == "bounds":
+            check_bound_reuse(root / name)
         print(name, json.dumps({**summary[name], "stock": len(summary[name]["stock"])}), flush=True)
     (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
