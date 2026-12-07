@@ -18,7 +18,7 @@ LABEL = {"twophase-4": "2PC (4)", "twophase-5": "2PC (5)", "ring-4": "Ring (4)",
 
 def write_csv(path, rows):
     with path.open("w", newline="") as file:
-        table = csv.DictWriter(file, rows[0].keys())
+        table = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
         table.writeheader()
         table.writerows(rows)
 
@@ -165,7 +165,7 @@ def latex(rows, by_revision, count, correctness):
         "ABProjFirst": f'{ab["first_ms"]:.0f}',
         "ABFreshFirst": f'{ab_fresh["first_ms"]:.0f}',
         "ABFullPrepare": f'{ab_full["prepare_ms"]:.0f}',
-        "ABProjPrepare": f'{ab["prepare_ms"]:.0f}', 
+        "ABProjPrepare": f'{ab["prepare_ms"]:.0f}',
         "ABProjLow": f'{ab["low"]:.2f}',
         "ABProjHigh": f'{ab["high"]:.2f}',
         "ABFreshSpeed": f'{ab_fresh["ratio"]:.2f}',
