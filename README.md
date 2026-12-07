@@ -45,7 +45,7 @@ A direct invocation takes an ordered list of module/configuration pairs. Use a d
       specs/generated/fixture/Fixture.tla specs/generated/fixture/Fixture.cfg \
       specs/generated/fixture/Fixture.tla specs/generated/fixture/Fixture.cfg
 
-Inputs use TLC INIT and NEXT with state invariants and CHECK_DEADLOCK FALSE. The checker requires finite state values and supports neither symmetry, TLC constraints, nor temporal properties through this entry point. Uncertified action definitions and shapes use fresh TLC evaluation. Cache and graph state live in one JVM per revision sequence.
+Inputs use TLC INIT and NEXT with state invariants, optional state CONSTRAINTs and CHECK_DEADLOCK FALSE. The checker requires finite state values and supports neither symmetry, action constraints, nor temporal properties through this entry point. Uncertified action definitions and shapes use fresh TLC evaluation. Cache and graph state live in one JVM per revision sequence.
 
 ## Historical protocol replay
 
@@ -80,18 +80,32 @@ includes a negative control that exposes stale filtered adjacency. See
 - **Lean 4 mechanization** of memo restoration, target factoring, guard plans, store
   validity across revision sequences and witness-repair exactness:
   [theory/lean](theory/lean/README.md).
+- **Multi-module specifications.** Definitions from modules the root `EXTENDS` in its own
+  directory (the common `MCSpec.tla` wrapper pattern) are certified by module-qualified
+  source text.
+- **TLC state constraints.** `CONSTRAINT` follows TLC: initial states and successors
+  outside the constraint are discarded. It is treated as a target restriction, so raw
+  rows survive constraint edits.
+- **Mined real histories.** `benchmarks/mine_history.py --source {examples,mongo,tidb,etcd}`
+  takes every commit that touched a spec's directory in a pinned repository, following
+  renames. It normalizes each configuration to the supported safety fragment and keeps
+  revisions that finish within the state budget. `experiments/mined_eval.py` validates
+  every mined revision against stock TLC and times the variants and ablations.
+  `experiments/summarize_mined.py` produces the tables.
+- **Mutation campaign.** `python3 tests/mutants.py` injects one certificate or store fault
+  at a time (`-Ddeltacheck.mutant=NAME`) and requires the differential suite to detect it.
 - **Soundness regression found and fixed.** The full differential suite caught an early
   version of the guard planner that omitted inline effect text from certificates. A
   dedicated witness series now reproduces that failure when the fix is reverted.
-- Differential suite: 118 revisions × 10 modes agree with stock TLC on complete state
+- Differential suite: 132 revisions × 10 modes agree with stock TLC on complete state
   sets, edge sets and verdicts (`python3 tests/differential.py`, about 4 minutes).
   `DELTACHECK_JAVA_OPTS` passes JVM flags, `--work` selects a work directory, and
   `-Ddeltacheck.debug=true` lists each action group's plan and certificate.
 
 ### In progress
 
-- Mining real revision sequences from the full `tlaplus/Examples` history for a larger
-  historical evaluation.
+- Mining and evaluating real revision sequences from `tlaplus/Examples`, MongoDB,
+  TiDB and etcd histories, plus the mutation campaign.
 - Re-timing MongoDB, FLASH and TiDB with guard plans, plus guard and content-addressing
   ablations.
 - Rewriting the manuscript around the new results (`paper/oopsla.tex`).
