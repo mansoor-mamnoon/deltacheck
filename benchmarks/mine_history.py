@@ -116,15 +116,21 @@ def sections(cfg):
     return [(keyword, "\n".join(lines)) for keyword, lines in result]
 
 
-def specification(module, name):
-    """Return Init and Next names for `name == Init /\\ [][Next]_vars [/\\ fairness]`."""
-    match = re.search(rf"(?ms)^{re.escape(name)}\s*==\s*(.*?)(?=^\S|\Z)", module)
-    if not match:
-        return None
-    body = re.sub(r"\(\*.*?\*\)|\\\*[^\n]*", "", match[1], flags=re.S)
-    init = re.match(r"\s*(?:/\\\s*)?(\w+)\s*/\\", body)
-    step = re.search(r"\[\]\s*\[\s*(\w+)\s*\]_", body)
-    return (init[1], step[1]) if init and step else None
+def specification(texts, name, depth=0):
+    """Return Init and Next names for `name == Init /\\ [][Next]_vars [/\\ fairness]`, searching
+    every module text and following an indirection such as `Spec == SafeSpec /\\ Liveness`."""
+    for module in texts:
+        match = re.search(rf"(?ms)^{re.escape(name)}\s*==\s*(.*?)(?=^\S|\Z)", uncommented(module))
+        if not match:
+            continue
+        body = match[1]
+        init = re.match(r"\s*(?:/\\\s*)?(\w+)\s*/\\", body)
+        step = re.search(r"\[\]\s*\[\s*(\w+)\s*\]_", body)
+        if init and step:
+            return init[1], step[1]
+        if init and depth < 3:
+            return specification(texts, init[1], depth + 1)
+    return None
 
 
 def uncommented(module):
@@ -209,9 +215,7 @@ def normalize(module, cfg, dependencies=()):
         elif keyword == "NEXT":
             step = text.split()[0] if text.split() else None
         elif keyword == "SPECIFICATION":
-            selected = None
-            for candidate in (module, *dependencies):
-                selected = selected or (specification(candidate, text.split()[0]) if text.split() else None)
+            selected = specification([module, *dependencies], text.split()[0]) if text.split() else None
             if not selected:
                 return None, "specification is not Init /\\ [][Next]_vars"
             init, step = selected
@@ -238,7 +242,8 @@ def reference_run(module_path, cfg_path, budget, timeout):
     row = re.search(r"^DC_SEQUENCE (.*)$", result.stdout, re.M)
     if result.returncode != 0 or not row:
         lines = (result.stdout + result.stderr).strip().splitlines()
-        return None, (lines[-1] if lines else f"exit {result.returncode}")[:200]
+        informative = [line for line in lines if re.search(r"Exception|Error|error", line)]
+        return None, ((informative or lines or [f"exit {result.returncode}"])[0]).strip()[:200]
     return json.loads(row[1]), None
 
 
@@ -343,6 +348,7 @@ def main():
                "timeout_seconds": args.timeout, "configurations": len(manifest) + len(rejected),
                "sequences": len(sequences),
                "revisions": sum(len(entry["revisions"]) for entry in sequences)}
+    output.mkdir(parents=True, exist_ok=True)
     (output / "manifest.json").write_text(json.dumps(
         {"summary": summary, "sequences": manifest, "rejected": rejected}, indent=2) + "\n")
     print(json.dumps(summary))
