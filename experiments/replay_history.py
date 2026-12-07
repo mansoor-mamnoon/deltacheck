@@ -22,6 +22,9 @@ VARIANTS = (
     ("combined_reset_memo", "combined", ("-Ddeltacheck.resetMemo=true",)),
     ("unfactored_fresh_projected", "fresh_projected", ("-Ddeltacheck.factorTargets=false",)),
     ("unfactored_projected", "projected", ("-Ddeltacheck.factorTargets=false",)),
+    ("projected_no_guards", "projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("fresh_projected_no_guards", "fresh_projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("projected_by_name", "projected", ("-Ddeltacheck.contentAddressed=false",)),
 )
 SEED = 705412
 
@@ -42,7 +45,7 @@ def main():
     revisions = fetch(folder / "inputs", ROOT / ".deps" / "historical")
     table = folder / "timings.jsonl"
     manifest_path = folder / "timing-manifest.json"
-    variants = VARIANTS if args.model != "flash" else VARIANTS[:6]
+    variants = VARIANTS if args.model != "flash" else VARIANTS[:6] + VARIANTS[8:]
     if not args.validate_only:
         classes = sorted((ROOT / ".build" / "deltacheck").glob("*.class"))
         if not classes:
