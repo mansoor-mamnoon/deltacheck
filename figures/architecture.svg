@@ -5,14 +5,11 @@
   <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
     <text x="36" y="47" font-size="26" font-weight="700" fill="#10283b">DeltaCheck verification architecture</text>
     <text x="36" y="73" font-size="15" fill="#475e70">Finite TLA+ safety checking across an ordered revision sequence</text>
-    <g fill="none" stroke="#587184" stroke-width="2">
-      <path d="M 410 158 V 176 H 325 V 189"/>
-      <path d="M 550 158 V 176 H 765 V 189"/>
-      <path d="M 325 269 V 284"/>
-      <path d="M 325 373 V 388"/>
-      <path d="M 325 479 V 523"/>
-      <path d="M 765 373 V 505 H 671 V 523"/>
-    </g>
+    <path d="M409 158 H411 V175 H326 V189 H324 V177 H409 Z
+             M549 158 H551 V175 H766 V189 H764 V177 H549 Z
+             M324 269 H326 V284 H324 Z M324 373 H326 V388 H324 Z
+             M324 479 H326 V523 H324 Z M764 373 H766 V506 H672 V523
+             H670 V504 H764 Z" fill="#587184"/>
     <path d="M 320 187 h 10 l -5 8 z M 760 187 h 10 l -5 8 z
              M 320 282 h 10 l -5 8 z M 320 386 h 10 l -5 8 z
              M 320 521 h 10 l -5 8 z M 666 521 h 10 l -5 8 z" fill="#587184"/>
