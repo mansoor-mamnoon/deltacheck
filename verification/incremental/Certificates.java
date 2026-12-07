@@ -51,8 +51,19 @@ final class Certificates {
     record Binding(String name, ConfigValue value) {}
     record Version(String root, List<String> schema, List<Binding> constants, List<String> definitions) {}
     record RowVersion(Version action, Version targetPredicate) {}
-    record Witnesses(List<OpApplNode> quantifiers, ExprNode guard,
-                     OpDefNode effect, List<SymbolNode> arguments) {}
+    /** One peeled layer between an action definition and its guarded conjunction. */
+    sealed interface Step permits Exists, Apply, Let {}
+    /** A bounded existential; its bound symbols become part of the effect key. */
+    record Exists(OpApplNode quantifier, List<SymbolNode> symbols) implements Step {}
+    /** A call to a root operator; its formal parameters become part of the effect key. */
+    record Apply(OpDefNode definition, List<ExprNode> arguments) implements Step {}
+    /** Nullary LET definitions, bound lazily as TLC does. */
+    record Let(List<OpDefNode> definitions) implements Step {}
+    /**
+     * A plan that evaluates the state-level guards fresh at every source and memoizes only the
+     * action-level effect, keyed by its projected reads and the values of every peeled symbol.
+     */
+    record Witnesses(List<Step> steps, List<ExprNode> guards, List<SymbolNode> keys) {}
     record Group(String name, Action action, Version version, RowVersion rowVersion,
                  Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {}
 
@@ -201,53 +212,101 @@ final class Certificates {
                                   Version predicateVersion, Action predicate) {
         Version version = whole.version();
         var row = new RowVersion(version, predicateVersion);
-        var witnesses = factorGuards ? splitWitnesses(definition.getBody()) : null;
-        if (witnesses != null) {
+        var plan = factorGuards ? new Planner().plan(definition) : null;
+        if (plan != null) {
             var effect = new Scan();
-            if (effect.definition(witnesses.effect(), true)) {
-                return new Group(name, executable(witnesses.effect()), effect.version(), row,
-                    predicate, witnesses, effect.reads.stream().toArray(), residual(effect));
+            effect.sources.add("witness-keys:" + plan.keys.stream().map(k -> k.getName().toString()).toList());
+            if (plan.effects.stream().allMatch(conjunct -> effect.expression(conjunct, true))) {
+                var conjunction = new Action(model.tool, plan.body, Context.Empty, definition);
+                return new Group(name, conjunction, effect.version(), row, predicate,
+                    new Witnesses(List.copyOf(plan.steps), List.copyOf(plan.guards), List.copyOf(plan.keys)),
+                    effect.reads.stream().toArray(), residual(effect));
             }
         }
         return new Group(name, executable(definition), version, row, predicate, null,
             whole.reads.stream().toArray(), residual(whole));
     }
 
-    private Witnesses splitWitnesses(ExprNode body) {
-        var quantifiers = new ArrayList<OpApplNode>();
-        var bound = new HashSet<SymbolNode>();
-        while (body instanceof OpApplNode quantifier && opcode(quantifier) == OPCODE_be) {
-            if (Arrays.stream(quantifier.getBdedQuantBounds()).anyMatch(b -> b.getLevel() > VariableLevel)) {
-                return null;
-            }
-            quantifiers.add(quantifier);
-            for (var variables : quantifier.getBdedQuantSymbolLists()) {
-                bound.addAll(Arrays.asList(variables));
-            }
-            if (!(quantifier.getArgs()[0] instanceof ExprNode inner)) {
-                return null;
-            }
-            body = inner;
+    /**
+     * Peels existentials, root operator calls and nullary LETs down to a conjunction whose leading
+     * state-level conjuncts are guards and whose remaining conjuncts form the effect. A source
+     * evaluates guards first, as TLC would, so an effect is only computed when all guards hold.
+     */
+    private final class Planner {
+        final List<Step> steps = new ArrayList<>();
+        final List<SymbolNode> keys = new ArrayList<>();
+        final List<ExprNode> guards = new ArrayList<>();
+        final List<ExprNode> effects = new ArrayList<>();
+        final Set<OpDefNode> expanding = new HashSet<>();
+        ExprNode body;
+
+        Planner plan(OpDefNode definition) {
+            expanding.add(definition);
+            return peel(definition.getBody()) && !guards.isEmpty() && !effects.isEmpty()
+                && (steps.stream().anyMatch(step -> !(step instanceof Let))) ? this : null;
         }
-        if (quantifiers.isEmpty() || !(body instanceof OpApplNode conjunction)
-                || (opcode(conjunction) != OPCODE_land && opcode(conjunction) != OPCODE_cl)
-                || conjunction.getArgs().length != 2
-                || !(conjunction.getArgs()[0] instanceof ExprNode guard) || guard.getLevel() > VariableLevel
-                || !(conjunction.getArgs()[1] instanceof OpApplNode application)
-                || !(application.getOperator() instanceof OpDefNode effect)
-                || effect.getOriginallyDefinedInModuleNode() != root || effect.getSource() != effect
-                || effect.getLevel() != ActionLevel) {
-            return null;
-        }
-        var arguments = new ArrayList<SymbolNode>();
-        for (var argument : application.getArgs()) {
-            if (!(argument instanceof OpApplNode reference) || reference.getArgs().length != 0
-                    || !bound.contains(reference.getOperator())) {
-                return null;
+
+        private boolean peel(ExprNode node) {
+            if (node instanceof LetInNode let) {
+                var definitions = Arrays.asList(let.getLets());
+                if (definitions.stream().anyMatch(def -> def.getArity() != 0 || def.getInRecursive())) {
+                    return false;
+                }
+                steps.add(new Let(List.copyOf(definitions)));
+                return peel(let.getBody());
             }
-            arguments.add(reference.getOperator());
+            if (!(node instanceof OpApplNode call)) {
+                return false;
+            }
+            int opcode = opcode(call);
+            if (opcode == OPCODE_be) {
+                var tuples = call.isBdedQuantATuple();
+                for (int t = 0; tuples != null && t < tuples.length; t++) {
+                    if (tuples[t]) {
+                        return false;
+                    }
+                }
+                if (Arrays.stream(call.getBdedQuantBounds()).anyMatch(b -> b.getLevel() > VariableLevel)
+                        || !(call.getArgs()[0] instanceof ExprNode inner)) {
+                    return false;
+                }
+                var symbols = new ArrayList<SymbolNode>();
+                for (var list : call.getBdedQuantSymbolLists()) {
+                    symbols.addAll(Arrays.asList(list));
+                }
+                steps.add(new Exists(call, List.copyOf(symbols)));
+                keys.addAll(symbols);
+                return peel(inner);
+            }
+            if (call.getOperator() instanceof OpDefNode def && call.getOperator().getKind() == UserDefinedOpKind
+                    && def.getOriginallyDefinedInModuleNode() == root && def.getSource() == def
+                    && !def.getInRecursive() && def.getBody() != null && def.getLevel() == ActionLevel
+                    && expanding.add(def)) {
+                var arguments = new ArrayList<ExprNode>();
+                for (var argument : call.getArgs()) {
+                    if (!(argument instanceof ExprNode expression) || expression.getLevel() > VariableLevel) {
+                        return false;
+                    }
+                    arguments.add(expression);
+                }
+                steps.add(new Apply(def, List.copyOf(arguments)));
+                keys.addAll(Arrays.asList(def.getParams()));
+                return peel(def.getBody());
+            }
+            if (opcode != OPCODE_land && opcode != OPCODE_cl) {
+                return false;
+            }
+            body = call;
+            boolean inEffect = false;
+            for (var argument : call.getArgs()) {
+                if (!(argument instanceof ExprNode conjunct)) {
+                    return false;
+                }
+                inEffect |= conjunct.getLevel() > VariableLevel;
+                (inEffect ? effects : guards).add(conjunct);
+            }
+            return true;
         }
-        return new Witnesses(List.copyOf(quantifiers), guard, effect, List.copyOf(arguments));
     }
 
     private Action executable(OpDefNode def) {

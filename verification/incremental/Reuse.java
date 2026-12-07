@@ -11,7 +11,9 @@ import java.util.Map;
 import tlc2.tool.EvalControl;
 import tlc2.tool.TLCState;
 import tlc2.util.Context;
+import tlc2.tool.coverage.CostModel;
 import tlc2.value.impl.BoolValue;
+import tlc2.value.impl.LazyValue;
 import tlc2.value.impl.Value;
 
 import static deltacheck.Certificates.Group;
@@ -164,7 +166,7 @@ final class Reuse {
                 targets = generate(i, state, bound, null, null);
             } else {
                 targets = new ArrayList<>();
-                enumerate(i, state, bound, witnesses, 0, Context.Empty, targets);
+                enumerate(i, state, bound, witnesses, 0, Context.Empty, List.of(), targets);
             }
             var predicate = groups[i].targetPredicate();
             if (predicate == null || targets.isEmpty()) {
@@ -173,32 +175,53 @@ final class Reuse {
             return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
         }
 
-        private void enumerate(int i, State state, TLCState bound, Certificates.Witnesses witnesses,
-                               int depth, Context context, List<State> targets) {
-            if (depth < witnesses.quantifiers().size()) {
-                var cases = model.tool.contexts(witnesses.quantifiers().get(depth), context, bound,
-                    TLCState.Empty, EvalControl.Clear);
-                for (Context next; (next = cases.nextElement()) != null;) {
-                    enumerate(i, state, bound, witnesses, depth + 1, next, targets);
+        private void enumerate(int i, State state, TLCState bound, Certificates.Witnesses plan,
+                               int depth, Context context, List<Value> key, List<State> targets) {
+            if (depth == plan.steps().size()) {
+                for (var guard : plan.guards()) {
+                    if (!(model.tool.eval(guard, context, bound) instanceof BoolValue condition)) {
+                        throw new IllegalArgumentException("Expected a Boolean source guard");
+                    }
+                    if (!condition.val) {
+                        return;
+                    }
                 }
+                targets.addAll(generate(i, state, bound, key.toArray(Value[]::new), context));
                 return;
             }
-            var outcome = model.tool.eval(witnesses.guard(), context, bound);
-            if (!(outcome instanceof BoolValue condition)) {
-                throw new IllegalArgumentException("Expected a Boolean source guard");
+            switch (plan.steps().get(depth)) {
+                case Certificates.Exists exists -> {
+                    var cases = model.tool.contexts(exists.quantifier(), context, bound,
+                        TLCState.Empty, EvalControl.Clear);
+                    for (Context next; (next = cases.nextElement()) != null;) {
+                        var extended = new ArrayList<>(key);
+                        for (var symbol : exists.symbols()) {
+                            extended.add(FiniteValues.freeze((Value) next.lookup(symbol)));
+                        }
+                        enumerate(i, state, bound, plan, depth + 1, next, extended, targets);
+                    }
+                }
+                case Certificates.Apply apply -> {
+                    var parameters = apply.definition().getParams();
+                    var extended = new ArrayList<>(key);
+                    Context inner = context;
+                    for (int a = 0; a < parameters.length; a++) {
+                        Value value = FiniteValues.freeze(
+                            (Value) model.tool.eval(apply.arguments().get(a), context, bound));
+                        extended.add(value);
+                        inner = inner.cons(parameters[a], value);
+                    }
+                    enumerate(i, state, bound, plan, depth + 1, inner, extended, targets);
+                }
+                case Certificates.Let let -> {
+                    Context inner = context;
+                    for (var definition : let.definitions()) {
+                        inner = inner.cons(definition,
+                            new LazyValue(definition.getBody(), inner, CostModel.DO_NOT_RECORD));
+                    }
+                    enumerate(i, state, bound, plan, depth + 1, inner, key, targets);
+                }
             }
-            if (!condition.val) {
-                return;
-            }
-            var arguments = new Value[witnesses.arguments().size()];
-            Context effect = Context.Empty;
-            var parameters = witnesses.effect().getParams();
-            for (int a = 0; a < arguments.length; a++) {
-                Value value = FiniteValues.freeze((Value) context.lookup(witnesses.arguments().get(a)));
-                arguments[a] = value;
-                effect = effect.cons(parameters[a], value);
-            }
-            targets.addAll(generate(i, state, bound, arguments, effect));
         }
 
         private List<State> generate(int i, State state, TLCState bound, Value[] arguments, Context context) {
