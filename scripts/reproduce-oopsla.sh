@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Regenerate every result in paper/oopsla.tex from pinned inputs.
+# Stages can be selected: ./scripts/reproduce-oopsla.sh proofs suite mutants mine mined history paper
+set -euo pipefail
+cd "$(dirname "$0")/.."
+stages=("${@:-proofs suite mutants mine mined history paper}")
+stages=(${stages[@]})
+has() { [[ " ${stages[*]} " == *" $1 "* ]]; }
+
+./scripts/build.sh
+
+if has proofs; then
+    if command -v lean >/dev/null; then lean theory/lean/DeltaCheck.lean; else
+        echo "lean not found; install elan and leanprover/lean4:v4.15.0 to check theory/lean" >&2; fi
+fi
+if has suite; then
+    python3 tests/differential.py
+    mkdir -p results/validation && cp .work/validation/summary.json results/validation/summary.json
+fi
+if has mutants; then python3 tests/mutants.py; fi
+if has mine; then
+    for source in examples mongo tidb etcd; do
+        python3 benchmarks/mine_history.py --source "$source" --timeout 60
+    done
+fi
+if has mined; then
+    python3 experiments/mined_eval.py --repeat "${MINED_REPEAT:-5}"
+    python3 experiments/summarize_mined.py
+    mkdir -p results/mined && cp .work/mined-eval/correctness.json .work/mined-eval/timings.jsonl results/mined/
+    for source in .work/mined/*/; do cp "$source/manifest.json" "results/mined/$(basename "$source")-manifest.json"; done
+fi
+if has history; then
+    for model in mongo tidb flash; do
+        work=".work/historical/$model-oopsla"
+        python3 experiments/replay_history.py --model "$model" --repeat "${HISTORY_REPEAT:-7}" --work "$work"
+        mkdir -p "results/historical/$model"
+        cp "$work/correctness.json" "$work/timings.jsonl" "results/historical/$model/"
+        (cd experiments && python3 summarize_history.py "../$work" --repeat "${HISTORY_REPEAT:-7}") \
+            > "results/historical/$model/summary.json"
+    done
+fi
+if has paper; then
+    python3 experiments/paper_tables.py
+    mkdir -p .work/render .deps/tex-cache
+    (cd paper && XDG_CACHE_HOME="$PWD/../.deps/tex-cache" tectonic --keep-logs --outdir ../.work/render oopsla.tex)
+    cp .work/render/oopsla.pdf paper/oopsla.pdf
+fi
