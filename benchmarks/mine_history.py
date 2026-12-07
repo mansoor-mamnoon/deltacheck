@@ -127,17 +127,45 @@ def specification(module, name):
     return (init[1], step[1]) if init and step else None
 
 
+def uncommented(module):
+    """Module text with comments replaced by spaces, preserving every offset and newline.
+    Block comments nest in TLA+."""
+    out, depth, i = list(module), 0, 0
+    while i < len(module):
+        if module.startswith("(*", i):
+            out[i] = out[i + 1] = " "
+            depth, i = depth + 1, i + 2
+        elif depth and module.startswith("*)", i):
+            out[i] = out[i + 1] = " "
+            depth, i = depth - 1, i + 2
+        elif depth:
+            if module[i] != "\n":
+                out[i] = " "
+            i += 1
+        elif module.startswith("\\*", i):
+            while i < len(module) and module[i] != "\n":
+                out[i] = " "
+                i += 1
+        else:
+            i += 1
+    return "".join(out)
+
+
 def imports(module):
-    extends = re.search(r"(?m)^\s*EXTENDS\s+([\w\s,]+?)\s*$", module)
-    return extends, [name.strip() for name in extends[1].split(",")] if extends else []
+    extends = re.search(r"(?m)^\s*EXTENDS\s+([\w\s,]+?)\s*$", uncommented(module))
+    names = [name.strip() for name in extends[1].split(",")] if extends else []
+    return extends, [name for name in names if name]
 
 
 def strip_unused_tlc(module):
     """Drop a TLC import whose operators the module never uses; TLC is otherwise kept."""
     extends, imported = imports(module)
-    if "TLC" in imported and not TLC_OPERATORS.search(module):
+    if "TLC" in imported and not TLC_OPERATORS.search(uncommented(module)):
         kept = [name for name in imported if name != "TLC"]
-        module = module.replace(extends[0], "EXTENDS " + ", ".join(kept) if kept else "", 1)
+        start, end = extends.span(1)
+        replacement = ", ".join(kept)
+        module = (module[:start] + replacement + module[end:]) if kept else (
+            module[:extends.start()] + module[extends.end():])
     return module
 
 
@@ -146,7 +174,7 @@ def dependencies(repo, commit, directory, module):
     found, pending = {}, [module]
     while pending:
         text = pending.pop()
-        names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", text))
+        names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", uncommented(text)))
         for name in sorted(names - STANDARD - set(found)):
             try:
                 found[name] = strip_unused_tlc(git(repo, "show", f"{commit}:{directory}/{name}.tla").decode())
