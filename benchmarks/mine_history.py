@@ -40,7 +40,9 @@ STANDARD = {"Naturals", "Integers", "Sequences", "FiniteSets", "TLC", "Bags", "R
             "RealTime", "TLCExt", "Randomization", "Json", "Toolbox", "Apalache"}
 TLC_OPERATORS = re.compile(r"\b(Print|PrintT|Assert|JavaTime|TLCGet|TLCSet|Permutations|SortSeq|"
                            r"RandomElement|Any|ToString|TLCEval)\b|:>|@@")
-REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION)\b", re.M)
+# VIEW changes state identity and ACTION_CONSTRAINT the explored relation; both are rejected.
+# ALIAS (trace rendering) and POSTCONDITION (a check after the run) are dropped.
+REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW)\b", re.M)
 SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
                      r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
                      r"CHECK_DEADLOCK)\b(.*)$")
@@ -157,8 +159,10 @@ def dependencies(repo, commit, directory, module):
     return found
 
 
-def normalize(module, cfg):
-    """Return a supported (module, cfg) pair or a reason for rejection."""
+def normalize(module, cfg, dependencies=()):
+    """Return a supported (module, cfg) pair or a reason for rejection.
+
+    SPECIFICATION may name a definition in the root or in any imported module."""
     module = strip_unused_tlc(module)
     if REJECTED_CFG.search(cfg):
         return None, "uses a state constraint, view, alias or postcondition"
@@ -177,7 +181,9 @@ def normalize(module, cfg):
         elif keyword == "NEXT":
             step = text.split()[0] if text.split() else None
         elif keyword == "SPECIFICATION":
-            selected = specification(module, text.split()[0]) if text.split() else None
+            selected = None
+            for candidate in (module, *dependencies):
+                selected = selected or (specification(candidate, text.split()[0]) if text.split() else None)
             if not selected:
                 return None, "specification is not Init /\\ [][Next]_vars"
             init, step = selected
@@ -237,13 +243,13 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
         except (subprocess.CalledProcessError, UnicodeDecodeError):
             reasons[commit] = "configuration absent at this commit"
             continue
-        normalized, reason = normalize(source, config)
-        if not normalized:
-            reasons[commit] = reason
-            continue
-        extra = dependencies(repo, commit, path.parent, normalized[0])
+        extra = dependencies(repo, commit, path.parent, strip_unused_tlc(source))
         if extra is None:
             reasons[commit] = "imports a module found neither in the spec directory nor in the pinned libraries"
+            continue
+        normalized, reason = normalize(source, config, extra.values())
+        if not normalized:
+            reasons[commit] = reason
             continue
         fingerprint = sha256(json.dumps([normalized, sorted(extra.items())]).encode()).hexdigest()
         if revisions and revisions[-1]["fingerprint"] == fingerprint:
