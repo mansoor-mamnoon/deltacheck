@@ -107,8 +107,11 @@ def main():
     parser.add_argument("--work", type=Path, default=ROOT / ".work" / "mined-eval")
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "mined")
     args = parser.parse_args()
-    correctness_path = args.work / "correctness.json"
-    correctness = json.loads(correctness_path.read_text()) if correctness_path.exists() else {}
+    correctness = {}
+    for part in sorted(args.work.glob("correctness*.json")):
+        correctness.update(json.loads(part.read_text()))
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "correctness.json").write_text(json.dumps(correctness, indent=2) + "\n")
     summary = summarize(load(args.work / "timings.jsonl"), correctness)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

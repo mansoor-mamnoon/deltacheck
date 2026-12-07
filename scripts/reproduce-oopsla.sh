@@ -26,7 +26,7 @@ fi
 if has mined; then
     python3 experiments/mined_eval.py --repeat "${MINED_REPEAT:-5}"
     python3 experiments/summarize_mined.py
-    mkdir -p results/mined && cp .work/mined-eval/correctness.json .work/mined-eval/timings.jsonl results/mined/
+    mkdir -p results/mined && cp .work/mined-eval/timings.jsonl results/mined/
     for source in .work/mined/*/; do cp "$source/manifest.json" "results/mined/$(basename "$source")-manifest.json"; done
 fi
 if has history; then
