@@ -5,6 +5,7 @@ from pathlib import Path
 import random
 import re
 import sys
+import time
 
 from oracle import CLASSPATH, ROOT, candidate_graph, compare, run
 
@@ -44,6 +45,49 @@ def graph_diff(mode, rows, baseline, paths, work):
         assert len(graph[0]) == graph[3] == len(full[0]) == full[3]
 
 
+
+def minimize_revision_failure(mode, paths, work, budget_seconds=60):
+    """Remove prior revisions while retaining a graph/verdict mismatch on the final revision."""
+    deadline = time.monotonic() + budget_seconds
+    selected = list(range(len(paths)))
+    granularity = 2
+    attempt = 0
+
+    def fails(indices):
+        nonlocal attempt
+        attempt += 1
+        folder = work / str(attempt)
+        revisions = [paths[i] for i in indices]
+        try:
+            baseline = sequence("full", revisions, folder / "full")
+            candidate = sequence(mode, revisions, folder / mode)
+            i = len(revisions) - 1
+            for field in ("states", "violations"):
+                if baseline[i][field] != candidate[i][field]:
+                    return True
+            first = candidate_graph(folder / "full" / "graphs" / f"{i}.tsv")
+            second = candidate_graph(folder / mode / "graphs" / f"{i}.tsv")
+            return first[:2] != second[:2]
+        except (OSError, RuntimeError, AssertionError):
+            return False
+
+    while len(selected) > 1 and time.monotonic() < deadline:
+        previous = len(selected) - 1
+        chunk = max(1, (previous + granularity - 1) // granularity)
+        for start in range(0, previous, chunk):
+            if time.monotonic() >= deadline:
+                break
+            proposed = selected[:start] + selected[min(start + chunk, previous):]
+            if fails(proposed):
+                selected = proposed
+                granularity = max(2, granularity - 1)
+                break
+        else:
+            if chunk == 1:
+                break
+            granularity *= 2
+    return [{"source": str(paths[i][0]), "config": str(paths[i][1])} for i in selected]
+
 def validate(paths, work, stock=True, modes=MODES):
     work.mkdir(parents=True, exist_ok=True)
     baseline = sequence("full", paths, work / "full")
@@ -54,7 +98,16 @@ def validate(paths, work, stock=True, modes=MODES):
                                    work / "full" / "graphs" / f"{i}.tsv"))
     for mode in modes[1:]:
         rows = sequence(mode, paths, work / mode)
-        graph_diff(mode, rows, baseline, paths, work)
+        try:
+            graph_diff(mode, rows, baseline, paths, work)
+        except AssertionError:
+            report = work / "disagreement.json"
+            if report.exists():
+                failure = json.loads(report.read_text())
+                failure["minimized_inputs"] = minimize_revision_failure(
+                    mode, paths[:failure["revision"] + 1], work / "minimized")
+                report.write_text(json.dumps(failure, indent=2) + "\n")
+            raise
     return {"revisions": len(paths), "methods": list(modes), "stock": checked,
             "max_states": max(row["states"] for row in baseline)}
 
