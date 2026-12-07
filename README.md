@@ -1,9 +1,8 @@
 # DeltaCheck
 
-> **Research status (7 December 2026):** active OOPSLA-oriented research branch, not a
-submission-ready or accepted paper. The published project report and its claims are
-unchanged. Historical-revision evidence and an anonymous working manuscript are being
-developed on `oopsla/revision-evidence`.
+> **Research status (7 December 2026):** active OOPSLA-oriented research on branch
+`oopsla/submission`. See [Current research work](#current-research-work-branch-oopslasubmission)
+for what changed since the technical report.
 
 DeltaCheck checks successive finite TLA+ safety models with TLC's evaluator. It supports exact and projected successor reuse, retained adjacency rows, and reachability repair based on surviving paths. The artifact compares each method with fresh traversal and uses a separate stock TLC process to check complete reachable-state sets, edge sets, and safety verdicts.
 
@@ -63,53 +62,42 @@ re-expansion, and predicate edits. The bounded TLA+ model explored 16,384 cases 
 includes a negative control that exposes stale filtered adjacency. See
 [the target-factoring argument and limits](theory/target-predicate-factoring.md).
 
-## Current research work
+## Current research work (branch `oopsla/submission`)
 
-### Completed on this branch
+### Added on this branch
 
-- Added pinned, reproducible historical revision material for MongoDB, FLASH, and TiDB.
-- Recorded seven paired MongoDB timing rounds and seven FLASH control rounds across
-  the documented verification modes; local raw records and manifests are under
-  `.work/historical/mongo-replay/` and `.work/historical/flash-replay/` (these generated
-  work directories are not committed; use the replay commands to reproduce them).
-- Independently checked the bounded MongoDB parent and child graphs against stock TLC:
-  39,952 states / 190,831 edges and 34,024 states / 158,302 edges, respectively; the
-  configured `ElectionSafety` invariant held in both revisions.
-- Added a bounded target-predicate factoring model and its negative control, plus
-  documentation of the proof assumptions and unsupported cases.
-- Audited close prior work and documented the novelty and OOPSLA-suitability concerns
-  in `literature/` and `reviews/`.
-- Started `paper/oopsla.tex` and its bibliography as an anonymous working manuscript.
-  These are a draft, not a reviewed, final, or submission-ready paper.
+- **Guard/effect plans (default on).** The certificate compiler peels bounded
+  existentials, root operator calls and nullary LETs down to a conjunction. It evaluates
+  the leading state-level conjuncts as guards at every source and memoizes only the
+  remaining effect, keyed by the effect's projected reads and every peeled symbol's
+  value. On the MongoDB SERVER-47430 vote-guard edit, the revised revision now needs
+  0 action evaluations. Before, retained projection needed 20,251 and fresh projection
+  81,657. Disable with `-Ddeltacheck.factorGuards=false`.
+- **Content-addressed memo store.** Tables are keyed by certificate, projection and
+  residual, not by action name. Tables a revision no longer uses move to a bounded LRU
+  store (`-Ddeltacheck.retiredEntries`, default 300,000 rows), so a later revert or
+  rewrap reuses them. Disable with `-Ddeltacheck.contentAddressed=false`.
+- **Lean 4 mechanization** of memo restoration, target factoring, guard plans, store
+  validity across revision sequences and witness-repair exactness:
+  [theory/lean](theory/lean/README.md).
+- **Soundness regression found and fixed.** The full differential suite caught an early
+  version of the guard planner that omitted inline effect text from certificates. A
+  dedicated witness series now reproduces that failure when the fix is reverted.
+- Differential suite: 118 revisions × 10 modes agree with stock TLC on complete state
+  sets, edge sets and verdicts (`python3 tests/differential.py`, about 4 minutes).
+  `DELTACHECK_JAVA_OPTS` passes JVM flags, `--work` selects a work directory, and
+  `-Ddeltacheck.debug=true` lists each action group's plan and certificate.
 
 ### In progress
 
-- TiDB historical replay: complete stock-TLC graph validation for all revisions and
-  finish paired comparisons that separate graph repair from retained memoization.
-- A guarded witness-factoring prototype in Java is currently unvalidated and disabled
-  by default (`-Ddeltacheck.factorGuards=true` opts into it). Do not use it for research
-  claims until it passes adversarial differential checks and the real MongoDB case is
-  independently matched against stock TLC.
-- Strengthen the manuscript's closest-work comparison, algorithm statement, and
-  evaluation after the remaining evidence is available. No claim here guarantees
-  OOPSLA acceptance.
+- Mining real revision sequences from the full `tlaplus/Examples` history for a larger
+  historical evaluation.
+- Re-timing MongoDB, FLASH and TiDB with guard plans, plus guard and content-addressing
+  ablations.
+- Rewriting the manuscript around the new results (`paper/oopsla.tex`).
 
-### Next steps
-
-1. Finish and archive TiDB validation and all paired raw results; update the evidence
-   tables from generated data only.
-2. Differentially validate the guarded witness-factoring prototype, including multiple
-   witnesses, disabled guards, nondeterminism, helper edits, and fallback behavior; fix
-   or remove it based on the results.
-3. Re-run the complete correctness regression suite on the final source state and
-   record exact commands, tool versions, and outcomes.
-4. Reassess novelty against the audited incremental model-checking literature, then
-   revise the contribution and paper claims to match the proven and measured result.
-5. Compile and inspect the manuscript PDF, update figures/tables and reproducibility
-   instructions, and obtain independent human review before any submission.
-
-The branch is pushed separately from `main`; its commits are intentionally small so
-that the research history and evidence can be reviewed incrementally.
+Acceptance at any venue depends on external peer review. This repository can only
+make the evidence complete and reproducible.
 
 ## Contributors
 
