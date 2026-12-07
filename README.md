@@ -2,6 +2,8 @@
 
 DeltaCheck checks successive finite TLA+ safety models with TLC's evaluator. It supports exact and projected successor reuse, retained adjacency rows, and reachability repair based on surviving paths. The artifact compares each method with fresh traversal and uses a separate stock TLC process to check complete reachable-state sets, edge sets, and safety verdicts.
 
+In 630 local timing runs, retained projection delivered up to 1.88× the speed of full traversal. On that workload, retaining projections across edits improved on fresh projection by 1.05×. Stock TLC agreed on all 103 tested revisions.
+
 - [Research manuscript](paper/paper.pdf) and [LaTeX sources](paper/)
 - [Final report](FINAL_REPORT.md), [status](STATUS.md), and [research log](RESEARCH_LOG.md)
 - [Specification provenance](specs/README.md), [soundness argument](theory/correctness.md), and [literature audit](literature/related_work.md)

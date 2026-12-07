@@ -1,0 +1,26 @@
+{
+  "recorded_date": "2026-12-07",
+  "hardware": {
+    "processor": "Apple M2 Pro",
+    "architecture": "arm64",
+    "logical_cpus": 12,
+    "physical_ram_bytes": 17179869184,
+    "free_storage_at_setup_gib": 239
+  },
+  "operating_system": "macOS 26.0 (25A354), Darwin 25.0.0",
+  "java": "Eclipse Adoptium Temurin OpenJDK 21.0.3+9 (arm64)",
+  "python": "3.11.4",
+  "tectonic": "0.17.0",
+  "matplotlib": "3.9.2",
+  "tlc_release": "v1.8.0",
+  "tlc_git": "ee917f66ce5cd75fe18845f5fdd9aa0dbdf41e9c",
+  "tlc_sha256": "28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b",
+  "engine_timing_commit": "55edecb6a93b5da1ae880edd1419f76623b6066b",
+  "input_corpus_git": "efba04f0a2b0bafea3959d7564c0a3d4019b1cea",
+  "repeat_count": 9,
+  "timing_order_seed": 842162,
+  "random_test_seed": 101095,
+  "stock_tlc_seed": 1234,
+  "max_heap_mib": 2048,
+  "comparison": "one benchmark JVM at a time"
+}
