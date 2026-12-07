@@ -4,10 +4,17 @@ DeltaCheck checks successive finite TLA+ safety models with TLC's evaluator. It 
 
 In 630 local timing runs, retained projection delivered up to 1.88× the speed of full traversal. On that workload, retaining projections across edits improved on fresh projection by 1.05×. Stock TLC agreed on all 103 tested revisions.
 
-- [Research manuscript](paper/paper.pdf) and [LaTeX sources](paper/)
+- [Research paper PDF](paper/paper.pdf) and [LaTeX sources](paper/)
 - [Final report](FINAL_REPORT.md), [status](STATUS.md), and [research log](RESEARCH_LOG.md)
 - [Specification provenance](specs/README.md), [soundness argument](theory/correctness.md), and [literature audit](literature/related_work.md)
-- [Graduate presentation](presentation/slides.pdf), [speaker notes](presentation/notes.md), and [technical defense](presentation/technical-defense.md)
+- [Graduate presentation PDF](presentation/slides.pdf), [speaker notes](presentation/notes.md), and [technical defense](presentation/technical-defense.md)
+- [Raw measurements and correctness evidence](results/raw/) and [processed results](results/processed/)
+
+## Architecture
+
+![DeltaCheck uses SANY and TLC to certify successor reuse, recomputes exact reachability and safety, and compares results with a separate stock TLC process.](figures/architecture.svg)
+
+The [incremental checker](verification/incremental/) compares transitive action dependencies across revisions to decide which successor computations it can reuse. The [graph repair mode](verification/graph_repair/) uses surviving paths as seeds for reachability. The [differential harness](tests/differential.py) compares complete graphs and safety verdicts against a separate stock TLC traversal.
 
 ## Reproduce verification
 
