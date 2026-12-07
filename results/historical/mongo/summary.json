@@ -31,23 +31,45 @@
     "combined": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 2.9456465196024815,
+        "median": 3.6701905396265335,
         "bootstrap_95": [
-          2.859634713794247,
-          3.043989999589543
+          3.0427333193048978,
+          4.51024084610664
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 2.405182882569803,
+        "median": 2.6410036840627322,
         "bootstrap_95": [
-          2.385713685489898,
-          2.436525712084028
+          1.550427928627534,
+          2.9540798890747344
         ]
       },
-      "peak_rss_mib": 748.09375,
+      "peak_rss_mib": 826.46875,
       "action_evaluations_per_revision": [
-        92889,
-        20251
+        10717,
+        0
+      ]
+    },
+    "combined_reset_memo": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 2.956178304383056,
+        "bootstrap_95": [
+          2.2291611419389707,
+          4.526027711616528
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 1.9554313660237064,
+        "bootstrap_95": [
+          1.421144751545846,
+          2.50115178849747
+        ]
+      },
+      "peak_rss_mib": 816.5625,
+      "action_evaluations_per_revision": [
+        10717,
+        687
       ]
     },
     "fresh_projected": {
@@ -60,13 +82,35 @@
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.799717714887005,
+        "median": 1.5590818648138711,
         "bootstrap_95": [
-          1.7561555382431773,
-          1.8678269519658344
+          1.044986054420224,
+          1.662224180873989
         ]
       },
-      "peak_rss_mib": 840.96875,
+      "peak_rss_mib": 802.203125,
+      "action_evaluations_per_revision": [
+        10717,
+        8614
+      ]
+    },
+    "fresh_projected_no_guards": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 1.4039497659115296,
+        "bootstrap_95": [
+          1.247730534787227,
+          2.0365060018846104
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 2.0935541109013704,
+        "bootstrap_95": [
+          1.2647944818999943,
+          2.285346600516971
+        ]
+      },
+      "peak_rss_mib": 843.734375,
       "action_evaluations_per_revision": [
         92889,
         81657
@@ -75,10 +119,10 @@
     "full": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 0.5060107061506767,
+        "median": 0.5917353179383628,
         "bootstrap_95": [
-          0.48775322762544626,
-          0.5217061999221847
+          0.4808198985262884,
+          1.1027318935471164
         ]
       },
       "sequence_wall_ratio_to_full": {
@@ -88,29 +132,73 @@
           1.0
         ]
       },
-      "peak_rss_mib": 800.015625,
+      "peak_rss_mib": 567.859375,
       "action_evaluations_per_revision": [
-        359568,
-        306216
+        313879,
+        224203
       ]
     },
     "projected": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.5628159261641894,
+        "median": 1.148477849047154,
         "bootstrap_95": [
-          1.492593472921212,
-          1.6547296893433991
+          0.9239883358398016,
+          1.7182065886904805
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 2.136900148136642,
+        "median": 1.661628666265088,
         "bootstrap_95": [
-          2.1012873537836194,
-          2.1416640195912824
+          1.4463765408368972,
+          1.7608170884173748
         ]
       },
-      "peak_rss_mib": 840.5,
+      "peak_rss_mib": 798.359375,
+      "action_evaluations_per_revision": [
+        10717,
+        0
+      ]
+    },
+    "projected_by_name": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 1.2651339687402963,
+        "bootstrap_95": [
+          1.1638086107948384,
+          1.7604385079734908
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 1.9622430819039052,
+        "bootstrap_95": [
+          1.744006823715538,
+          2.0987407004638787
+        ]
+      },
+      "peak_rss_mib": 803.828125,
+      "action_evaluations_per_revision": [
+        10717,
+        0
+      ]
+    },
+    "projected_no_guards": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 1.9253128462010325,
+        "bootstrap_95": [
+          1.818717282032346,
+          2.1583546043997113
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 2.279808879849088,
+        "bootstrap_95": [
+          2.0759070694943618,
+          2.537451612087545
+        ]
+      },
+      "peak_rss_mib": 822.796875,
       "action_evaluations_per_revision": [
         92889,
         20251
@@ -119,42 +207,86 @@
     "repair": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 2.0341062531432823,
+        "median": 2.479697529241753,
         "bootstrap_95": [
-          1.9537825964959665,
-          2.108842335147074
+          2.0197488962959116,
+          2.593369873667599
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.4129422599870034,
+        "median": 1.2682357185068074,
         "bootstrap_95": [
-          1.3672797728916009,
-          1.4207722761618242
+          0.9325357659798229,
+          1.47642093364486
         ]
       },
-      "peak_rss_mib": 879.59375,
+      "peak_rss_mib": 853.734375,
       "action_evaluations_per_revision": [
-        359568,
-        34024
+        313879,
+        27690
+      ]
+    },
+    "stock_tlc": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 0.4902604119758509,
+        "bootstrap_95": [
+          0.38083827396155445,
+          0.6729842561320176
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 0.792580640354595,
+        "bootstrap_95": [
+          0.740239292671346,
+          1.2609606848955646
+        ]
+      },
+      "peak_rss_mib": null,
+      "action_evaluations_per_revision": [
+        0,
+        0
+      ]
+    },
+    "stock_tlc_parallel": {
+      "repetitions": 7,
+      "warm_pipeline_ratio_to_fresh_projection": {
+        "median": 0.8239044951969393,
+        "bootstrap_95": [
+          0.650881101869994,
+          0.8781110682088891
+        ]
+      },
+      "sequence_wall_ratio_to_full": {
+        "median": 1.6567720333966076,
+        "bootstrap_95": [
+          1.18943969214616,
+          1.9281680754185
+        ]
+      },
+      "peak_rss_mib": null,
+      "action_evaluations_per_revision": [
+        0,
+        0
       ]
     },
     "unfactored_fresh_projected": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 0.7060984935467346,
+        "median": 0.9357715533753691,
         "bootstrap_95": [
-          0.6397379334447842,
-          0.7290682820852188
+          0.6894308688777161,
+          1.1039385619484081
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.315592841542139,
+        "median": 1.4659702786821758,
         "bootstrap_95": [
-          1.2764928744721566,
-          1.3654222861485654
+          1.2858909911312444,
+          1.6399393112543725
         ]
       },
-      "peak_rss_mib": 859.609375,
+      "peak_rss_mib": 864.359375,
       "action_evaluations_per_revision": [
         191112,
         168042
@@ -163,20 +295,20 @@
     "unfactored_projected": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.5298995002653415,
+        "median": 1.8651722475018486,
         "bootstrap_95": [
-          1.4536937312513418,
-          1.7352801866370418
+          1.7771638619037629,
+          2.33225429658212
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.7044693434331735,
+        "median": 1.9847935970227044,
         "bootstrap_95": [
-          1.6749366040093172,
-          1.758646838899697
+          1.7810191866707679,
+          2.311935828388303
         ]
       },
-      "peak_rss_mib": 865.125,
+      "peak_rss_mib": 844.0625,
       "action_evaluations_per_revision": [
         191112,
         34024
