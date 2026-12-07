@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -54,7 +55,7 @@ def disagreement(actual, expected, what):
 
 def run(command, folder, log):
     with log.open("wb") as out:
-        result = subprocess.run(command, cwd=folder, stdout=out, stderr=subprocess.STDOUT, timeout=180)
+        result = subprocess.run(command, cwd=folder, stdout=out, stderr=subprocess.STDOUT, timeout=int(os.environ.get("DELTACHECK_TIMEOUT", "180")))
     return result.returncode, log.read_text()
 
 
