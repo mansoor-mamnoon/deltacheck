@@ -1,0 +1,53 @@
+package deltacheck;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+
+import tlc2.util.FP64;
+
+public final class Sequence {
+    private Sequence() {}
+
+    private static String time(long nanos) {
+        return String.format(Locale.ROOT, "%.6f", nanos / 1.0e6);
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length < 4 || args.length % 2 != 0) {
+            throw new IllegalArgumentException("Usage: mode graph_directory_or_- (module.tla config.cfg)+");
+        }
+        FP64.Init();
+        var mode = Reuse.Mode.valueOf(args[0].toUpperCase(Locale.ROOT));
+        var cache = new Reuse(mode);
+        Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
+        for (int i = 2; i < args.length; i += 2) {
+            long started = System.nanoTime();
+            Path source = Path.of(args[i]);
+            var model = new Model(source, Path.of(args[i + 1]));
+            long parsed = System.nanoTime();
+            var reuse = cache.new Revision(model, new Certificates(model, source).groups());
+            long prepared = System.nanoTime();
+            var result = Explore.verify(model, reuse, graphs != null);
+            if (result.violations() > 0 && !Explore.validTrace(model, result.counterexample())) {
+                throw new IllegalStateException("Invalid counterexample");
+            }
+            long ended = System.nanoTime();
+            int index = (i - 2) / 2;
+            if (graphs != null) {
+                Main.writeGraph(graphs.resolve(index + ".tsv"), model, result);
+            }
+            System.out.printf(Locale.ROOT,
+                "DC_SEQUENCE {\"revision\":%d,\"total_ms\":%s,\"parse_ms\":%s,\"prepare_ms\":%s,"
+                + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
+                + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
+                + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
+                + "\"entries\":%d,\"dropped_entries\":%d}%n",
+                index, time(ended - started), time(parsed - started), time(prepared - parsed),
+                time(ended - prepared), result.parents().size(), result.violations(),
+                result.counterexample().size(), reuse.evaluations, reuse.hits, reuse.misses, reuse.count(),
+                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries);
+        }
+    }
+}
