@@ -50,7 +50,9 @@ A common way to bound a TLA+ model for TLC is to conjoin a primed state predicat
 A raw row for $U$, filtered at lookup by any predicate $B$, equals the successor set of $U \wedge B'$. In contrast, a row already filtered by $B_1$ is in general not the successor set under $B_2$: there are $U,B_1,B_2,s$ for which the filtered rows differ.
 \end{theorem}
 
-Raw rows therefore survive bound edits, while \emph{adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. Our earlier bounded model found the concrete failure that the second half of the theorem rules out: reusing filtered rows across a relaxed bound loses newly admitted states.
+TLC's \texttt{CONSTRAINT} directive is the same object in another syntax: TLC discards an initial state or a successor that violates the constraint, so a constraint $C$ restricts the initial predicate to $I \wedge C$ and every action to $T \wedge C'$ (\texttt{constraint\_is\_restriction}). DeltaCheck therefore treats constraints exactly like primed bounds.
+
+Raw rows therefore survive bound and constraint edits, while \emph{adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. Our earlier bounded model found the concrete failure that the second half of the theorem rules out: reusing filtered rows across a relaxed bound loses newly admitted states.
 
 \subsection{A content-addressed store across revisions}
 
