@@ -39,11 +39,14 @@ def mutants_table(mutants):
 
 
 HISTORY_ROWS = (
+    ("stock_tlc", "Stock TLC, 1 worker"),
+    ("stock_tlc_parallel", "Stock TLC, all workers"),
     ("full", "Full traversal"),
     ("fresh_projected_no_guards", "Fresh projection, whole actions"),
     ("fresh_projected", "Fresh projection, plans"),
     ("projected_no_guards", "Retained projection, whole actions"),
     ("projected_by_name", "Retained projection, name-keyed"),
+    ("projected_plan_only", "Retained projection, plans only"),
     ("projected", "Retained projection, plans"),
     ("repair", "Witness repair"),
     ("combined", "Combined"),

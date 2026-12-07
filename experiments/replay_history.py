@@ -27,6 +27,7 @@ VARIANTS = (
     ("projected_no_guards", "projected", ("-Ddeltacheck.factorGuards=false",)),
     ("fresh_projected_no_guards", "fresh_projected", ("-Ddeltacheck.factorGuards=false",)),
     ("projected_by_name", "projected", ("-Ddeltacheck.contentAddressed=false",)),
+    ("projected_plan_only", "projected", ("-Ddeltacheck.planOnly=true",)),
 )
 SEED = 705412
 
