@@ -1,0 +1,9 @@
+# Supported verification semantics
+
+DeltaCheck uses TLC to enumerate finite configured roots and action successors. An exact output consists of the set of reached states, the set of outgoing ordered-pair edges at reached sources, and a conjunction of state invariants. Distinct actions connecting the same pair produce one exported edge. The verifier runs to closure even when it finds a violation. An evaluation error or resource-limit exception terminates verification without a safe verdict.
+
+The Java entry point requires explicit INIT and NEXT selectors and disabled deadlock reporting. State values can be TLC atomic values, finite sets, finite functions, records and tuples. The bridge forces lazy finite values into materialized forms before storing them. Cache certification additionally requires a pure and extensional evaluator, a single root module using only allowed standard imports, no constant overrides, and a top-level disjunction of distinct root-defined nullary operators. A group can quantify over parameterized and nondeterministic sub-actions within the analyzed fragment.
+
+The analyzer uses SANY's resolved references. Matching exact definition slices is a conservative validity test and can invalidate whitespace edits. Static analysis counts read occurrences in bounds and actual parameters, and can count writes as reads. It extracts only guaranteed copies. Under the proof premises a matching certificate can justify cross-revision cache hits for state domains that both revisions share. A changed schema cannot reuse old cache or adjacency rows.
+
+Stock TLC is a traversal oracle using the same language implementation in a separate process. The oracle disables state constraints, symmetry and temporal properties on all measured configurations. The external comparison of complete labels is scoped to observed label uniqueness and the pinned rendering. The verifier's in-process state equality uses full values.

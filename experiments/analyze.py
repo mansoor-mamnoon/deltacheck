@@ -1,11 +1,9 @@
 """Produce tables, paired bootstrap intervals, and the paper's vector figure."""
-from collections import defaultdict
 import csv
 import json
 from pathlib import Path
 import random
 from statistics import median
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "results" / "raw"
@@ -55,6 +53,7 @@ def summarize(raw, correctness):
     results, by_revision = [], []
     for workload in WORKLOADS:
         baseline = [keys[workload, "full", i] for i in repetitions]
+        fresh_projection = [keys[workload, "fresh_projected", i] for i in repetitions]
         for mode in ("full", *METHODS):
             rr = [keys[workload, mode, i] for i in repetitions]
             observations = [total(b, "total_ms") / total(r, "total_ms") for b, r in zip(baseline, rr)]
@@ -62,9 +61,12 @@ def summarize(raw, correctness):
             later = [total(b, "total_ms", 1) / total(r, "total_ms", 1) for b, r in zip(baseline, rr)]
             walls = [b["wall_ms"] / r["wall_ms"] for b, r in zip(baseline, rr)]
             lower, upper = bootstrap(observations, 283291)
+            reset_pairs = [total(b, "total_ms") / total(r, "total_ms") for b, r in zip(fresh_projection, rr)]
+            reset_low, reset_high = bootstrap(reset_pairs, 943213)
             evaluations = total(rr[0], "evaluations")
             results.append(dict(workload=workload, mode=mode, runs=len(rr), ratio=median(observations),
                 low=lower, high=upper, warm_ratio=median(later), process_ratio=median(walls),
+                versus_fresh_projected=median(reset_pairs), reset_low=reset_low, reset_high=reset_high,
                 ms=median(total(r, "total_ms") for r in rr), first_ms=median(first),
                 prepare_ms=median(total(r, "prepare_ms") for r in rr),
                 search_ms=median(total(r, "search_ms") for r in rr),
@@ -135,7 +137,7 @@ def latex(rows, by_revision, count, correctness):
                  ("exact", "fresh_projected", "projected", "rows", "repair", "combined")]
         cols += [f'{table[workload, "projected"]["evaluation_fraction"] * 100:.1f}']
         out.append(" & ".join(cols) + slash)
-    (PAPER / "timing-table.tex").write_text("".join(out))
+    (PAPER / "timing-table.tex").write_text("".join(out) + "\x5cbottomrule\n")
     columns = []
     for workload in WORKLOADS:
         base = table[workload, "full"]
@@ -145,9 +147,38 @@ def latex(rows, by_revision, count, correctness):
         columns.append(" & ".join([LABEL[workload], f'{base["rss_mib"]:.0f}', f'{p["rss_mib"]:.0f}',
                                    f'{b["rss_mib"]:.0f}', f'{c["rss_mib"]:.0f}',
                                    f'{p["peak_entries"]:,}', f'{b["peak_entries"]:,}']) + slash)
-    (PAPER / "memory-table.tex").write_text("".join(columns))
+    (PAPER / "memory-table.tex").write_text("".join(columns) + "\x5cbottomrule\n")
     rows = [row for row in by_revision if row["mode"] == "projected" and row["workload"] == "ab-4"]
+    ab = table["ab-4", "projected"]
+    ab_full = table["ab-4", "full"]
+    ab_rows = table["ab-4", "rows"]
+    ab_bound = table["ab-4", "projected_bounded"]
+    ab_fresh = table["ab-4", "fresh_projected"]
+    two = table["twophase-5", "projected"]
+    history = table["ring-history", "repair"]
+    full_ab = [row for row in by_revision if row["mode"] == "full" and row["workload"] == "ab-4"]
     values = {
+        "ABFullCalls": f'{full_ab[2]["evaluations"]:,}',
+        "ABProjCalls": f'{rows[2]["evaluations"]:,}',
+        "ABProjSpeed": f'{ab["ratio"]:.2f}',
+        "ABProjLow": f'{ab["low"]:.2f}',
+        "ABProjHigh": f'{ab["high"]:.2f}',
+        "ABFreshSpeed": f'{ab_fresh["ratio"]:.2f}',
+        "ABCrossSpeed": f'{ab["versus_fresh_projected"]:.2f}',
+        "ABCrossLow": f'{ab["reset_low"]:.2f}',
+        "ABCrossHigh": f'{ab["reset_high"]:.2f}',
+        "ABWallSpeed": f'{ab["process_ratio"]:.2f}',
+        "ABRowSpeed": f'{ab_rows["ratio"]:.2f}',
+        "ABRowMemory": f'{ab_rows["rss_mib"]:.0f}',
+        "ABFullMemory": f'{ab_full["rss_mib"]:.0f}',
+        "ABProjMemory": f'{ab["rss_mib"]:.0f}',
+        "ABBoundMemory": f'{ab_bound["rss_mib"]:.0f}',
+        "ABBoundCallsPct": f'{ab_bound["evaluation_fraction"] * 100:.1f}',
+        "ABProjCallsPct": f'{ab["evaluation_fraction"] * 100:.1f}',
+        "TwoCrossSpeed": f'{two["versus_fresh_projected"]:.2f}',
+        "TwoProjSpeed": f'{two["ratio"]:.2f}',
+        "HistoryRepairFull": f'{history["ratio"]:.2f}',
+        "HistoryRepairFirst": f'{history["first_ms"]:.0f}',
         "RunsPerCase": str(count), "TimedJobs": str(count * len(WORKLOADS) * (1 + len(METHODS))),
         "CorpusMax": f'{max(s["max_states"] for s in correctness.values()):,}',
         "CorrectRevisions": str(sum(s["revisions"] for s in correctness.values())),

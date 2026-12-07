@@ -32,13 +32,19 @@ def main():
     evidence = {}
     for name, checks in summary.items():
         evidence[name] = []
+        previous_states, previous_edges = set(), set()
         for revision, stock in enumerate(checks["stock"]):
             file = validate / name / "full" / "graphs" / f"{revision}.tsv"
             states, edges, trace, n = candidate_graph(file)
             assert n == stock["states"] and len(edges) == stock["edges"]
             assert bool(trace) != stock["safe"]
             evidence[name].append({"revision": revision, "stock": stock,
-                                   "state_sha256": digest(states), "edge_sha256": digest(edges)})
+                                   "state_sha256": digest(states), "edge_sha256": digest(edges),
+                                   "gained_states": len(states - previous_states),
+                                   "lost_states": len(previous_states - states),
+                                   "gained_edges": len(edges - previous_edges),
+                                   "lost_edges": len(previous_edges - edges)})
+            previous_states, previous_edges = states, edges
             if trace and name not in ("random", "targeted"):
                 safe_name = f"{name}-r{revision}.json"
                 write(COUNTEREXAMPLES / safe_name, {"sequence": name, "revision": revision,

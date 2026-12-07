@@ -1,6 +1,7 @@
 \documentclass[10pt,letterpaper]{article}
 \usepackage[margin=0.95in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
@@ -37,7 +38,7 @@ ISSE records and reuses explicit transitions across Java program versions, using
 
 Incremental modal model checking, dynamic reachability, Datalog maintenance, and differential dataflow give algorithms for incremental fixed points when graph changes or fact updates are supplied~\cite{mci,dynamic,dred,differential}. Here a small specification edit is an implicit graph change, and discovering changed edges is part of verification cost. Self-adjusting computation connects dependence information to fresh-computation equivalence~\cite{selfadjust}; our certificates are structural and revision-specific.
 
-Remix composes specifications of different granularities and performs implementation conformance checks~\cite{remix}. iMocket uses changed abstract state regions to select implementation tests~\cite{imocket}. Specula generates specifications and uses model checking to investigate systems code~\cite{specula}. The inspected Specular workflow reuses model and validation infrastructure and starts focused or standard TLC campaigns. Its documented checkpoints concern a run. The audited workflows do not establish that they reuse exact successor computations between edited specifications.
+Remix composes specifications at different granularities and checks conformance~\cite{remix}. iMocket uses changed abstract state regions to select implementation tests~\cite{imocket}. Specula generates specifications and uses model checking to investigate systems code~\cite{specula}. The inspected Specular workflow reuses model and validation infrastructure and starts focused or standard TLC campaigns. Its documented checkpoints concern a run. The audited workflows do not establish that they reuse exact successor computations between edited specifications.
 
 \section{Problem and supported semantics}
 A configured model is \(M=(S,I,\{T_a\}_{a\in A},P)\), with a finite set of concrete values for each state slot, roots \(I\subseteq S\), and a Boolean state invariant \(P\). Actions have ordered schema \(V\), a stable group name \(a\), and relation \(T_a\subseteq S\times S\). Write \(T=\bigcup_a T_a\) and \(\reach(I,T)\) for the least set containing \(I\) closed under \(T\). A violation is a path from \(I\) to some \(s\) with \(\neg P(s)\). We explore to closure and include explicit stuttering edges if an action generates them. The configuration bounds the model; no path-length cutoff is used. The exported graph is the ordered-pair edge set at all reachable sources, with duplicate action labels collapsed.
@@ -101,7 +102,6 @@ We used a local Apple M2 Pro with 16\,GiB RAM, macOS 26.0, OpenJDK 21, and one J
 Workload & Full ms & Exact & FreshProj & Proj & Rows & Repair & Combined & Proj eval.\ \%\\
 \midrule
 \input{timing-table}
-\bottomrule
 \end{tabular}
 \end{table}
 
@@ -123,7 +123,6 @@ Workload & Full ms & Exact & FreshProj & Proj & Rows & Repair & Combined & Proj 
 Workload & Full RSS & Proj RSS & Bounded RSS & Comb.\ RSS & Proj keys & Bounded keys\\
 \midrule
 \input{memory-table}
-\bottomrule
 \end{tabular}
 \end{table}
 

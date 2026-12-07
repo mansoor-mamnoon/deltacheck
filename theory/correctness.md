@@ -16,9 +16,9 @@ For an admitted action, take (C) to be the state slots constrained by a recogniz
 
 For each input (s), an output must give every slot in (C) its value from (s). After instantiating the copies, the legality of the residual output can only depend on input slots in (R). Even if a copied slot occurs elsewhere in the expression, it appears in (R) and cannot create a hidden dependency. Induction over the supported expression and call structure gives a relation (D_a) from (s|_R) to values over (V \setminus C) such that
 
-[
+$$
  T_a(s) = \{s|_C \oplus d : d \in D_a(s|_R)\}.
-]
+$$
 
 The same certificate, read slots, and residual slots are required at lookup. This handles disabled actions by retaining the empty delta set and nondeterminism by retaining the entire delta set. Equality uses exact TLC values with a hash for indexing followed by value equality. A capacity limit changes which entries are present, leaving the proof unchanged.
 
