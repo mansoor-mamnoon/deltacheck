@@ -32,7 +32,16 @@ public final class Sequence {
             Path source = Path.of(args[i]);
             var model = new Model(source, Path.of(args[i + 1]));
             long parsed = System.nanoTime();
-            var reuse = cache.new Revision(model, new Certificates(model, source).groups());
+            var groups = new Certificates(model, source).groups();
+            if (Boolean.getBoolean("deltacheck.debug")) {
+                for (var group : groups) {
+                    System.out.printf(Locale.ROOT, "DC_GROUP %s plan=%s certificate=%s reads=%s residual=%s%n",
+                        group.name(), group.witnesses() != null,
+                        group.version() == null ? "none" : Integer.toHexString(group.version().hashCode()),
+                        java.util.Arrays.toString(group.reads()), java.util.Arrays.toString(group.residual()));
+                }
+            }
+            var reuse = cache.new Revision(model, groups);
             long prepared = System.nanoTime();
             var result = repair == null ? Explore.verify(model, reuse, graphs != null)
                 : repair.verify(model, reuse, graphs != null);

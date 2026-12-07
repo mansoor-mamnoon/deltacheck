@@ -252,9 +252,16 @@ Bump(i, v) == /\ x' = [x EXCEPT ![i] = EFFECT]
 Step == \E i \in 1..N, v \in 0..2 : GUARD /\ Bump(i, v)
 Tick == /\ z' = 1 - z
         /\ UNCHANGED <<x, y>>
+\* Same keys, guard and operators; the inline effects differ only in a literal.
+Shift == \E i \in 1..N : /\ x[i] > 0
+                         /\ x' = [x EXCEPT ![i] = SHIFT]
+                         /\ UNCHANGED <<y, z>>
+Clear == \E i \in 1..N : /\ x[i] > 0
+                         /\ x' = [x EXCEPT ![i] = 0]
+                         /\ UNCHANGED <<y, z>>
 Inside == y + z <= LIMIT
 BoundStep == Step /\ Inside'
-Next == STEP \/ Tick
+Next == STEP \/ Tick \/ Shift \/ Clear
 Safe == SAFE
 ====
 """
@@ -263,7 +270,7 @@ Safe == SAFE
 def witness_revisions(output):
     """Guard-only, effect, helper, bound and fallback edits for split quantified actions."""
     base = {"GUARDHELPER": "x[i] < v", "EFFECT": "v", "GUARD": "Ok(i, v)",
-            "STEP": "Step", "LIMIT": "3", "SAFE": "x[1] + x[2] < 5"}
+            "STEP": "Step", "LIMIT": "3", "SAFE": "x[1] + x[2] < 5", "SHIFT": "1"}
     edits = [
         {},
         {"GUARDHELPER": "x[i] # v"},                              # helper-only guard edit
@@ -275,7 +282,8 @@ def witness_revisions(output):
         {"STEP": "BoundStep", "LIMIT": "2"},             # target predicate around witnesses
         {"STEP": "BoundStep", "LIMIT": "3"},             # bound relaxation
         {"GUARD": r"(\E w \in {v} : Ok(i, w))", "SAFE": "x[1] < 2"},  # nested guard quantifier, violation
-        {"GUARD": "Ok(i, v)", "EFFECT": "v"},                    # restore the base revision
+        {"SHIFT": "2"},                                           # inline literal edit must invalidate
+        {"GUARD": "Ok(i, v)", "EFFECT": "v", "SHIFT": "1"},  # restore the base revision
     ]
     revisions, current = [], dict(base)
     for index, edit in enumerate(edits):

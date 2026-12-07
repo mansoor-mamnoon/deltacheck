@@ -44,7 +44,8 @@ final class Certificates {
     private final List<String> lines;
     private final Map<String, ConfigValue> configuration;
     private final boolean factorTargets;
-    private final boolean factorGuards = Boolean.getBoolean("deltacheck.factorGuards");
+    private final boolean factorGuards = Boolean.parseBoolean(
+        System.getProperty("deltacheck.factorGuards", "true"));
     private final boolean certifiedEnvironment;
 
     record ConfigValue(String tag, Object value) {}
@@ -215,8 +216,18 @@ final class Certificates {
         var plan = factorGuards ? new Planner().plan(definition) : null;
         if (plan != null) {
             var effect = new Scan();
-            effect.sources.add("witness-keys:" + plan.keys.stream().map(k -> k.getName().toString()).toList());
-            if (plan.effects.stream().allMatch(conjunct -> effect.expression(conjunct, true))) {
+            // The certificate names how each key position is bound and carries the exact text of
+            // every effect conjunct; referenced definitions are added by the scan itself.
+            effect.sources.add("witness-keys:" + plan.descriptors);
+            boolean sliced = true;
+            for (var conjunct : plan.effects) {
+                try {
+                    effect.sources.add("effect:" + slice(conjunct.getLocation()));
+                } catch (IndexOutOfBoundsException | IllegalArgumentException ex) {
+                    sliced = false;
+                }
+            }
+            if (sliced && plan.effects.stream().allMatch(conjunct -> effect.expression(conjunct, true))) {
                 var conjunction = new Action(model.tool, plan.body, Context.Empty, definition);
                 return new Group(name, conjunction, effect.version(), row, predicate,
                     new Witnesses(List.copyOf(plan.steps), List.copyOf(plan.guards), List.copyOf(plan.keys)),
@@ -235,6 +246,7 @@ final class Certificates {
     private final class Planner {
         final List<Step> steps = new ArrayList<>();
         final List<SymbolNode> keys = new ArrayList<>();
+        final List<String> descriptors = new ArrayList<>();
         final List<ExprNode> guards = new ArrayList<>();
         final List<ExprNode> effects = new ArrayList<>();
         final Set<OpDefNode> expanding = new HashSet<>();
@@ -276,6 +288,7 @@ final class Certificates {
                 }
                 steps.add(new Exists(call, List.copyOf(symbols)));
                 keys.addAll(symbols);
+                symbols.forEach(symbol -> descriptors.add("exists:" + symbol.getName()));
                 return peel(inner);
             }
             if (call.getOperator() instanceof OpDefNode def && call.getOperator().getKind() == UserDefinedOpKind
@@ -291,6 +304,8 @@ final class Certificates {
                 }
                 steps.add(new Apply(def, List.copyOf(arguments)));
                 keys.addAll(Arrays.asList(def.getParams()));
+                Arrays.stream(def.getParams()).forEach(
+                    parameter -> descriptors.add("param:" + def.getName() + "." + parameter.getName()));
                 return peel(def.getBody());
             }
             if (opcode != OPCODE_land && opcode != OPCODE_cl) {
