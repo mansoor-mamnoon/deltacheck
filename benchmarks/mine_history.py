@@ -1,12 +1,14 @@
 """Mine real revision sequences of finite TLA+ safety models from a pinned git history.
 
-For every TLC configuration at the pinned commit whose module is a single-file spec, this
-walks the commits that changed the module, normalizes each historical module/configuration
-pair to the supported fragment (INIT/NEXT, invariants, no deadlock check), and keeps each
-revision that the reference traversal finishes within the state and time budgets. The
-module bodies are never edited except for dropping an unused TLC import. A configuration
-is rewritten only to select INIT/NEXT from SPECIFICATION and to drop temporal properties
-and symmetry, which do not change the configured reachable graph of a safety check.
+For every TLC configuration at the pinned commit, this walks every commit that touched the
+spec's directory (following renames), materializes the module and its same-directory
+dependencies at that commit, normalizes the configuration to the supported fragment
+(INIT/NEXT, invariants, state constraints, no deadlock check), skips byte-identical
+inputs, and keeps each revision that the reference traversal finishes within the state
+and time budgets. Module bodies are never edited except for dropping an unused TLC
+import. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
+drop temporal properties and symmetry, neither of which changes the configured graph of
+a safety check (symmetry only shrinks TLC's search, which DeltaCheck does not use).
 """
 
 import argparse
@@ -18,13 +20,26 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = "https://github.com/tlaplus/Examples.git"
-PINNED = "efba04f0a2b0bafea3959d7564c0a3d4019b1cea"
+# Each source: repository, pinned commit and the subtree whose configurations are mined.
+SOURCES = {
+    "examples": ("https://github.com/tlaplus/Examples.git",
+                 "efba04f0a2b0bafea3959d7564c0a3d4019b1cea", "specifications"),
+    "mongo": ("https://github.com/mongodb/mongo.git",
+              "4470277840d5a1336b8021b3e485f61f83e844a7", "src/mongo/tla_plus"),
+    "ccf": ("https://github.com/microsoft/CCF.git",
+            "89bee3fdc520960e6cdb86da9bba839751afceb5", "tla"),
+    "tidb": ("https://github.com/pingcap/tla-plus.git",
+             "5649f86df14c73b0ab8773dda3802bc1937ace8d", "."),
+    "cosmos": ("https://github.com/Azure/azure-cosmos-tla.git",
+               "a8357c9c0a8d0ed710c68a64bc3a9ed0dc860a8a", "."),
+    "etcd": ("https://github.com/etcd-io/raft.git",
+             "ae830f4a15a0bdb5f59bb7988e50663e92cc028f", "tla"),
+}
 STANDARD = {"Naturals", "Integers", "Sequences", "FiniteSets", "TLC", "Bags", "Reals",
             "RealTime", "TLCExt", "Randomization", "Json", "Toolbox", "Apalache"}
 TLC_OPERATORS = re.compile(r"\b(Print|PrintT|Assert|JavaTime|TLCGet|TLCSet|Permutations|SortSeq|"
                            r"RandomElement|Any|ToString|TLCEval)\b|:>|@@")
-REJECTED_CFG = re.compile(r"^\s*(CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION)\b", re.M)
+REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION)\b", re.M)
 SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
                      r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
                      r"CHECK_DEADLOCK)\b(.*)$")
@@ -34,12 +49,13 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True).stdout
 
 
-def checkout(path):
-    if not (path / ".git").exists():
+def checkout(path, repository, pinned):
+    """A blobless, checkout-free clone: history is complete, file bytes are fetched on demand."""
+    if not (path / ".git").exists() and not (path / "HEAD").exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "--quiet", REPOSITORY, str(path)], check=True)
-    if git(path, "rev-parse", "HEAD").decode().strip() != PINNED:
-        git(path, "checkout", "--quiet", PINNED)
+        subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout",
+                        repository, str(path)], check=True)
+    git(path, "cat-file", "-e", f"{pinned}^{{commit}}")
     return path
 
 
@@ -112,12 +128,12 @@ def normalize(module, cfg):
         parts = sections(cfg)
     except ValueError as error:
         return None, str(error)
-    out, init, step, invariants = [], None, None, []
+    out, init, step, invariants, constraints = [], None, None, [], []
     for keyword, text in parts:
         if keyword in ("CONSTANT", "CONSTANTS"):
-            if "<-" in text:
-                return None, "overrides an operator"
             out.append("CONSTANTS\n" + text)
+        elif keyword in ("CONSTRAINT", "CONSTRAINTS"):
+            constraints.extend(text.split())
         elif keyword == "INIT":
             init = text.split()[0] if text.split() else None
         elif keyword == "NEXT":
@@ -132,7 +148,8 @@ def normalize(module, cfg):
     if not init or not step:
         return None, "no INIT/NEXT"
     lines = [f"INIT {init}", f"NEXT {step}", *out,
-             *(f"INVARIANT {name}" for name in invariants), "CHECK_DEADLOCK FALSE", ""]
+             *(f"INVARIANT {name}" for name in invariants),
+             *(f"CONSTRAINT {name}" for name in constraints), "CHECK_DEADLOCK FALSE", ""]
     return (module, "\n".join(lines)), None
 
 
@@ -153,20 +170,39 @@ def reference_run(module_path, cfg_path, budget, timeout):
     return json.loads(row[1]), None
 
 
-def mine(repo, output, budget, timeout, min_states):
-    configs = sorted(p.relative_to(repo) for p in (repo / "specifications").rglob("*.cfg"))
+def mine(repo, pinned, subtree, output, budget, timeout, min_states):
+    listed = git(repo, "ls-tree", "-r", "--name-only", pinned, "--", subtree).decode().split("\n")
+    configs = sorted(Path(name) for name in listed if name.endswith(".cfg"))
     manifest, rejected = [], {}
     for cfg in configs:
         module = cfg.with_suffix(".tla")
-        if not (repo / module).exists():
+        if str(module) not in listed:
             rejected[str(cfg)] = "no module with the configuration's name"
             continue
-        commits = git(repo, "log", "--format=%H", "--reverse", PINNED, "--", str(module)).decode().split()
-        revisions, reasons = [], {}
+        # A spec evolves in every module of its directory, not only in the module named
+        # after the configuration. Follow the configuration across renames to learn the
+        # directory's historical locations, then take every commit touching any of them.
+        log = git(repo, "log", "--follow", "--name-only", "--format=@%H", pinned, "--", str(cfg)).decode()
+        directories = []
+        for block in log.split("@")[1:]:
+            _, *names = block.split()
+            if names and Path(names[-1]).parent not in directories:
+                directories.append(Path(names[-1]).parent)
+        commits = git(repo, "rev-list", "--reverse", "--topo-order", pinned, "--",
+                      *map(str, directories)).decode().split()
+        history = []
         for commit in commits:
+            for directory in directories:
+                present = subprocess.run(["git", "-C", str(repo), "cat-file", "-e",
+                                          f"{commit}:{directory / module.name}"], capture_output=True)
+                if present.returncode == 0:
+                    history.append((commit, directory / module.name))
+                    break
+        revisions, reasons = [], {}
+        for commit, path in history:
             try:
-                source = git(repo, "show", f"{commit}:{module}").decode()
-                config = git(repo, "show", f"{commit}:{cfg}").decode()
+                source = git(repo, "show", f"{commit}:{path}").decode()
+                config = git(repo, "show", f"{commit}:{path.parent / cfg.name}").decode()
             except (subprocess.CalledProcessError, UnicodeDecodeError):
                 reasons[commit] = "configuration absent at this commit"
                 continue
@@ -174,11 +210,15 @@ def mine(repo, output, budget, timeout, min_states):
             if not normalized:
                 reasons[commit] = reason
                 continue
-            extra = dependencies(repo, commit, module.parent, normalized[0])
+            extra = dependencies(repo, commit, path.parent, normalized[0])
             if extra is None:
                 reasons[commit] = "imports a module missing from the spec directory"
                 continue
-            folder = output / str(cfg.with_suffix("")).replace("/", "__") / f"{len(revisions):03d}-{commit[:10]}"
+            fingerprint = sha256(json.dumps([normalized, sorted(extra.items())]).encode()).hexdigest()
+            if revisions and revisions[-1]["fingerprint"] == fingerprint:
+                reasons[commit] = "unchanged inputs"
+                continue
+            folder = output / str(cfg.with_suffix("")).replace("/", "__").lstrip("._") / f"{len(revisions):03d}-{commit[:10]}"
             folder.mkdir(parents=True, exist_ok=True)
             module_path, cfg_path = folder / module.name, folder / cfg.name
             module_path.write_text(normalized[0])
@@ -195,7 +235,7 @@ def mine(repo, output, budget, timeout, min_states):
             revisions.append({"commit": commit, "module": str(module_path.relative_to(output)),
                               "config": str(cfg_path.relative_to(output)),
                               "states": row["states"], "violations": row["violations"],
-                              "dependencies": sorted(extra),
+                              "dependencies": sorted(extra), "fingerprint": fingerprint,
                               "module_sha256": sha256(normalized[0].encode()).hexdigest(),
                               "config_sha256": sha256(normalized[1].encode()).hexdigest()})
         entry = {"config": str(cfg), "module": str(module), "commits": len(commits),
@@ -207,19 +247,22 @@ def mine(repo, output, budget, timeout, min_states):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", type=Path, default=ROOT / ".deps" / "tlaplus-examples")
-    parser.add_argument("--output", type=Path, default=ROOT / ".work" / "mined")
+    parser.add_argument("--source", choices=sorted(SOURCES), default="examples")
+    parser.add_argument("--repo", type=Path, help="Existing clone (default: .deps/history/<source>)")
+    parser.add_argument("--output", type=Path, help="Default: .work/mined/<source>")
     parser.add_argument("--budget", type=int, default=250_000)
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--min-states", type=int, default=2)
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
-    repo = checkout(args.repo.resolve())
-    output = args.output.resolve()
-    manifest, rejected = mine(repo, output, args.budget, args.timeout, args.min_states)
+    repository, pinned, subtree = SOURCES[args.source]
+    repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
+    output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()
+    manifest, rejected = mine(repo, pinned, subtree, output, args.budget, args.timeout, args.min_states)
     sequences = [entry for entry in manifest if len(entry["revisions"]) >= 2]
-    summary = {"repository": REPOSITORY, "commit": PINNED, "budget": args.budget,
+    summary = {"source": args.source, "repository": repository, "commit": pinned, "subtree": subtree,
+               "budget": args.budget,
                "timeout_seconds": args.timeout, "configurations": len(manifest) + len(rejected),
                "sequences": len(sequences),
                "revisions": sum(len(entry["revisions"]) for entry in sequences)}
