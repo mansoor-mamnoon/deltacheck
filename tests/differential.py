@@ -300,6 +300,95 @@ def witness_revisions(output):
     return revisions
 
 
+BASE = r"""---- MODULE Base ----
+EXTENDS Naturals
+CONSTANT N
+VARIABLE x, y
+Init == x = 0 /\ y = 0
+Inc == \E i \in 1..N : x < BOUND /\ x' = x + i /\ UNCHANGED y
+Flip == y' = FLIP /\ UNCHANGED x
+Next == Inc \/ Flip
+====
+"""
+WRAPPER = r"""---- MODULE MCBase ----
+EXTENDS Base
+LocalFlip == y' = FLIP /\ UNCHANGED x
+LocalNext == Inc \/ LocalFlip
+Safe == SAFE
+====
+"""
+
+
+def module_revisions(output):
+    """Edits in an extended module, in the wrapper, and definitions moving between them."""
+    steps = [
+        ({"BOUND": "3", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),   # extended edit
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "Next"),    # wrapper edit
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "LocalNext"),  # same text, other module
+        ({"BOUND": "4", "FLIP": "y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "LocalNext"),   # unused extended edit
+        ({"BOUND": "4", "FLIP": "y"}, {"FLIP": "y", "SAFE": "x < 5"}, "LocalNext"),       # wrapper effect edit
+        ({"BOUND": "3", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),   # revert
+    ]
+    revisions = []
+    for index, (base, wrapper, step) in enumerate(steps):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        texts = []
+        for template, values in ((BASE, base), (WRAPPER, wrapper)):
+            for key, value in values.items():
+                template = template.replace(key, value)
+            texts.append(template)
+        (folder / "Base.tla").write_text(texts[0])
+        module, cfg = folder / "MCBase.tla", folder / "MCBase.cfg"
+        module.write_text(texts[1])
+        cfg.write_text(f"CONSTANT N = 2\nINIT Init\nNEXT {step}\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
+CONSTRAINED = r"""---- MODULE Bounded ----
+EXTENDS Naturals
+VARIABLE x, y
+Init == x \in {0, 5} /\ y = 0
+Up == x' = x + STEP /\ UNCHANGED y
+Side == \E d \in {1, 2} : y < 3 /\ y' = y + d /\ UNCHANGED x
+Next == Up \/ Side
+Bound == x + y <= LIMIT
+Safe == SAFE
+====
+"""
+
+
+def constraint_revisions(output):
+    """TLC CONSTRAINT edits: shrink, relax, initial states outside it, removal, violations."""
+    steps = [
+        ({"LIMIT": "4", "STEP": "1", "SAFE": "x < 9"}, True),
+        ({"LIMIT": "3", "STEP": "1", "SAFE": "x < 9"}, True),    # shrink
+        ({"LIMIT": "6", "STEP": "1", "SAFE": "x < 9"}, True),    # relax; admits the second root
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 9"}, True),    # action edit under the constraint
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 6"}, True),    # violation inside the constraint
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 6"}, False),   # constraint removed would diverge
+        ({"LIMIT": "4", "STEP": "1", "SAFE": "x < 9"}, True),    # revert
+    ]
+    revisions = []
+    for index, (values, constrained) in enumerate(steps):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        source = CONSTRAINED
+        for key, value in values.items():
+            source = source.replace(key, value)
+        if not constrained:
+            # Without a constraint the model is infinite, so bound x in the action itself.
+            source = source.replace("Up == x' = x", "Up == x < 8 /\\ x' = x")
+        module, cfg = folder / "Bounded.tla", folder / "Bounded.cfg"
+        module.write_text(source)
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\n"
+                       + ("CONSTRAINT Bound\n" if constrained else "") + "CHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -313,7 +402,9 @@ def main():
     batches["targeted"] = targeted(root / "targeted-input")
     batches["bounds"] = bound_changes(root / "bounds-input")
     batches["witnesses"] = witness_revisions(root / "witnesses-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses"] if args.smoke else list(batches))
+    batches["modules"] = module_revisions(root / "modules-input")
+    batches["constraints"] = constraint_revisions(root / "constraints-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
