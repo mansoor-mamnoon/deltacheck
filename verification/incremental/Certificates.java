@@ -38,10 +38,17 @@ import static tla2sany.semantic.LevelConstants.VariableLevel;
 import static tlc2.tool.ToolGlobals.*;
 
 final class Certificates {
+    /**
+     * Test-only fault injection. Each mutant weakens one obligation of the certificate compiler;
+     * scripts/mutants.sh requires the differential suite to catch every one of them.
+     */
+    static final String MUTANT = System.getProperty("deltacheck.mutant", "");
     private static final Set<String> PURE_MODULES = Set.of("Naturals", "Integers", "Sequences", "FiniteSets");
     private final Model model;
     private final ModuleNode root;
-    private final List<String> lines;
+    /** Source lines of the root and of every user module it extends, by module name. */
+    private final Map<String, List<String>> texts = new HashMap<>();
+    private final Set<ModuleNode> userModules = new HashSet<>();
     private final Map<String, ConfigValue> configuration;
     private final boolean factorTargets;
     private final boolean factorGuards = Boolean.parseBoolean(
@@ -71,15 +78,18 @@ final class Certificates {
     Certificates(Model model, Path file) throws IOException {
         this.model = model;
         root = model.tool.getSpecProcessor().getRootModule();
-        lines = Files.readAllLines(file);
+        texts.put(root.getName().toString(), Files.readAllLines(file));
+        userModules.add(root);
         var cfg = model.tool.getModelConfig();
         configuration = readConfiguration(cfg.getConstants());
         factorTargets = Boolean.parseBoolean(System.getProperty("deltacheck.factorTargets", "true"));
         var modules = model.tool.getSpecProcessor().getModuleTbl().getModuleNodes();
         certifiedEnvironment = configuration != null && root.getInstances().length == 0 && root.getInnerModules().length == 0
             && cfg.getOverrides().isEmpty() && cfg.getModOverrides().isEmpty() && cfg.getModConstants().isEmpty()
-            && Arrays.stream(modules).allMatch(module -> module == root || officialModule(module))
-            && lines.stream().allMatch(line -> line.chars().allMatch(c -> c >= 32 && c < 127));
+            && Arrays.stream(modules).allMatch(module -> module == root || officialModule(module)
+                || userModule(module, file))
+            && texts.values().stream().flatMap(List::stream)
+                .allMatch(line -> line.chars().allMatch(c -> c >= 32 && c < 127));
     }
 
     private Map<String, ConfigValue> readConfiguration(Vect<?> assignments) {
@@ -126,6 +136,34 @@ final class Certificates {
         };
     }
 
+    /**
+     * A module the root EXTENDS from its own directory. Its definitions are certified by source
+     * text, like the root's, keyed by module name. Instances and inner modules stay rejected.
+     */
+    private boolean userModule(ModuleNode module, Path rootFile) {
+        String name = module.getName().toString();
+        if (module.getInstances().length != 0 || module.getInnerModules().length != 0) {
+            return false;
+        }
+        Path candidate = rootFile.toAbsolutePath().getParent().resolve(name + ".tla");
+        var input = model.tool.getResolver().resolve(name + ".tla", true);
+        try {
+            if (!(input instanceof TLAFile resource) || resource.isLibraryModule()
+                    || !Files.isSameFile(resource.toPath(), candidate)) {
+                return false;
+            }
+            texts.put(name, Files.readAllLines(candidate));
+        } catch (IOException | RuntimeException ex) {
+            return false;
+        }
+        userModules.add(module);
+        return true;
+    }
+
+    private boolean user(ModuleNode module) {
+        return module != null && userModules.contains(module);
+    }
+
     private boolean officialModule(ModuleNode module) {
         String name = module.getName().toString();
         if (!PURE_MODULES.contains(name)) {
@@ -135,6 +173,24 @@ final class Certificates {
         return input instanceof TLAFile resource && resource.isLibraryModule()
             && resource.hasLibraryPath()
             && resource.getLibraryPath().toString().endsWith("!/tla2sany/StandardModules/" + name + ".tla");
+    }
+
+    /**
+     * Certificates of the configured state constraints, or null if one cannot be certified.
+     * An unconstrained model has an empty list.
+     */
+    List<Version> constraints() {
+        var names = model.tool.getModelConfig().getConstraints();
+        var result = new ArrayList<Version>();
+        for (int i = 0; i < names.size(); i++) {
+            var def = names.elementAt(i) instanceof String name ? root.getOpDef(name) : null;
+            var scan = new Scan();
+            if (!certifiedEnvironment || def == null || !scan.definition(def, false)) {
+                return null;
+            }
+            result.add(scan.version());
+        }
+        return List.copyOf(result);
     }
 
     List<Group> groups() {
@@ -161,7 +217,7 @@ final class Certificates {
             return Arrays.stream(call.getArgs()).allMatch(argument -> split(argument, definitions));
         }
         if (call.getOperator() instanceof OpDefNode def && def.getArity() == 0
-                && def.getOriginallyDefinedInModuleNode() == root) {
+                && user(def.getOriginallyDefinedInModuleNode())) {
             definitions.add(def);
             return true;
         }
@@ -193,7 +249,7 @@ final class Certificates {
 
     private OpDefNode rootNullary(SemanticNode node) {
         if (node instanceof OpApplNode call && call.getOperator() instanceof OpDefNode def
-                && def.getArity() == 0 && def.getOriginallyDefinedInModuleNode() == root
+                && def.getArity() == 0 && user(def.getOriginallyDefinedInModuleNode())
                 && def.getSource() == def) {
             return def;
         }
@@ -212,17 +268,22 @@ final class Certificates {
     private Group executableGroup(String name, OpDefNode definition, Scan whole,
                                   Version predicateVersion, Action predicate) {
         Version version = whole.version();
-        var row = new RowVersion(version, predicateVersion);
+        var row = new RowVersion(version, MUTANT.equals("filtered-rows") ? null : predicateVersion);
         var plan = factorGuards ? new Planner().plan(definition) : null;
         if (plan != null) {
             var effect = new Scan();
             // The certificate names how each key position is bound and carries the exact text of
             // every effect conjunct; referenced definitions are added by the scan itself.
-            effect.sources.add("witness-keys:" + plan.descriptors);
+            if (!MUTANT.equals("no-key-descriptors")) {
+                effect.sources.add("witness-keys:" + plan.descriptors);
+            }
             boolean sliced = true;
             for (var conjunct : plan.effects) {
                 try {
-                    effect.sources.add("effect:" + slice(conjunct.getLocation()));
+                    String text = slice(conjunct.getLocation());
+                    if (!MUTANT.equals("no-effect-text")) {
+                        effect.sources.add("effect:" + text);
+                    }
                 } catch (IndexOutOfBoundsException | IllegalArgumentException ex) {
                     sliced = false;
                 }
@@ -231,11 +292,11 @@ final class Certificates {
                 var conjunction = new Action(model.tool, plan.body, Context.Empty, definition);
                 return new Group(name, conjunction, effect.version(), row, predicate,
                     new Witnesses(List.copyOf(plan.steps), List.copyOf(plan.guards), List.copyOf(plan.keys)),
-                    effect.reads.stream().toArray(), residual(effect));
+                    reads(effect), residual(effect));
             }
         }
         return new Group(name, executable(definition), version, row, predicate, null,
-            whole.reads.stream().toArray(), residual(whole));
+            reads(whole), residual(whole));
     }
 
     /**
@@ -292,7 +353,7 @@ final class Certificates {
                 return peel(inner);
             }
             if (call.getOperator() instanceof OpDefNode def && call.getOperator().getKind() == UserDefinedOpKind
-                    && def.getOriginallyDefinedInModuleNode() == root && def.getSource() == def
+                    && user(def.getOriginallyDefinedInModuleNode()) && def.getSource() == def
                     && !def.getInRecursive() && def.getBody() != null && def.getLevel() == ActionLevel
                     && expanding.add(def)) {
                 var arguments = new ArrayList<ExprNode>();
@@ -312,14 +373,29 @@ final class Certificates {
                 return false;
             }
             body = call;
+            var conjuncts = new ArrayList<ExprNode>();
+            if (!flatten(call, conjuncts)) {
+                return false;
+            }
             boolean inEffect = false;
-            for (var argument : call.getArgs()) {
-                if (!(argument instanceof ExprNode conjunct)) {
-                    return false;
-                }
+            for (var conjunct : conjuncts) {
                 inEffect |= conjunct.getLevel() > VariableLevel;
                 (inEffect ? effects : guards).add(conjunct);
             }
+            return true;
+        }
+
+        /** Infix conjunction is binary and nests; junction lists may also nest. Both flatten in order. */
+        private boolean flatten(ExprNode node, List<ExprNode> conjuncts) {
+            if (node instanceof OpApplNode call && (opcode(call) == OPCODE_land || opcode(call) == OPCODE_cl)) {
+                for (var argument : call.getArgs()) {
+                    if (!(argument instanceof ExprNode conjunct) || !flatten(conjunct, conjuncts)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            conjuncts.add(node);
             return true;
         }
     }
@@ -332,7 +408,18 @@ final class Certificates {
         var written = new BitSet(model.schema.size());
         written.set(0, model.schema.size());
         written.andNot(scan.copies);
+        if (MUTANT.equals("extra-copy") && written.cardinality() > 1) {
+            written.clear(written.length() - 1);
+        }
         return written.stream().toArray();
+    }
+
+    private static int[] reads(Scan scan) {
+        var reads = (BitSet) scan.reads.clone();
+        if (MUTANT.equals("drop-read") && reads.cardinality() > 1) {
+            reads.clear(reads.length() - 1);
+        }
+        return reads.stream().toArray();
     }
 
     private static int opcode(OpApplNode call) {
@@ -340,17 +427,22 @@ final class Certificates {
     }
 
     private String slice(Location location) {
-        if (!location.source().equals(root.getName().toString())) {
+        var lines = texts.get(location.source());
+        if (lines == null) {
             throw new IllegalArgumentException("Foreign source location " + location);
         }
         int first = location.beginLine() - 1;
         int last = location.endLine() - 1;
+        String text;
         if (first == last) {
-            return lines.get(first).substring(location.beginColumn() - 1, location.endColumn());
+            text = lines.get(first).substring(location.beginColumn() - 1, location.endColumn());
+        } else {
+            text = lines.get(first).substring(location.beginColumn() - 1) + "\n"
+                + String.join("\n", lines.subList(first + 1, last)) + "\n"
+                + lines.get(last).substring(0, location.endColumn());
         }
-        return lines.get(first).substring(location.beginColumn() - 1) + "\n"
-            + String.join("\n", lines.subList(first + 1, last)) + "\n"
-            + lines.get(last).substring(0, location.endColumn());
+        // Qualify by module so equal text in different modules stays distinct.
+        return MUTANT.equals("no-module-qualifier") ? text : location.source() + "|" + text;
     }
 
     private final class Scan {
@@ -362,14 +454,16 @@ final class Certificates {
         final Set<String> constants = new TreeSet<>();
 
         Version version() {
-            return new Version(root.getName().toString(), model.schema,
-                constants.stream().map(name -> new Binding(name, configuration.get(name))).toList(),
-                List.copyOf(sources));
+            var bindings = MUTANT.equals("no-constants") ? List.<Binding>of()
+                : constants.stream().map(name -> new Binding(name, configuration.get(name))).toList();
+            var text = MUTANT.equals("names-only")
+                ? sources.stream().map(source -> source.split(":", 2)[0]).toList() : List.copyOf(sources);
+            return new Version(root.getName().toString(), model.schema, bindings, text);
         }
 
         boolean definition(OpDefNode def, boolean top) {
             var origin = def.getOriginallyDefinedInModuleNode();
-            if (origin != root) {
+            if (!user(origin)) {
                 if (origin == null || !officialModule(origin)) {
                     return false;
                 }

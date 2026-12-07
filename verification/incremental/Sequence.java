@@ -32,7 +32,8 @@ public final class Sequence {
             Path source = Path.of(args[i]);
             var model = new Model(source, Path.of(args[i + 1]));
             long parsed = System.nanoTime();
-            var groups = new Certificates(model, source).groups();
+            var certificates = new Certificates(model, source);
+            var groups = certificates.groups();
             if (Boolean.getBoolean("deltacheck.debug")) {
                 for (var group : groups) {
                     System.out.printf(Locale.ROOT, "DC_GROUP %s plan=%s certificate=%s reads=%s residual=%s%n",
@@ -42,6 +43,7 @@ public final class Sequence {
                 }
             }
             var reuse = cache.new Revision(model, groups);
+            reuse.constraints = certificates.constraints();
             long prepared = System.nanoTime();
             var result = repair == null ? Explore.verify(model, reuse, graphs != null)
                 : repair.verify(model, reuse, graphs != null);

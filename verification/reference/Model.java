@@ -20,6 +20,8 @@ final class Model {
     final FastTool tool;
     final List<String> schema;
     final UniqueString[] slots;
+    /** Whether a TLC CONSTRAINT restricts which states are admitted. */
+    final boolean constrained;
 
     Model(Path file, Path config) throws IOException {
         Path directory = file.toRealPath().getParent();
@@ -35,9 +37,11 @@ final class Model {
                 || !cfg.getView().isEmpty() || !cfg.getAlias().isEmpty()
                 || !cfg.getProperties().isEmpty() || tool.getPostConditionSpecs().length != 0
                 || tool.getPeriodic() != null || tool.getRLReward() != null
-                || tool.hasStateOrActionConstraints()) {
-            throw new IllegalArgumentException("Expected INIT/NEXT, invariants, and CHECK_DEADLOCK FALSE");
+                || !cfg.getActionConstraints().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Expected INIT/NEXT, invariants, optional state constraints, and CHECK_DEADLOCK FALSE");
         }
+        constrained = !cfg.getConstraints().isEmpty();
         if (tool.checkAssumptions() != 0) {
             throw new IllegalArgumentException("TLC rejected a model assumption");
         }
@@ -104,6 +108,14 @@ final class Model {
     List<State> successors(Action action, TLCState input, Context context) {
         return context == null ? successors(action, input)
             : extract(tool.getNextStates(action, context, input));
+    }
+
+    /**
+     * TLC's CONSTRAINT semantics: an initial state or successor that violates a state constraint
+     * is discarded, so a constraint acts as a target restriction on Init and on every action.
+     */
+    boolean admit(State state) {
+        return !constrained || tool.isInModel(bind(state));
     }
 
     boolean safe(TLCState state) {

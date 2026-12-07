@@ -64,6 +64,8 @@ final class Reuse {
         long droppedEntries;
         long revivedGroups;
         long entries;
+        /** Certificates of the revision's state constraints; null when uncertified. */
+        List<Version> constraints = List.of();
 
         Revision(Model model, List<Group> groups) {
             this.model = model;
@@ -107,6 +109,10 @@ final class Reuse {
                         }
                     } else if (previous == null && key.equals(named.get(group.name()))) {
                         previous = buckets.get(key);
+                    }
+                    if (previous == null && Certificates.MUTANT.equals("revive-by-name")
+                            && named.containsKey(group.name())) {
+                        previous = buckets.get(named.get(group.name()));
                     }
                 }
                 if (previous != null) {
@@ -178,7 +184,8 @@ final class Reuse {
         private void enumerate(int i, State state, TLCState bound, Certificates.Witnesses plan,
                                int depth, Context context, List<Value> key, List<State> targets) {
             if (depth == plan.steps().size()) {
-                for (var guard : plan.guards()) {
+                for (var guard : Certificates.MUTANT.equals("skip-last-guard")
+                        ? plan.guards().subList(0, plan.guards().size() - 1) : plan.guards()) {
                     if (!(model.tool.eval(guard, context, bound) instanceof BoolValue condition)) {
                         throw new IllegalArgumentException("Expected a Boolean source guard");
                     }

@@ -33,7 +33,8 @@ final class Explore {
         var queue = new ArrayDeque<State>();
         var parents = new LinkedHashMap<State, State>();
         var edges = new LinkedHashMap<State, Set<State>>();
-        for (State initial : model.initial()) {
+        var rejected = new java.util.HashSet<State>();
+        for (State initial : admitted(model, model.initial(), parents, rejected)) {
             if (!parents.containsKey(initial)) {
                 checkStateBudget(parents.size());
                 parents.put(initial, null);
@@ -51,7 +52,7 @@ final class Explore {
                     bad = state;
                 }
             }
-            List<State> targets = next.get(state, bound);
+            List<State> targets = admitted(model, next.get(state, bound), parents, rejected);
             if (captureEdges) {
                 edges.put(state, new LinkedHashSet<>(targets));
             }
@@ -66,6 +67,26 @@ final class Explore {
         return new Result(parents, edges, trace(parents, bad), violations);
     }
 
+    /** Drop targets outside the configured state constraints, testing each new state once. */
+    static List<State> admitted(Model model, List<State> targets, Map<State, State> parents, Set<State> rejected) {
+        if (!model.constrained || targets.isEmpty()) {
+            return targets;
+        }
+        var result = new ArrayList<State>(targets.size());
+        for (State target : targets) {
+            if (parents.containsKey(target)) {
+                result.add(target);
+            } else if (!rejected.contains(target)) {
+                if (model.admit(target)) {
+                    result.add(target);
+                } else {
+                    rejected.add(target);
+                }
+            }
+        }
+        return result;
+    }
+
     static List<State> trace(Map<State, State> parents, State bad) {
         var trace = new ArrayList<State>();
         for (State at = bad; at != null; at = parents.get(at)) {
@@ -76,11 +97,14 @@ final class Explore {
     }
 
     static boolean validTrace(Model model, List<State> trace) {
-        if (trace.isEmpty() || !model.initial().contains(trace.getFirst())
+        if (trace.isEmpty() || !model.initial().contains(trace.getFirst()) || !model.admit(trace.getFirst())
                 || model.safe(model.bind(trace.getLast()))) {
             return false;
         }
         for (int i = 1; i < trace.size(); i++) {
+            if (!model.admit(trace.get(i))) {
+                return false;
+            }
             var current = model.bind(trace.get(i - 1));
             boolean adjacent = false;
             for (var action : model.tool.getActions()) {
