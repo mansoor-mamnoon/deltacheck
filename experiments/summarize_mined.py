@@ -14,6 +14,8 @@ import statistics
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPARISONS = (
+    ("Projected vs. stock TLC", "stock_tlc", "projected"),
+    ("Combined vs. stock TLC", "stock_tlc", "combined"),
     ("Retention", "fresh_projected", "projected"),
     ("Projected vs. full", "full", "projected"),
     ("Combined vs. full", "full", "combined"),

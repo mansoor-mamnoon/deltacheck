@@ -16,11 +16,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from differential import validate
-from experiments.run import performance
+from experiments.run import performance, stock_tlc
 
 CORRECTNESS_MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
                      "rows", "repair", "combined")
 VARIANTS = (
+    ("stock_tlc", "stock_tlc", ("1",)),
+    ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
@@ -36,19 +38,22 @@ def digest(paths):
     return [sha256(path.read_bytes()).hexdigest() for path in paths]
 
 
-def sequences(manifest_path, limit_states):
-    manifest = json.loads(manifest_path.read_text())
-    base = manifest_path.parent
-    for entry in manifest["sequences"]:
-        revisions = [r for r in entry["revisions"] if r["states"] <= limit_states]
-        if len(revisions) >= 2:
-            name = entry["config"].removeprefix("specifications/").removesuffix(".cfg")
-            yield name, [(base / r["module"], base / r["config"]) for r in revisions], revisions
+def sequences(manifest_paths, limit_states):
+    for manifest_path in manifest_paths:
+        manifest = json.loads(manifest_path.read_text())
+        base = manifest_path.parent
+        source = manifest["summary"].get("source", base.name)
+        for entry in manifest["sequences"]:
+            revisions = [r for r in entry["revisions"] if r["states"] <= limit_states]
+            if len(revisions) >= 2:
+                name = source + "/" + entry["config"].removeprefix("specifications/").removesuffix(".cfg")
+                yield name, [(base / r["module"], base / r["config"]) for r in revisions], revisions
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=ROOT / ".work" / "mined" / "manifest.json")
+    parser.add_argument("--manifest", type=Path, action="append",
+                        help="Mined manifest (repeatable; default: every .work/mined/*/manifest.json)")
     parser.add_argument("--work", type=Path, default=ROOT / ".work" / "mined-eval")
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--limit-states", type=int, default=250_000)
@@ -57,7 +62,9 @@ def main():
     args = parser.parse_args()
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    corpus = list(sequences(args.manifest.resolve(), args.limit_states))
+    manifests = [path.resolve() for path in args.manifest] if args.manifest else sorted(
+        (ROOT / ".work" / "mined").glob("*/manifest.json"))
+    corpus = list(sequences(manifests, args.limit_states))
     print(f"{len(corpus)} sequences, {sum(len(paths) for _, paths, _ in corpus)} revisions", flush=True)
 
     correctness_path = work / "correctness.json"
@@ -97,8 +104,9 @@ def main():
                 for label, mode, options in order:
                     if (name, label, repetition) in done:
                         continue
-                    row = performance(mode, paths, work / "timings" / name.replace("/", "__")
-                                      / str(repetition) / label, options)
+                    destination = work / "timings" / name.replace("/", "__") / str(repetition) / label
+                    row = (stock_tlc(paths, destination, options[0]) if mode == "stock_tlc"
+                           else performance(mode, paths, destination, options))
                     if row["status"] != "ok":
                         raise RuntimeError(f"{name} {label} {repetition}: {row['status']}")
                     oracle = correctness.get(name, {}).get("stock")
