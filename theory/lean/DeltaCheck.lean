@@ -21,6 +21,8 @@ Main results:
    and eviction answers correctly across any revision sequence (`run_valid`).
 5. `repair_correct` — closure from retained witness seeds equals reachability from the
    revised roots, so the safety verdicts agree (`repair_verdict`).
+6. `constraint_is_restriction` — TLC's CONSTRAINT semantics is reachability under the
+   target-restricted initial predicate and relation.
 -/
 
 namespace DeltaCheck
@@ -80,6 +82,26 @@ theorem repair_verdict (I : σ → Prop) (T : σ → σ → Prop) (old : σ → 
     (∃ s, Reach (Retained I T old parent) T s ∧ ¬ P s) ↔ (∃ s, Reach I T s ∧ ¬ P s) :=
   ⟨fun ⟨s, hr, hp⟩ => ⟨s, (repair_correct I T old parent s).1 hr, hp⟩,
    fun ⟨s, hr, hp⟩ => ⟨s, (repair_correct I T old parent s).2 hr, hp⟩⟩
+
+/-- TLC's CONSTRAINT semantics: an initial state or a successor is admitted only if it
+satisfies the constraint, and only admitted states are expanded. -/
+inductive TLCReach (I : σ → Prop) (T : σ → σ → Prop) (C : σ → Prop) : σ → Prop
+  | root {s} : I s → C s → TLCReach I T C s
+  | step {s t} : TLCReach I T C s → T s t → C t → TLCReach I T C t
+
+/-- A state constraint is a target restriction on the initial predicate and on every
+action, so raw rows and the target-factoring results apply to constraint edits. -/
+theorem constraint_is_restriction (I : σ → Prop) (T : σ → σ → Prop) (C : σ → Prop) (s : σ) :
+    TLCReach I T C s ↔ Reach (fun s => I s ∧ C s) (fun s t => T s t ∧ C t) s := by
+  constructor
+  · intro h
+    induction h with
+    | root hi hc => exact .root ⟨hi, hc⟩
+    | step _ ht hc ih => exact .step ih ⟨ht, hc⟩
+  · intro h
+    induction h with
+    | root hs => exact .root hs.1 hs.2
+    | step _ ht ih => exact .step ih ht.1 ht.2
 
 end Reach
 
