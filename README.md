@@ -73,6 +73,11 @@ includes a negative control that exposes stale filtered adjacency. See
   value. On the MongoDB SERVER-47430 vote-guard edit, the revised revision now needs
   0 action evaluations. Before, retained projection needed 20,251 and fresh projection
   81,657. Disable with `-Ddeltacheck.factorGuards=false`.
+- **Two-level memo.** A planned group first looks up a whole-action table certified by
+  its full certificate (one lookup per state) and uses the plan only on a miss. Timing
+  MongoDB showed that plans alone lose wall time because they re-evaluate guards for
+  every witness at every state. `-Ddeltacheck.planOnly=true` disables the whole-action
+  table.
 - **Content-addressed memo store.** Tables are keyed by certificate, projection and
   residual, not by action name. Tables a revision no longer uses move to a bounded LRU
   store (`-Ddeltacheck.retiredEntries`, default 300,000 rows), so a later revert or

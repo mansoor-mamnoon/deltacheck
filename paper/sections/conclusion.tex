@@ -11,7 +11,7 @@ DeltaCheck checks invariants of finite configured graphs. It does not check temp
 Public specification histories are short and are often committed after development, so mined sequences under-represent the edit--check loop that motivates this work, and many revisions are outside the supported fragment or exceed our state budget. We report coverage alongside speedups and include the historical MongoDB, TiDB and FLASH edits, whose graph effects we characterized individually. Configurations are those committed upstream, sometimes reduced to fit the budget; larger configurations would increase both the cost of a fresh run and the memory held by the store.
 
 \paragraph{Measurement.}
-All timings come from one machine, with methods in seeded random order and medians over repetitions. The store lives in one JVM; we do not measure persistence across processes, which an editor integration would avoid by keeping the process alive.
+All timings come from one workstation that was also in interactive use during the campaign, so absolute times are noisy. We mitigate this with seeded random method order inside every repetition, ratios paired within a repetition, and medians with bootstrap intervals; evaluation counts, which are deterministic, corroborate every timing claim. The store lives in one JVM; we do not measure persistence across processes, which an editor integration would avoid by keeping the process alive.
 
 \section{Conclusion}
 

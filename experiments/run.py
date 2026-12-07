@@ -78,11 +78,12 @@ def stock_tlc(paths, destination, workers="1"):
         began = time.perf_counter()
         result = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
         elapsed = (time.perf_counter() - began) * 1000
-        found = re.search(r"([\d,]+) distinct states found", result.stdout)
+        # Progress lines also report distinct states; the final summary line is the last one.
+        found = re.findall(r"([\d,]+) distinct states found, 0 states left on queue", result.stdout)
         if result.returncode not in (0, 12) or not found:
             return {"status": f"exit-{result.returncode}", "revisions": revisions}
         revisions.append({"revision": index, "total_ms": elapsed, "evaluations": 0,
-                          "states": int(found[1].replace(",", "")),
+                          "states": int(found[-1].replace(",", "")),
                           "violations": int(result.returncode == 12)})
     return {"status": "ok", "wall_ms": (time.perf_counter() - start) * 1000, "rss_bytes": None,
             "revisions": revisions, "runner": f"stock-TLC-process-per-revision-workers-{workers}"}

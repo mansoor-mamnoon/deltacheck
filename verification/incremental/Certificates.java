@@ -78,8 +78,20 @@ final class Certificates {
      * action-level effect, keyed by its projected reads and the values of every peeled symbol.
      */
     record Witnesses(List<Step> steps, List<ExprNode> guards, List<SymbolNode> keys) {}
+    /**
+     * An action group. For a planned group, version/reads/residual describe the effect table and
+     * whole* describe a whole-action table that is consulted first: it hits whenever guards and
+     * effect are both unchanged, at the cost of one lookup per state, and the plan is used only on
+     * its misses (in particular after a guard edit).
+     */
     record Group(String name, Action action, Version version, RowVersion rowVersion,
-                 Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {}
+                 Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual,
+                 Version wholeVersion, int[] wholeReads, int[] wholeResidual) {
+        Group(String name, Action action, Version version, RowVersion rowVersion,
+              Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {
+            this(name, action, version, rowVersion, targetPredicate, witnesses, reads, residual, null, null, null);
+        }
+    }
 
     Certificates(Model model, Path file) throws IOException {
         this.model = model;
@@ -296,9 +308,12 @@ final class Certificates {
             }
             if (sliced && plan.effects.stream().allMatch(conjunct -> effect.expression(conjunct, true))) {
                 var conjunction = new Action(model.tool, plan.body, Context.Empty, definition);
+                boolean twoLevel = !Boolean.getBoolean("deltacheck.planOnly");
                 return new Group(name, conjunction, effect.version(), row, predicate,
                     new Witnesses(List.copyOf(plan.steps), List.copyOf(plan.guards), List.copyOf(plan.keys)),
-                    reads(effect), residual(effect));
+                    reads(effect), residual(effect),
+                    twoLevel ? (MUTANT.equals("whole-without-guards") ? effect.version() : version) : null,
+                    twoLevel ? reads(whole) : null, twoLevel ? residual(whole) : null);
             }
         }
         return new Group(name, executable(definition), version, row, predicate, null,

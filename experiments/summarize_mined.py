@@ -22,6 +22,7 @@ COMPARISONS = (
     ("Guard plans (retained)", "projected_no_guards", "projected"),
     ("Guard plans (fresh)", "fresh_projected_no_guards", "fresh_projected"),
     ("Content addressing", "projected_by_name", "projected"),
+    ("Whole-action table first", "projected_plan_only", "projected"),
 )
 
 

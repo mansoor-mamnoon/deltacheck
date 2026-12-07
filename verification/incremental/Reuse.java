@@ -26,7 +26,9 @@ final class Reuse {
         ROWS, REPAIR, COMBINED
     }
 
-    private record Bucket(Version version, int[] slots, int[] residual, Map<State, List<State>> entries) {}
+    private record Bucket(Version version, int[] slots, int[] residual, Map<Object, List<State>> entries) {}
+    /** An effect key: the projected source (hash cached) plus the witness values. */
+    private record WitnessKey(State input, List<Value> witness) {}
     /** Tables are addressed by what determines their contents, not by the name of the group using them. */
     private record TableKey(Version version, List<Integer> slots, List<Integer> residual) {
         static TableKey of(Version version, int[] slots, int[] residual) {
@@ -55,6 +57,7 @@ final class Reuse {
         private final Model model;
         private final Group[] groups;
         private final Bucket[] tables;
+        private final Bucket[] wholeTables;
         long hits;
         long misses;
         long evaluations;
@@ -71,6 +74,7 @@ final class Reuse {
             this.model = model;
             this.groups = groups.toArray(Group[]::new);
             tables = new Bucket[groups.size()];
+            wholeTables = new Bucket[groups.size()];
             var nextBuckets = new HashMap<TableKey, Bucket>();
             var nextNamed = new HashMap<String, TableKey>();
             for (int i = 0; i < tables.length; i++) {
@@ -82,50 +86,13 @@ final class Reuse {
                 if (mode == Mode.FULL || mode == Mode.REPAIR || mode == Mode.ROWS) {
                     continue;
                 }
-                int[] read = switch (mode) {
-                    case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED -> group.reads();
-                    case PROJECTED_COARSE -> coarse(group);
-                    default -> null;
-                };
-                if (read != null && read.length >= model.schema.size()) {
-                    read = null;
+                tables[i] = attach(group.name(), group.version(), select(group.reads(), group.residual(), true),
+                    group.residual(), nextBuckets, nextNamed);
+                if (group.wholeVersion() != null) {
+                    wholeTables[i] = attach("whole:" + group.name(), group.wholeVersion(),
+                        select(group.wholeReads(), group.wholeResidual(), false), group.wholeResidual(),
+                        nextBuckets, nextNamed);
                 }
-                if (read != null) {
-                    projectedGroups++;
-                }
-                var key = TableKey.of(group.version(), read, group.residual());
-                boolean fresh = mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo;
-                Bucket previous = null;
-                if (!fresh) {
-                    previous = nextBuckets.get(key);
-                    if (previous == null && contentAddressed) {
-                        previous = buckets.get(key);
-                        if (previous == null) {
-                            previous = retired.remove(key);
-                            if (previous != null) {
-                                retiredEntries -= previous.entries.size();
-                                revivedGroups++;
-                            }
-                        }
-                    } else if (previous == null && key.equals(named.get(group.name()))) {
-                        previous = buckets.get(key);
-                    }
-                    if (previous == null && Certificates.MUTANT.equals("revive-by-name")
-                            && named.containsKey(group.name())) {
-                        previous = buckets.get(named.get(group.name()));
-                    }
-                }
-                if (previous != null) {
-                    tables[i] = previous;
-                    if (!nextBuckets.containsKey(key)) {
-                        entries += previous.entries.size();
-                    }
-                    keptGroups++;
-                } else {
-                    tables[i] = new Bucket(group.version(), read, group.residual(), new HashMap<>());
-                }
-                nextBuckets.put(key, tables[i]);
-                nextNamed.put(group.name(), key);
             }
             var live = new IdentityHashMap<Bucket, Boolean>();
             nextBuckets.values().forEach(bucket -> live.put(bucket, true));
@@ -147,14 +114,63 @@ final class Reuse {
             named = nextNamed;
         }
 
-        private boolean fresh() {
-            return mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo;
+        private int[] select(int[] reads, int[] residual, boolean count) {
+            int[] read = switch (mode) {
+                case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED -> reads;
+                case PROJECTED_COARSE -> java.util.stream.IntStream.concat(Arrays.stream(residual), Arrays.stream(reads))
+                    .distinct().sorted().toArray();
+                default -> null;
+            };
+            if (read != null && read.length >= model.schema.size()) {
+                read = null;
+            }
+            if (read != null && count) {
+                projectedGroups++;
+            }
+            return read;
         }
 
-        private int[] coarse(Group group) {
-            // This ablation includes each potentially updated slot in the key, even if it is unread.
-            return java.util.stream.IntStream.concat(Arrays.stream(group.residual()), Arrays.stream(group.reads()))
-                .distinct().sorted().toArray();
+        private Bucket attach(String name, Version version, int[] read, int[] residual,
+                              Map<TableKey, Bucket> nextBuckets, Map<String, TableKey> nextNamed) {
+            var key = TableKey.of(version, read, residual);
+            Bucket previous = null;
+            if (!fresh()) {
+                previous = nextBuckets.get(key);
+                if (previous == null && contentAddressed) {
+                    previous = buckets.get(key);
+                    if (previous == null) {
+                        previous = retired.remove(key);
+                        if (previous != null) {
+                            retiredEntries -= previous.entries.size();
+                            revivedGroups++;
+                        }
+                    }
+                } else if (previous == null && key.equals(named.get(name))) {
+                    previous = buckets.get(key);
+                }
+                if (previous == null && Certificates.MUTANT.equals("revive-by-name") && named.containsKey(name)) {
+                    previous = buckets.get(named.get(name));
+                }
+            }
+            Bucket table;
+            if (previous != null) {
+                table = previous;
+                if (!nextBuckets.containsKey(key)) {
+                    entries += previous.entries.size();
+                }
+                if (!name.startsWith("whole:")) {
+                    keptGroups++;
+                }
+            } else {
+                table = new Bucket(version, read, residual, new HashMap<>());
+            }
+            nextBuckets.put(key, table);
+            nextNamed.put(name, key);
+            return table;
+        }
+
+        private boolean fresh() {
+            return mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo;
         }
 
         @Override public List<State> get(State state, TLCState bound) {
@@ -171,8 +187,27 @@ final class Reuse {
             if (witnesses == null) {
                 targets = generate(i, state, bound, null, null);
             } else {
-                targets = new ArrayList<>();
-                enumerate(i, state, bound, witnesses, 0, Context.Empty, List.of(), targets);
+                Bucket whole = wholeTables[i];
+                Object wholeKey = null;
+                targets = null;
+                if (whole != null) {
+                    wholeKey = whole.slots == null ? state : project(state, whole.slots);
+                    var stored = whole.entries.get(wholeKey);
+                    if (stored != null) {
+                        hits++;
+                        targets = whole.slots == null ? stored : restore(state, whole.residual, stored);
+                    }
+                }
+                if (targets == null) {
+                    targets = new ArrayList<>();
+                    State input = tables[i] == null || tables[i].slots == null ? state : project(state, tables[i].slots);
+                    enumerate(i, state, input, bound, witnesses, 0, Context.Empty, List.of(), targets);
+                    if (whole != null && entries < capacity) {
+                        whole.entries.put(wholeKey, whole.slots == null ? List.copyOf(targets)
+                            : targets.stream().map(target -> project(target, whole.residual)).toList());
+                        entries++;
+                    }
+                }
             }
             var predicate = groups[i].targetPredicate();
             if (predicate == null || targets.isEmpty()) {
@@ -181,7 +216,7 @@ final class Reuse {
             return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
         }
 
-        private void enumerate(int i, State state, TLCState bound, Certificates.Witnesses plan,
+        private void enumerate(int i, State state, State input, TLCState bound, Certificates.Witnesses plan,
                                int depth, Context context, List<Value> key, List<State> targets) {
             if (depth == plan.steps().size()) {
                 for (var guard : Certificates.MUTANT.equals("skip-last-guard")
@@ -193,7 +228,7 @@ final class Reuse {
                         return;
                     }
                 }
-                targets.addAll(generate(i, state, bound, key.toArray(Value[]::new), context));
+                targets.addAll(generate(i, state, input, bound, key, context));
                 return;
             }
             switch (plan.steps().get(depth)) {
@@ -205,7 +240,7 @@ final class Reuse {
                         for (var symbol : exists.symbols()) {
                             extended.add(FiniteValues.freeze((Value) next.lookup(symbol)));
                         }
-                        enumerate(i, state, bound, plan, depth + 1, next, extended, targets);
+                        enumerate(i, state, input, bound, plan, depth + 1, next, extended, targets);
                     }
                 }
                 case Certificates.Apply apply -> {
@@ -218,7 +253,7 @@ final class Reuse {
                         extended.add(value);
                         inner = inner.cons(parameters[a], value);
                     }
-                    enumerate(i, state, bound, plan, depth + 1, inner, extended, targets);
+                    enumerate(i, state, input, bound, plan, depth + 1, inner, extended, targets);
                 }
                 case Certificates.Let let -> {
                     Context inner = context;
@@ -226,24 +261,25 @@ final class Reuse {
                         inner = inner.cons(definition,
                             new LazyValue(definition.getBody(), inner, CostModel.DO_NOT_RECORD));
                     }
-                    enumerate(i, state, bound, plan, depth + 1, inner, key, targets);
+                    enumerate(i, state, input, bound, plan, depth + 1, inner, key, targets);
                 }
             }
         }
 
-        private List<State> generate(int i, State state, TLCState bound, Value[] arguments, Context context) {
+        private List<State> generate(int i, State state, TLCState bound, Value[] unused, Context context) {
+            Bucket table = tables[i];
+            return generate(i, state, table == null || table.slots == null ? state : project(state, table.slots),
+                bound, null, context);
+        }
+
+        private List<State> generate(int i, State state, State input, TLCState bound, List<Value> witness,
+                                     Context context) {
             Bucket table = tables[i];
             if (table == null) {
                 evaluations++;
                 return model.successors(groups[i].action(), bound, context);
             }
-            State projectedInput = table.slots == null ? state : select(state, table.slots);
-            State key = projectedInput;
-            if (arguments != null && arguments.length > 0) {
-                var values = Arrays.copyOf(projectedInput.values, projectedInput.values.length + arguments.length);
-                System.arraycopy(arguments, 0, values, projectedInput.values.length, arguments.length);
-                key = new State(values);
-            }
+            Object key = witness == null || witness.isEmpty() ? input : new WitnessKey(input, witness);
             List<State> targets = table.entries.get(key);
             if (targets != null) {
                 hits++;
@@ -254,7 +290,7 @@ final class Reuse {
             targets = model.successors(groups[i].action(), bound, context);
             if (entries < capacity) {
                 List<State> retained = table.slots == null ? targets
-                    : targets.stream().map(target -> select(target, table.residual)).toList();
+                    : targets.stream().map(target -> project(target, table.residual)).toList();
                 table.entries.put(key, retained);
                 entries++;
             }
@@ -270,7 +306,7 @@ final class Reuse {
         }
     }
 
-    private static State select(State state, int[] slots) {
+    private static State project(State state, int[] slots) {
         var result = new Value[slots.length];
         for (int i = 0; i < slots.length; i++) {
             result[i] = state.values[slots[i]];
