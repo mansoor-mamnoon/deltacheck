@@ -1,0 +1,88 @@
+package deltacheck;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import tlc2.tool.TLCState;
+
+import static deltacheck.Model.State;
+
+final class Explore {
+    interface Successors {
+        List<State> get(State state, TLCState bound);
+    }
+
+    record Result(Map<State, State> parents, Map<State, Set<State>> edges,
+                  List<State> counterexample, int violations) {}
+
+    static Result verify(Model model, Successors next, boolean captureEdges) {
+        var queue = new ArrayDeque<State>();
+        var parents = new LinkedHashMap<State, State>();
+        var edges = new LinkedHashMap<State, Set<State>>();
+        for (State initial : model.initial()) {
+            if (!parents.containsKey(initial)) {
+                parents.put(initial, null);
+                queue.add(initial);
+            }
+        }
+        State bad = null;
+        int violations = 0;
+        while (!queue.isEmpty()) {
+            State state = queue.remove();
+            TLCState bound = model.bind(state);
+            if (!model.safe(bound)) {
+                violations++;
+                if (bad == null) {
+                    bad = state;
+                }
+            }
+            List<State> targets = next.get(state, bound);
+            if (captureEdges) {
+                edges.put(state, new LinkedHashSet<>(targets));
+            }
+            for (State target : targets) {
+                if (!parents.containsKey(target)) {
+                    parents.put(target, state);
+                    queue.add(target);
+                }
+            }
+        }
+        return new Result(parents, edges, trace(parents, bad), violations);
+    }
+
+    static List<State> trace(Map<State, State> parents, State bad) {
+        var trace = new ArrayList<State>();
+        for (State at = bad; at != null; at = parents.get(at)) {
+            trace.add(at);
+        }
+        Collections.reverse(trace);
+        return trace;
+    }
+
+    static boolean validTrace(Model model, List<State> trace) {
+        if (trace.isEmpty() || !model.initial().contains(trace.getFirst())
+                || model.safe(model.bind(trace.getLast()))) {
+            return false;
+        }
+        for (int i = 1; i < trace.size(); i++) {
+            var current = model.bind(trace.get(i - 1));
+            boolean adjacent = false;
+            for (var action : model.tool.getActions()) {
+                if (model.successors(action, current).contains(trace.get(i))) {
+                    adjacent = true;
+                    break;
+                }
+            }
+            if (!adjacent) {
+                return false;
+            }
+        }
+        return true;
+    }
+}

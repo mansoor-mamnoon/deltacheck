@@ -7,3 +7,4 @@
 - Current hypothesis: stable per-action semantics can support reuse across revisions, but evaluating the gain requires strong same-runtime baselines and workloads with different levels of semantic and reachable-state churn.
 - Next checkpoint: confirm complete exact graph export against unmodified TLC and pin the public corpus.
 - Manuscript: evidence collection in progress.
+- Reference checkpoint: stock TLC and the exact-state traversal agreed on all six states and fourteen edges of the nondeterministic fixture.
