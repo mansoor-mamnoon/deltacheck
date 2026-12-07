@@ -1,0 +1,93 @@
+"""Run one JVM per sequence, randomizing method order within workload/repetition."""
+import argparse
+from collections import defaultdict
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import platform
+import random
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from differential import CLASSPATH, MODES, prepare
+
+SEED = 842162
+TIMEOUT_SECONDS = 120
+LOG_LIMIT = 8 * 1024 * 1024
+DISK_BUDGET = 2 * 1024**3
+
+
+def performance(mode, paths, destination):
+    timer = ["/usr/bin/time", "-lp" if platform.system() == "Darwin" else "-v"]
+    cmd = timer + ["java", "-XX:+UseParallelGC", "-Xms128m", "-Xmx2g", "-cp", CLASSPATH,
+                   "deltacheck.Sequence", mode, "-"]
+    cmd.extend(str(path.resolve()) for pair in paths for path in pair)
+    destination.mkdir(parents=True, exist_ok=True)
+    log_file = destination / "timing.log"
+    start = time.perf_counter()
+    with log_file.open("wb") as log:
+        try:
+            result = subprocess.run(cmd, cwd=destination, stdout=log, stderr=subprocess.STDOUT,
+                                    timeout=TIMEOUT_SECONDS)
+            status = "ok" if result.returncode == 0 else f"exit-{result.returncode}"
+        except subprocess.TimeoutExpired:
+            status = "timeout"
+    wall = (time.perf_counter() - start) * 1000
+    if log_file.stat().st_size > LOG_LIMIT:
+        raise RuntimeError(f"Excessive log in {destination}")
+    log = log_file.read_text()
+    rss = re.search(r"^\s*(\d+) +maximum resident set size\s*$", log, re.M)
+    if rss:
+        peak = int(rss[1])
+    else:
+        rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", log)
+        peak = int(rss[1]) * 1024 if rss else None
+    revisions = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
+    if status == "ok" and (peak is None or len(revisions) != len(paths)):
+        raise RuntimeError(f"Incomplete successful run in {destination}")
+    return {"status": status, "wall_ms": wall, "rss_bytes": peak, "revisions": revisions,
+            "runner": "single-JVM-per-sequence", "started_order_seed": SEED}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeat", type=int, default=7)
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "raw" / "timings.jsonl")
+    args = parser.parse_args()
+    batches = prepare(ROOT / ".work" / "timing-corpus")
+    out = args.output.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if not out.exists():
+        out.touch()
+    seen = {(row["workload"], row["repeat"], row["mode"]) for row in
+            (json.loads(line) for line in out.read_text().splitlines())}
+    log_root = ROOT / ".work" / "timings"
+    rng = random.Random(SEED)
+    for repetition in range(args.repeat):
+        suites = list(batches)
+        rng.shuffle(suites)
+        for name in suites:
+            variants = list(MODES)
+            rng.shuffle(variants)
+            for mode in variants:
+                if (name, repetition, mode) in seen:
+                    continue
+                size = sum(path.stat().st_size for path in log_root.glob("*/*/*/timing.log"))
+                if size > DISK_BUDGET:
+                    raise RuntimeError("Experimental log disk budget exhausted")
+                stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                row = performance(mode, batches[name], log_root / name / str(repetition) / mode)
+                row.update({"workload": name, "repeat": repetition, "mode": mode, "timestamp": stamp})
+                with out.open("a") as data:
+                    data.write(json.dumps(row, separators=(",", ":")) + "\n")
+                if row["status"] != "ok":
+                    print(name, repetition, mode, row["status"], flush=True)
+        print(f"Finished repetition {repetition + 1} of {args.repeat}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

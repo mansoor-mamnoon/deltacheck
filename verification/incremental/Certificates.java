@@ -125,7 +125,11 @@ final class Certificates {
         boolean definition(OpDefNode def, boolean top) {
             var origin = def.getOriginallyDefinedInModuleNode();
             if (origin != root) {
-                return origin != null && officialModule(origin);
+                if (origin == null || !officialModule(origin)) {
+                    return false;
+                }
+                sources.add("standard:" + origin.getName() + "!" + def.getName());
+                return true;
             }
             if (def.getInRecursive() || def.getSource() != def || def.getBody() == null) {
                 return false;

@@ -11,7 +11,6 @@ import tlc2.tool.Action;
 import tlc2.tool.StateVec;
 import tlc2.tool.TLCState;
 import tlc2.tool.impl.FastTool;
-import tlc2.value.impl.RecordValue;
 import tlc2.value.impl.Value;
 import util.SimpleFilenameToStream;
 import util.UniqueString;
@@ -77,7 +76,7 @@ final class Model {
         state.deepNormalize();
         Value[] values = new Value[slots.length];
         for (int i = 0; i < slots.length; i++) {
-            values[i] = (Value) state.lookup(slots[i]);
+            values[i] = FiniteValues.freeze((Value) state.lookup(slots[i]));
         }
         return new State(values);
     }
@@ -111,7 +110,4 @@ final class Model {
         return bind(state).toString();
     }
 
-    String record(State state) {
-        return new RecordValue(bind(state)).toString();
-    }
 }

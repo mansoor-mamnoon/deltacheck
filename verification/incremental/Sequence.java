@@ -21,6 +21,11 @@ public final class Sequence {
         FP64.Init();
         var mode = Reuse.Mode.valueOf(args[0].toUpperCase(Locale.ROOT));
         var cache = new Reuse(mode);
+        var repair = switch (mode) {
+            case ROWS -> new Repair(false);
+            case REPAIR, COMBINED -> new Repair(true);
+            default -> null;
+        };
         Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
         for (int i = 2; i < args.length; i += 2) {
             long started = System.nanoTime();
@@ -29,7 +34,8 @@ public final class Sequence {
             long parsed = System.nanoTime();
             var reuse = cache.new Revision(model, new Certificates(model, source).groups());
             long prepared = System.nanoTime();
-            var result = Explore.verify(model, reuse, graphs != null);
+            var result = repair == null ? Explore.verify(model, reuse, graphs != null)
+                : repair.verify(model, reuse, graphs != null);
             if (result.violations() > 0 && !Explore.validTrace(model, result.counterexample())) {
                 throw new IllegalStateException("Invalid counterexample");
             }
@@ -43,11 +49,12 @@ public final class Sequence {
                 + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
                 + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
                 + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
-                + "\"entries\":%d,\"dropped_entries\":%d}%n",
+                + "\"entries\":%d,\"dropped_entries\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
                 index, time(ended - started), time(parsed - started), time(prepared - parsed),
                 time(ended - prepared), result.parents().size(), result.violations(),
                 result.counterexample().size(), reuse.evaluations, reuse.hits, reuse.misses, reuse.count(),
-                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries);
+                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries,
+                repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows);
         }
     }
 }
