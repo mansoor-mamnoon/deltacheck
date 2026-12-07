@@ -40,6 +40,9 @@ where $w$ is a tuple of \emph{witness} values (quantified variables and formal p
 Let $M$ be a memo in which every stored result for key $k$ equals $E(s,w)$ for every $(s,w)$ with $\kappa(s,w)=k$. Taking guards fresh and effects from $M$ on hits (and from $E$ on misses) yields exactly $T$. If the key determines the effect, recording a freshly computed $E(s,w)$ under $\kappa(s,w)$ preserves the memo invariant.
 \end{theorem}
 
+\paragraph{Two levels.}
+Evaluating guards at every source is not free: a guard such as \verb|\A v \in voteQuorum : CanVoteFor(v, i, newTerm)| is itself a quantified formula, and a plan evaluates it once per witness. When neither guards nor effect changed, a whole-action table, keyed by the projected reads of the entire action, answers with one lookup per state. DeltaCheck therefore keeps both: each planned group first consults a whole-action table certified by its full certificate, and takes the plan path only on a miss, filling the whole-action table on the way out. Both tables are valid memos in the sense of \cref{thm:plan}, so the combination is correct; the whole-action table is invalidated by any guard edit, and the effect table by any effect edit.
+
 The certificate of the effect table covers the effect's text and transitive definitions and the binding structure of $w$, but neither $\mathit{Dom}$ nor $G$. An edit confined to guards, domains or the surrounding disjunction therefore preserves every effect row. Since the guard is never cached, its change is sound by construction: a newly enabled witness misses and is computed; a newly disabled one is never looked up.
 
 \subsection{Target restrictions and adjacency rows}
