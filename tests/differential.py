@@ -274,7 +274,7 @@ def witness_revisions(output):
         {"GUARD": r"Ok(i, v) /\ y < 2"},                          # guard reads nondeterministic slot
         {"STEP": "BoundStep", "LIMIT": "2"},             # target predicate around witnesses
         {"STEP": "BoundStep", "LIMIT": "3"},             # bound relaxation
-        {"GUARD": r"\E w \in {v} : Ok(i, w)", "SAFE": "x[1] < 2"},  # nested quantifier and violation
+        {"GUARD": r"(\E w \in {v} : Ok(i, w))", "SAFE": "x[1] < 2"},  # nested guard quantifier, violation
         {"GUARD": "Ok(i, v)", "EFFECT": "v"},                    # restore the base revision
     ]
     revisions, current = [], dict(base)
