@@ -12,6 +12,7 @@ a safety check (symmetry only shrinks TLC's search, which DeltaCheck does not us
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -43,6 +44,40 @@ REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION)\b
 SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
                      r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
                      r"CHECK_DEADLOCK)\b(.*)$")
+
+
+# Modules TLA+ specs commonly import from outside their directory. Their pure TLA+
+# definitions are copied into each revision folder, so DeltaCheck and stock TLC both
+# evaluate the same source (no Java overrides are loaded on either side).
+LIBRARIES = (
+    ("community", "https://github.com/tlaplus/CommunityModules.git",
+     "debd73dfc00836b85ce6691ca6a1273c4308f68c", "modules"),
+    ("tlapm", "https://github.com/tlaplus/tlapm.git",
+     "290e5f01c849f285b2ef9d6e119545dec750b76f", "library"),
+)
+_library_cache = {}
+_library_lock = __import__("threading").Lock()
+
+
+def library_module(name):
+    """Return a pinned library module's text, or None."""
+    with _library_lock:
+        return _library_module(name)
+
+
+def _library_module(name):
+    if name in _library_cache:
+        return _library_cache[name]
+    text = None
+    for folder, repository, pinned, subtree in LIBRARIES:
+        clone = checkout(ROOT / ".deps" / "history" / folder, repository, pinned)
+        try:
+            text = git(clone, "show", f"{pinned}:{subtree}/{name}.tla").decode()
+            break
+        except subprocess.CalledProcessError:
+            continue
+    _library_cache[name] = text
+    return text
 
 
 def git(repo, *args):
@@ -114,7 +149,10 @@ def dependencies(repo, commit, directory, module):
             try:
                 found[name] = strip_unused_tlc(git(repo, "show", f"{commit}:{directory}/{name}.tla").decode())
             except (subprocess.CalledProcessError, UnicodeDecodeError):
-                return None
+                text = library_module(name)
+                if text is None:
+                    return None
+                found[name] = strip_unused_tlc(text)
             pending.append(found[name])
     return found
 
@@ -170,78 +208,81 @@ def reference_run(module_path, cfg_path, budget, timeout):
     return json.loads(row[1]), None
 
 
-def mine(repo, pinned, subtree, output, budget, timeout, min_states):
+def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
+    module = cfg.with_suffix(".tla")
+    # A spec evolves in every module of its directory, not only in the module named
+    # after the configuration. Follow the configuration across renames to learn the
+    # directory's historical locations, then take every commit touching any of them.
+    log = git(repo, "log", "--follow", "--name-only", "--format=@%H", pinned, "--", str(cfg)).decode()
+    directories = []
+    for block in log.split("@")[1:]:
+        _, *names = block.split()
+        if names and Path(names[-1]).parent not in directories:
+            directories.append(Path(names[-1]).parent)
+    commits = git(repo, "rev-list", "--reverse", "--topo-order", pinned, "--",
+                  *map(str, directories)).decode().split()
+    history = []
+    for commit in commits:
+        for directory in directories:
+            present = subprocess.run(["git", "-C", str(repo), "cat-file", "-e",
+                                      f"{commit}:{directory / module.name}"], capture_output=True)
+            if present.returncode == 0:
+                history.append((commit, directory / module.name))
+                break
+    revisions, reasons = [], {}
+    for commit, path in history:
+        try:
+            source = git(repo, "show", f"{commit}:{path}").decode()
+            config = git(repo, "show", f"{commit}:{path.parent / cfg.name}").decode()
+        except (subprocess.CalledProcessError, UnicodeDecodeError):
+            reasons[commit] = "configuration absent at this commit"
+            continue
+        normalized, reason = normalize(source, config)
+        if not normalized:
+            reasons[commit] = reason
+            continue
+        extra = dependencies(repo, commit, path.parent, normalized[0])
+        if extra is None:
+            reasons[commit] = "imports a module found neither in the spec directory nor in the pinned libraries"
+            continue
+        fingerprint = sha256(json.dumps([normalized, sorted(extra.items())]).encode()).hexdigest()
+        if revisions and revisions[-1]["fingerprint"] == fingerprint:
+            reasons[commit] = "unchanged inputs"
+            continue
+        folder = output / str(cfg.with_suffix("")).replace("/", "__").lstrip("._") / f"{len(revisions):03d}-{commit[:10]}"
+        folder.mkdir(parents=True, exist_ok=True)
+        module_path, cfg_path = folder / module.name, folder / cfg.name
+        module_path.write_text(normalized[0])
+        cfg_path.write_text(normalized[1])
+        for name, text in extra.items():
+            (folder / f"{name}.tla").write_text(text)
+        row, reason = reference_run(module_path, cfg_path, budget, timeout)
+        if not row or row["states"] < min_states:
+            reasons[commit] = reason or f"fewer than {min_states} states"
+            for path in folder.iterdir():
+                path.unlink()
+            folder.rmdir()
+            continue
+        revisions.append({"commit": commit, "module": str(module_path.relative_to(output)),
+                          "config": str(cfg_path.relative_to(output)),
+                          "states": row["states"], "violations": row["violations"],
+                          "dependencies": sorted(extra), "fingerprint": fingerprint,
+                          "module_sha256": sha256(normalized[0].encode()).hexdigest(),
+                          "config_sha256": sha256(normalized[1].encode()).hexdigest()})
+    print(f"{cfg}: {len(revisions)}/{len(commits)} revisions", flush=True)
+    return {"config": str(cfg), "module": str(module), "commits": len(commits),
+            "revisions": revisions, "skipped": reasons}
+
+
+def mine(repo, pinned, subtree, output, budget, timeout, min_states, workers):
     listed = git(repo, "ls-tree", "-r", "--name-only", pinned, "--", subtree).decode().split("\n")
     configs = sorted(Path(name) for name in listed if name.endswith(".cfg"))
-    manifest, rejected = [], {}
-    for cfg in configs:
-        module = cfg.with_suffix(".tla")
-        if str(module) not in listed:
-            rejected[str(cfg)] = "no module with the configuration's name"
-            continue
-        # A spec evolves in every module of its directory, not only in the module named
-        # after the configuration. Follow the configuration across renames to learn the
-        # directory's historical locations, then take every commit touching any of them.
-        log = git(repo, "log", "--follow", "--name-only", "--format=@%H", pinned, "--", str(cfg)).decode()
-        directories = []
-        for block in log.split("@")[1:]:
-            _, *names = block.split()
-            if names and Path(names[-1]).parent not in directories:
-                directories.append(Path(names[-1]).parent)
-        commits = git(repo, "rev-list", "--reverse", "--topo-order", pinned, "--",
-                      *map(str, directories)).decode().split()
-        history = []
-        for commit in commits:
-            for directory in directories:
-                present = subprocess.run(["git", "-C", str(repo), "cat-file", "-e",
-                                          f"{commit}:{directory / module.name}"], capture_output=True)
-                if present.returncode == 0:
-                    history.append((commit, directory / module.name))
-                    break
-        revisions, reasons = [], {}
-        for commit, path in history:
-            try:
-                source = git(repo, "show", f"{commit}:{path}").decode()
-                config = git(repo, "show", f"{commit}:{path.parent / cfg.name}").decode()
-            except (subprocess.CalledProcessError, UnicodeDecodeError):
-                reasons[commit] = "configuration absent at this commit"
-                continue
-            normalized, reason = normalize(source, config)
-            if not normalized:
-                reasons[commit] = reason
-                continue
-            extra = dependencies(repo, commit, path.parent, normalized[0])
-            if extra is None:
-                reasons[commit] = "imports a module missing from the spec directory"
-                continue
-            fingerprint = sha256(json.dumps([normalized, sorted(extra.items())]).encode()).hexdigest()
-            if revisions and revisions[-1]["fingerprint"] == fingerprint:
-                reasons[commit] = "unchanged inputs"
-                continue
-            folder = output / str(cfg.with_suffix("")).replace("/", "__").lstrip("._") / f"{len(revisions):03d}-{commit[:10]}"
-            folder.mkdir(parents=True, exist_ok=True)
-            module_path, cfg_path = folder / module.name, folder / cfg.name
-            module_path.write_text(normalized[0])
-            cfg_path.write_text(normalized[1])
-            for name, text in extra.items():
-                (folder / f"{name}.tla").write_text(text)
-            row, reason = reference_run(module_path, cfg_path, budget, timeout)
-            if not row or row["states"] < min_states:
-                reasons[commit] = reason or f"fewer than {min_states} states"
-                for path in folder.iterdir():
-                    path.unlink()
-                folder.rmdir()
-                continue
-            revisions.append({"commit": commit, "module": str(module_path.relative_to(output)),
-                              "config": str(cfg_path.relative_to(output)),
-                              "states": row["states"], "violations": row["violations"],
-                              "dependencies": sorted(extra), "fingerprint": fingerprint,
-                              "module_sha256": sha256(normalized[0].encode()).hexdigest(),
-                              "config_sha256": sha256(normalized[1].encode()).hexdigest()})
-        entry = {"config": str(cfg), "module": str(module), "commits": len(commits),
-                 "revisions": revisions, "skipped": reasons}
-        manifest.append(entry)
-        print(f"{cfg}: {len(revisions)}/{len(commits)} revisions", flush=True)
+    rejected = {str(cfg): "no module with the configuration's name"
+                for cfg in configs if str(cfg.with_suffix(".tla")) not in listed}
+    accepted = [cfg for cfg in configs if str(cfg) not in rejected]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        manifest = list(pool.map(lambda cfg: mine_config(repo, pinned, cfg, output, budget, timeout,
+                                                         min_states), accepted))
     return manifest, rejected
 
 
@@ -253,13 +294,15 @@ def main():
     parser.add_argument("--budget", type=int, default=250_000)
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--min-states", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
     repository, pinned, subtree = SOURCES[args.source]
     repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
     output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()
-    manifest, rejected = mine(repo, pinned, subtree, output, args.budget, args.timeout, args.min_states)
+    manifest, rejected = mine(repo, pinned, subtree, output, args.budget, args.timeout, args.min_states,
+                              args.workers)
     sequences = [entry for entry in manifest if len(entry["revisions"]) >= 2]
     summary = {"source": args.source, "repository": repository, "commit": pinned, "subtree": subtree,
                "budget": args.budget,
