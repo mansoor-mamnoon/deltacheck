@@ -27,3 +27,17 @@ Run from the project root:
 This checks every mode against stock TLC and then separately times the fresh-projection
 comparison and related ablations with graph export disabled. The checked corpus from the
 earlier technical report remains reproducible through its original command.
+
+## Independent FLASH cache-coherence edit
+
+The [TLA+ Examples change](https://github.com/tlaplus/Examples/commit/82b75aeeeb8ad2f0d57559efada99f7a5b451b94)
+changes the home-node cache update in a concrete protocol action. Its first parent
+is fetched and hash-checked alongside the child. Both upstream action bodies are
+kept byte-for-byte. The replay explicitly selects Init and Next, disables deadlock
+reporting and uses the upstream one-node, one-data-value safety configuration.
+Both graphs agree on 414 reachable states and 1,230 edges. The upstream record also
+explains that its proof-level divergence is unobservable under the checked model.
+This pair is a real source semantic change with no reachable-graph change under the
+selected configuration and is reported accordingly.
+
+    python3 experiments/replay_history.py --model flash --repeat 7

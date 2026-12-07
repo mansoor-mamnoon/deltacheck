@@ -202,6 +202,7 @@ def bound_changes(output):
 BoundStep == Step /\ Inside'
 BoundToggle == Toggle /\ Inside'
 Next == BoundStep \/ BoundToggle""")
+    fixture = fixture.replace("y' = 1-y", r"y' \in {0, 1}")
     fixture = fixture.replace(r"UNCHANGED y", "UNCHANGED FrameY")
     fixture = fixture.replace(r"UNCHANGED x", "UNCHANGED FrameX")
     fixture = fixture.replace("\nStep ==", "\nFrameY == <<y>>\nFrameX == x\n\nStep ==")
