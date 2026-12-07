@@ -897,5 +897,81 @@
       }
     ],
     "max_states": 40
+  },
+  "keys": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      }
+    ],
+    "max_states": 7
+  },
+  "tlc": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": false
+      },
+      {
+        "states": 48,
+        "edges": 104,
+        "safe": false
+      },
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      }
+    ],
+    "max_states": 64
   }
 }
