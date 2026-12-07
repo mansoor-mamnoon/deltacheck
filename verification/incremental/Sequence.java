@@ -49,11 +49,11 @@ public final class Sequence {
                 + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
                 + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
                 + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
-                + "\"entries\":%d,\"dropped_entries\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
+                + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
                 index, time(ended - started), time(parsed - started), time(prepared - parsed),
                 time(ended - prepared), result.parents().size(), result.violations(),
                 result.counterexample().size(), reuse.evaluations, reuse.hits, reuse.misses, reuse.count(),
-                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries,
+                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
                 repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows);
         }
     }

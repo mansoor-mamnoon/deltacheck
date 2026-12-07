@@ -3,6 +3,8 @@ package deltacheck;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,10 +25,24 @@ final class Reuse {
     }
 
     private record Bucket(Version version, int[] slots, int[] residual, Map<State, List<State>> entries) {}
+    /** Tables are addressed by what determines their contents, not by the name of the group using them. */
+    private record TableKey(Version version, List<Integer> slots, List<Integer> residual) {
+        static TableKey of(Version version, int[] slots, int[] residual) {
+            return new TableKey(version, slots == null ? null : Arrays.stream(slots).boxed().toList(),
+                Arrays.stream(residual).boxed().toList());
+        }
+    }
     private final Mode mode;
     private final int capacity;
     private final boolean resetMemo = Boolean.getBoolean("deltacheck.resetMemo");
-    private Map<String, Bucket> buckets = Map.of();
+    private final boolean contentAddressed = Boolean.parseBoolean(
+        System.getProperty("deltacheck.contentAddressed", "true"));
+    private final long retiredBudget = Long.getLong("deltacheck.retiredEntries", 300_000L);
+    private Map<TableKey, Bucket> buckets = Map.of();
+    private Map<String, TableKey> named = Map.of();
+    /** Tables unused by the latest revision, oldest first, kept within an entry budget for reverts. */
+    private final LinkedHashMap<TableKey, Bucket> retired = new LinkedHashMap<>(16, 0.75f, true);
+    private long retiredEntries;
 
     Reuse(Mode mode) {
         this.mode = mode;
@@ -44,13 +60,15 @@ final class Reuse {
         long certifiedGroups;
         long keptGroups;
         long droppedEntries;
+        long revivedGroups;
         long entries;
 
         Revision(Model model, List<Group> groups) {
             this.model = model;
             this.groups = groups.toArray(Group[]::new);
             tables = new Bucket[groups.size()];
-            var nextBuckets = new HashMap<String, Bucket>();
+            var nextBuckets = new HashMap<TableKey, Bucket>();
+            var nextNamed = new HashMap<String, TableKey>();
             for (int i = 0; i < tables.length; i++) {
                 Group group = groups.get(i);
                 if (group.version() == null) {
@@ -71,27 +89,58 @@ final class Reuse {
                 if (read != null) {
                     projectedGroups++;
                 }
-                Bucket previous = switch (mode) {
-                    case FRESH_EXACT, FRESH_PROJECTED -> null;
-                    default -> resetMemo ? null : buckets.get(group.name());
-                };
-                if (previous != null && previous.version.equals(group.version())
-                        && Arrays.equals(previous.slots, read)
-                        && Arrays.equals(previous.residual, group.residual())) {
+                var key = TableKey.of(group.version(), read, group.residual());
+                boolean fresh = mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo;
+                Bucket previous = null;
+                if (!fresh) {
+                    previous = nextBuckets.get(key);
+                    if (previous == null && contentAddressed) {
+                        previous = buckets.get(key);
+                        if (previous == null) {
+                            previous = retired.remove(key);
+                            if (previous != null) {
+                                retiredEntries -= previous.entries.size();
+                                revivedGroups++;
+                            }
+                        }
+                    } else if (previous == null && key.equals(named.get(group.name()))) {
+                        previous = buckets.get(key);
+                    }
+                }
+                if (previous != null) {
                     tables[i] = previous;
-                    entries += previous.entries.size();
+                    if (!nextBuckets.containsKey(key)) {
+                        entries += previous.entries.size();
+                    }
                     keptGroups++;
                 } else {
                     tables[i] = new Bucket(group.version(), read, group.residual(), new HashMap<>());
                 }
-                nextBuckets.put(group.name(), tables[i]);
+                nextBuckets.put(key, tables[i]);
+                nextNamed.put(group.name(), key);
             }
+            var live = new IdentityHashMap<Bucket, Boolean>();
+            nextBuckets.values().forEach(bucket -> live.put(bucket, true));
             for (var entry : buckets.entrySet()) {
-                if (nextBuckets.get(entry.getKey()) != entry.getValue()) {
+                if (!live.containsKey(entry.getValue())) {
                     droppedEntries += entry.getValue().entries.size();
+                    if (contentAddressed && !fresh() && retiredBudget > 0) {
+                        retired.put(entry.getKey(), entry.getValue());
+                        retiredEntries += entry.getValue().entries.size();
+                    }
                 }
             }
+            var oldest = retired.entrySet().iterator();
+            while (retiredEntries > retiredBudget && oldest.hasNext()) {
+                retiredEntries -= oldest.next().getValue().entries.size();
+                oldest.remove();
+            }
             buckets = nextBuckets;
+            named = nextNamed;
+        }
+
+        private boolean fresh() {
+            return mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo;
         }
 
         private int[] coarse(Group group) {
