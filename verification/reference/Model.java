@@ -11,6 +11,7 @@ import tlc2.tool.Action;
 import tlc2.tool.StateVec;
 import tlc2.tool.TLCState;
 import tlc2.tool.impl.FastTool;
+import tlc2.util.Context;
 import tlc2.value.impl.Value;
 import util.SimpleFilenameToStream;
 import util.UniqueString;
@@ -98,6 +99,11 @@ final class Model {
 
     List<State> successors(Action action, TLCState input) {
         return extract(tool.getNextStates(action, input));
+    }
+
+    List<State> successors(Action action, TLCState input, Context context) {
+        return context == null ? successors(action, input)
+            : extract(tool.getNextStates(action, context, input));
     }
 
     boolean safe(TLCState state) {

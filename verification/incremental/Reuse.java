@@ -6,7 +6,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import tlc2.tool.EvalControl;
 import tlc2.tool.TLCState;
+import tlc2.util.Context;
+import tlc2.value.impl.BoolValue;
 import tlc2.value.impl.Value;
 
 import static deltacheck.Certificates.Group;
@@ -106,7 +109,14 @@ final class Reuse {
         }
 
         List<State> getGroup(int i, State state, TLCState bound) {
-            List<State> targets = generate(i, state, bound);
+            var witnesses = groups[i].witnesses();
+            List<State> targets;
+            if (witnesses == null) {
+                targets = generate(i, state, bound, null, null);
+            } else {
+                targets = new ArrayList<>();
+                enumerate(i, state, bound, witnesses, 0, Context.Empty, targets);
+            }
             var predicate = groups[i].targetPredicate();
             if (predicate == null || targets.isEmpty()) {
                 return targets;
@@ -114,13 +124,47 @@ final class Reuse {
             return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
         }
 
-        private List<State> generate(int i, State state, TLCState bound) {
+        private void enumerate(int i, State state, TLCState bound, Certificates.Witnesses witnesses,
+                               int depth, Context context, List<State> targets) {
+            if (depth < witnesses.quantifiers().size()) {
+                var cases = model.tool.contexts(witnesses.quantifiers().get(depth), context, bound,
+                    TLCState.Empty, EvalControl.Clear);
+                for (Context next; (next = cases.nextElement()) != null;) {
+                    enumerate(i, state, bound, witnesses, depth + 1, next, targets);
+                }
+                return;
+            }
+            var outcome = model.tool.eval(witnesses.guard(), context, bound);
+            if (!(outcome instanceof BoolValue condition)) {
+                throw new IllegalArgumentException("Expected a Boolean source guard");
+            }
+            if (!condition.val) {
+                return;
+            }
+            var arguments = new Value[witnesses.arguments().size()];
+            Context effect = Context.Empty;
+            var parameters = witnesses.effect().getParams();
+            for (int a = 0; a < arguments.length; a++) {
+                Value value = FiniteValues.freeze((Value) context.lookup(witnesses.arguments().get(a)));
+                arguments[a] = value;
+                effect = effect.cons(parameters[a], value);
+            }
+            targets.addAll(generate(i, state, bound, arguments, effect));
+        }
+
+        private List<State> generate(int i, State state, TLCState bound, Value[] arguments, Context context) {
             Bucket table = tables[i];
             if (table == null) {
                 evaluations++;
-                return model.successors(groups[i].action(), bound);
+                return model.successors(groups[i].action(), bound, context);
             }
-            State key = table.slots == null ? state : select(state, table.slots);
+            State projectedInput = table.slots == null ? state : select(state, table.slots);
+            State key = projectedInput;
+            if (arguments != null && arguments.length > 0) {
+                var values = Arrays.copyOf(projectedInput.values, projectedInput.values.length + arguments.length);
+                System.arraycopy(arguments, 0, values, projectedInput.values.length, arguments.length);
+                key = new State(values);
+            }
             List<State> targets = table.entries.get(key);
             if (targets != null) {
                 hits++;
@@ -128,7 +172,7 @@ final class Reuse {
             }
             misses++;
             evaluations++;
-            targets = model.successors(groups[i].action(), bound);
+            targets = model.successors(groups[i].action(), bound, context);
             if (entries < capacity) {
                 List<State> retained = table.slots == null ? targets
                     : targets.stream().map(target -> select(target, table.residual)).toList();

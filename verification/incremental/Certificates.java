@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
+import tla2sany.semantic.ExprNode;
 import tla2sany.semantic.LetInNode;
 import tla2sany.semantic.ModuleNode;
 import tla2sany.semantic.OpApplNode;
 import tla2sany.semantic.OpDefNode;
 import tla2sany.semantic.SemanticNode;
+import tla2sany.semantic.SymbolNode;
 import tla2sany.st.Location;
 import tlc2.tool.Action;
 import tlc2.tool.BuiltInOPs;
@@ -31,6 +33,7 @@ import tlc2.value.impl.StringValue;
 import tlc2.value.impl.Value;
 import util.FilenameToStream.TLAFile;
 
+import static tla2sany.semantic.LevelConstants.ActionLevel;
 import static tla2sany.semantic.LevelConstants.VariableLevel;
 import static tlc2.tool.ToolGlobals.*;
 
@@ -41,14 +44,17 @@ final class Certificates {
     private final List<String> lines;
     private final Map<String, ConfigValue> configuration;
     private final boolean factorTargets;
+    private final boolean factorGuards = Boolean.getBoolean("deltacheck.factorGuards");
     private final boolean certifiedEnvironment;
 
     record ConfigValue(String tag, Object value) {}
     record Binding(String name, ConfigValue value) {}
     record Version(String root, List<String> schema, List<Binding> constants, List<String> definitions) {}
     record RowVersion(Version action, Version targetPredicate) {}
+    record Witnesses(List<OpApplNode> quantifiers, ExprNode guard,
+                     OpDefNode effect, List<SymbolNode> arguments) {}
     record Group(String name, Action action, Version version, RowVersion rowVersion,
-                 Action targetPredicate, int[] reads, int[] residual) {}
+                 Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {}
 
     Certificates(Model model, Path file) throws IOException {
         this.model = model;
@@ -127,7 +133,7 @@ final class Certificates {
             var nativeActions = model.tool.getActions();
             var fresh = new ArrayList<Group>(nativeActions.length);
             for (int i = 0; i < nativeActions.length; i++) {
-                fresh.add(new Group("uncached-" + i, nativeActions[i], null, null, null, null, null));
+                fresh.add(new Group("uncached-" + i, nativeActions[i], null, null, null, null, null, null));
             }
             return fresh;
         }
@@ -165,10 +171,8 @@ final class Certificates {
                 var transitionScan = new Scan();
                 var predicateScan = new Scan();
                 if (transitionScan.definition(action, true) && predicateScan.definition(predicate, false)) {
-                    Version version = transitionScan.version();
-                    return new Group(def.getName().toString(), executable(action), version,
-                        new RowVersion(version, predicateScan.version()), executable(predicate),
-                        transitionScan.reads.stream().toArray(), residual(transitionScan));
+                    return executableGroup(def.getName().toString(), action, transitionScan,
+                        predicateScan.version(), executable(predicate));
                 }
             }
         }
@@ -186,10 +190,64 @@ final class Certificates {
 
     private Group wholeGroup(OpDefNode def) {
         var scan = new Scan();
-        Version version = scan.definition(def, true) ? scan.version() : null;
-        return new Group(def.getName().toString(), executable(def), version,
-            version == null ? null : new RowVersion(version, null), null,
-            scan.reads.stream().toArray(), residual(scan));
+        if (!scan.definition(def, true)) {
+            return new Group(def.getName().toString(), executable(def), null, null, null, null,
+                scan.reads.stream().toArray(), residual(scan));
+        }
+        return executableGroup(def.getName().toString(), def, scan, null, null);
+    }
+
+    private Group executableGroup(String name, OpDefNode definition, Scan whole,
+                                  Version predicateVersion, Action predicate) {
+        Version version = whole.version();
+        var row = new RowVersion(version, predicateVersion);
+        var witnesses = factorGuards ? splitWitnesses(definition.getBody()) : null;
+        if (witnesses != null) {
+            var effect = new Scan();
+            if (effect.definition(witnesses.effect(), true)) {
+                return new Group(name, executable(witnesses.effect()), effect.version(), row,
+                    predicate, witnesses, effect.reads.stream().toArray(), residual(effect));
+            }
+        }
+        return new Group(name, executable(definition), version, row, predicate, null,
+            whole.reads.stream().toArray(), residual(whole));
+    }
+
+    private Witnesses splitWitnesses(ExprNode body) {
+        var quantifiers = new ArrayList<OpApplNode>();
+        var bound = new HashSet<SymbolNode>();
+        while (body instanceof OpApplNode quantifier && opcode(quantifier) == OPCODE_be) {
+            if (Arrays.stream(quantifier.getBdedQuantBounds()).anyMatch(b -> b.getLevel() > VariableLevel)) {
+                return null;
+            }
+            quantifiers.add(quantifier);
+            for (var variables : quantifier.getBdedQuantSymbolLists()) {
+                bound.addAll(Arrays.asList(variables));
+            }
+            if (!(quantifier.getArgs()[0] instanceof ExprNode inner)) {
+                return null;
+            }
+            body = inner;
+        }
+        if (quantifiers.isEmpty() || !(body instanceof OpApplNode conjunction)
+                || (opcode(conjunction) != OPCODE_land && opcode(conjunction) != OPCODE_cl)
+                || conjunction.getArgs().length != 2
+                || !(conjunction.getArgs()[0] instanceof ExprNode guard) || guard.getLevel() > VariableLevel
+                || !(conjunction.getArgs()[1] instanceof OpApplNode application)
+                || !(application.getOperator() instanceof OpDefNode effect)
+                || effect.getOriginallyDefinedInModuleNode() != root || effect.getSource() != effect
+                || effect.getLevel() != ActionLevel) {
+            return null;
+        }
+        var arguments = new ArrayList<SymbolNode>();
+        for (var argument : application.getArgs()) {
+            if (!(argument instanceof OpApplNode reference) || reference.getArgs().length != 0
+                    || !bound.contains(reference.getOperator())) {
+                return null;
+            }
+            arguments.add(reference.getOperator());
+        }
+        return new Witnesses(List.copyOf(quantifiers), guard, effect, List.copyOf(arguments));
     }
 
     private Action executable(OpDefNode def) {
