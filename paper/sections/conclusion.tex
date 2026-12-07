@@ -1,0 +1,18 @@
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+
+\paragraph{Trusted base.}
+The mechanized theorems assume that the compiler's read and copy sets are sound and that equal certificates denote equal effects. Both depend on SANY's name resolution and on TLC's evaluator, which also serves as our oracle's evaluator: a bug in TLC's evaluation of an operator would affect both sides. The oracle is nevertheless an independent traversal with its own state storage and graph output, and the mutation campaign shows that the differential suite detects each class of certificate weakening we could construct.
+
+\paragraph{Fragment.}
+DeltaCheck checks invariants of finite configured graphs. It does not check temporal properties, use symmetry reduction, or support action constraints, and it falls back to native evaluation for instances, operator overrides and non-standard library modules. Mined configurations were normalized to this fragment; removing a temporal property or symmetry declaration does not change the reachable graph of a safety check, but our measurements do not speak to liveness checking.
+
+\paragraph{Workloads.}
+Public specification histories are short and are often committed after development, so mined sequences under-represent the edit--check loop that motivates this work, and many revisions are outside the supported fragment or exceed our state budget. We report coverage alongside speedups and include the historical MongoDB, TiDB and FLASH edits, whose graph effects we characterized individually. Configurations are those committed upstream, sometimes reduced to fit the budget; larger configurations would increase both the cost of a fresh run and the memory held by the store.
+
+\paragraph{Measurement.}
+All timings come from one machine, with methods in seeded random order and medians over repetitions. The store lives in one JVM; we do not measure persistence across processes, which an editor integration would avoid by keeping the process alive.
+
+\section{Conclusion}
+
+Re-verifying an evolving specification repeats work that is almost entirely unaffected by a typical edit, but only if one separates what an edit can affect. DeltaCheck makes that separation explicit for TLA+: guards from effects, raw rows from filtered rows, rows from the reachable set, and tables from the names that happened to refer to them. Each object carries a certificate computed from source text, each reuse rule is proved correct under a stated obligation, and the obligations are tested against an independent checker. On real revision histories this turns many re-checks into lookups, and on MongoDB's election fix it removes all action evaluation from the revised check.

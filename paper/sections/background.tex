@@ -1,0 +1,37 @@
+\section{Background and Overview}
+\label{sec:overview}
+
+\paragraph{TLA+ and TLC.}
+A TLA+ specification declares state variables and defines an initial predicate \texttt{Init} and a next-state relation \texttt{Next}, a formula over unprimed (current) and primed (next) variables. TLC checks safety by breadth-first search: it enumerates the states satisfying \texttt{Init}, and for each reached state evaluates each disjunct of \texttt{Next}, solving the primed equations to produce successors, and checks invariants on every new state. A model configuration fixes constants to finite values and may add a \texttt{CONSTRAINT}, a state predicate that discards successors outside a finite region. Evaluating actions dominates the cost of a run.
+
+\paragraph{Running example.}
+\Cref{fig:mongo} shows the election action of MongoDB's reconfiguration specification and the change made by SERVER-47430. A server \texttt{i} becomes leader with a quorum of voters when it is in its own configuration, votes for itself, and every voter can vote for it in the new term; the action then updates the voters' terms and roles and the leader's configuration term. The commit replaced \texttt{IsNewerConfig} by \texttt{HasSameConfig} in \texttt{CanVoteFor}. The bounded model conjoins the upstream state bound to every action, which we write \verb|Bounded(A) == A /\ StateConstraint'|.
+
+\begin{figure}[t]
+\begin{lstlisting}[language=TLA,basicstyle=\ttfamily\footnotesize,columns=fullflexible]
+BecomeLeaderAction == \E s \in AliveNodes(Server) : BecomeLeader(s)       \* existential, call
+BecomeLeader(i) ==
+  LET newTerm == currentTerm[i] + 1 IN                                     \* LET
+  \E voteQuorum \in Quorums(config[i]) :                                   \* existential
+    /\ i \in config[i]                                                     \* guard
+    /\ i \in voteQuorum                                                    \* guard
+    /\ \A v \in voteQuorum : CanVoteFor(v, i, newTerm)                     \* guard (edited)
+    /\ currentTerm' = [s \in Server |-> IF s \in voteQuorum THEN newTerm   \* effect
+                                        ELSE currentTerm[s]]
+    /\ state' = [s \in Server |-> IF s = i THEN Leader ELSE ...]           \* effect
+    /\ configTerm' = [configTerm EXCEPT ![i] = newTerm]                    \* effect
+    /\ UNCHANGED <<log, config, configVersion, immediatelyCommitted>>      \* copies
+
+CanVoteFor(voter, candidate, term) == ...
+-   /\ IsNewerConfig(candidate, voter)     \* parent: newer config accepted
++   /\ HasSameConfig(candidate, voter)     \* child: SERVER-47430
+\end{lstlisting}
+\caption{The MongoDB election action (abridged) and the SERVER-47430 edit. DeltaCheck's plan for the bounded action peels the two existentials, the call and the \texttt{LET}, evaluates the three guards at every state, and memoizes the effect keyed by the reads of the effect (\texttt{currentTerm}, \texttt{state}, \texttt{configTerm}) and the values of \texttt{s}, \texttt{i} and \texttt{voteQuorum}. The edit touches only a guard.}
+\label{fig:mongo}
+\end{figure}
+
+\paragraph{What changes, and what does not.}
+After the edit, the set of enabled (candidate, quorum) witnesses at a state changes, and so does the reachable graph: in our bounded configuration, the child reaches 5,928 fewer states than the parent. Yet for every witness that remains enabled, the successor is computed by the same effect from the same inputs. A checker that caches per action, keyed by the full state, must discard everything for \texttt{BecomeLeader}. Projection alone~\cite{pins} shrinks the key but does not help, because the certificate of the action as a whole has changed. DeltaCheck's plan for this action places the edited definition in a guard. The effect certificate is unchanged, every effect row of the parent run is valid for the child, and the child is checked with no action evaluation at all; only guards, the bound and invariants are evaluated.
+
+\paragraph{Workflow.}
+For each revision, DeltaCheck (1) parses the revision with SANY and TLC; (2) compiles a plan and certificates for each action group, or marks it for native evaluation; (3) attaches, for each group, the table filed under its certificate in the store, creating an empty table if none exists; (4) explores the configured graph, optionally seeded by witness repair; and (5) checks invariants on every reached state and replays any counterexample against the revised model. The store is the only state carried between revisions.

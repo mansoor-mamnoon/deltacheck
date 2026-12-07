@@ -1,0 +1,95 @@
+\section{Reusable Objects and Their Certificates}
+\label{sec:objects}
+
+This section fixes the semantics that DeltaCheck preserves and states, for each object it reuses, the condition under which reuse is exact. Every theorem in this section is mechanized in Lean~4 (\cref{sec:mechanization}); we give the Lean name next to each statement.
+
+\subsection{Configured finite models}
+
+A \emph{revision} $v$ is a TLA+ module, the modules it extends, and a TLC configuration. Fix its finite set of state variables (\emph{slots}) $X$; a state is a total map $s : X \to \mathit{Val}$ into TLC values with exact value equality. The configuration selects an initial predicate, a next-state relation and state invariants. As in TLC, the next-state relation is split into \emph{action groups}: the top-level disjuncts of \texttt{Next}, each a reference to a nullary definition. The configured graph of $v$ is
+\[
+  \reach_v \;=\; \mu Y.\; I_v \,\cup\, \textstyle\bigcup_{a} \{\, t \mid s \in Y,\ T_{v,a}(s,t) \,\}
+\]
+together with every edge $(s,t)$ with $s \in \reach_v$ and $T_{v,a}(s,t)$ for some $a$, and the verdict $\forall s \in \reach_v.\ P_v(s)$. DeltaCheck's contract is to return exactly this graph and verdict, and a replayable counterexample when the verdict is false. It does not treat temporal properties, symmetry reduction, \texttt{CONSTRAINT} directives or fingerprint-based state identity.
+
+\subsection{Projected successor rows}
+
+Let $A$ be an action relation on states. Two slot sets summarize what $A$ needs from a source: the \emph{copy set} $C$ of slots that $A$ constrains to their source values (\texttt{UNCHANGED}), and the \emph{read set} $R$ of slots whose source values the rest of the action can observe. Writing $\mathit{restore}_C(s,t)$ for the state that takes slots in $C$ from $s$ and all others from $t$, we say $A$ is \emph{projectable} along $(R,C)$ when
+\begin{enumerate}
+  \item every successor preserves copied slots: $A(s,t) \Rightarrow t|_C = s|_C$; and
+  \item successors transfer between sources that agree on reads: $s|_R = s'|_R \wedge A(s,t) \Rightarrow A(s', \mathit{restore}_C(s',t))$.
+\end{enumerate}
+
+\begin{theorem}[\texttt{memo\_restore}]\label{thm:restore}
+If $A$ is projectable along $(R,C)$ and $s|_R = s'|_R$, then $A(s',t') \iff \exists t.\ A(s,t) \wedge t' = \mathit{restore}_C(s',t)$.
+\end{theorem}
+
+The theorem justifies a memo table keyed by $s|_R$ that stores only the non-copied part of each successor: a row computed at any source is, after restoration, the complete successor set of every source with the same key, including the empty set of a disabled action and every alternative of a nondeterministic one. Prior explicit-state work exploits the same read/write/copy structure within one model~\cite{pins}; what changes across revisions is the question of when an existing table is still a table for the \emph{revised} action, which the next subsections answer.
+
+\subsection{Guard/effect plans}
+\label{sec:plans}
+
+Specifications in practice nest the interesting part of an action under quantifiers and calls. MongoDB's election action (\cref{fig:mongo}) is a disjunct \verb|\E s \in AliveNodes(Server) : BecomeLeader(s)|, whose body introduces \verb|newTerm| with \texttt{LET}, quantifies over vote quorums, checks three state-level conditions and then assigns four variables. An edit to the vote condition \texttt{CanVoteFor} changes the action's certificate as a whole, so any whole-action memo is discarded, even though the assignments, which are the expensive part of successor generation, have not changed.
+
+A \emph{plan} separates the two. Abstractly, a guarded action is
+\[
+  T(s,t) \iff \exists w.\ \mathit{Dom}(s,w) \wedge G(s,w) \wedge E(s,w,t),
+\]
+where $w$ is a tuple of \emph{witness} values (quantified variables and formal parameters), $\mathit{Dom}$ enumerates candidate witnesses, $G$ is a state-level guard and $E$ is the effect. DeltaCheck evaluates $\mathit{Dom}$ and $G$ freshly at every source and memoizes only $E$, keyed by $\kappa(s,w) = (s|_{R_E}, w)$ where $R_E$ is the read set of the effect alone.
+
+\begin{theorem}[\texttt{plan\_correct}, \texttt{memo\_insert}]\label{thm:plan}
+Let $M$ be a memo in which every stored result for key $k$ equals $E(s,w)$ for every $(s,w)$ with $\kappa(s,w)=k$. Taking guards fresh and effects from $M$ on hits (and from $E$ on misses) yields exactly $T$. If the key determines the effect, recording a freshly computed $E(s,w)$ under $\kappa(s,w)$ preserves the memo invariant.
+\end{theorem}
+
+The certificate of the effect table covers the effect's text and transitive definitions and the binding structure of $w$, but neither $\mathit{Dom}$ nor $G$. An edit confined to guards, domains or the surrounding disjunction therefore preserves every effect row. Since the guard is never cached, its change is sound by construction: a newly enabled witness misses and is computed; a newly disabled one is never looked up.
+
+\subsection{Target restrictions and adjacency rows}
+
+A common way to bound a TLA+ model for TLC is to conjoin a primed state predicate to each action, as in \verb|BoundedStep == Step /\ Bound'|. DeltaCheck recognizes this shape, memoizes the raw successors of \texttt{Step}, reconstructs each target, and only then evaluates \texttt{Bound} on it. Reconstruction must precede the check because \texttt{Bound} may observe copied slots that are not part of the memo key.
+
+\begin{theorem}[\texttt{raw\_row\_survives\_bound}, \texttt{filtered\_row\_unsound}]
+A raw row for $U$, filtered at lookup by any predicate $B$, equals the successor set of $U \wedge B'$. In contrast, a row already filtered by $B_1$ is in general not the successor set under $B_2$: there are $U,B_1,B_2,s$ for which the filtered rows differ.
+\end{theorem}
+
+Raw rows therefore survive bound edits, while \emph{adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. Our earlier bounded model found the concrete failure that the second half of the theorem rules out: reusing filtered rows across a relaxed bound loses newly admitted states.
+
+\subsection{A content-addressed store across revisions}
+
+DeltaCheck files each table under its certificate, its projection and its residual slots, not under the name of the action group that created it. A revision attaches, for each of its groups, the table filed under that group's current certificate, whether that table was last used by the previous revision, by an earlier one (a revert), or by a group with another name (a rename or a new wrapper). Tables no revision currently uses are kept, least recently used first, within an entry budget.
+
+We model the store as a map from certificates to partial tables, valid when every entry under certificate $c$ equals $\llbracket c\rrbracket$ at its key, and the operations a revision performs as lookups, recordings of freshly computed results and evictions.
+
+\begin{theorem}[\texttt{run\_valid}, \texttt{hit\_correct}]
+Every finite sequence of lookups, recordings and evictions preserves store validity. If certificates are sound, that is, a group whose certificate in revision $v$ is $c$ computes $\llbracket c\rrbracket$, then every hit returns the current revision's result, regardless of which revision recorded it.
+\end{theorem}
+
+The theorem isolates what must be trusted: \emph{certificate soundness}. It is established by the compiler of \cref{sec:compiler} and is the property that our differential testing attacks.
+
+\subsection{Witness repair}
+
+The last reusable object is the previous reachable set. Graph repair keeps the previous run's breadth-first parent forest. A state is \emph{retained} if it is a revised root, or if its recorded parent is retained and the edge from the parent still exists in the revised relation; the edge test uses the adjacency rows above, certified against the revised action and target predicate. Closure then continues from all retained states.
+
+\begin{theorem}[\texttt{repair\_correct}, \texttt{repair\_verdict}]
+Closing the revised relation from the retained states yields exactly $\reach_v$, and therefore the same verdict as a fresh search.
+\end{theorem}
+
+The retained set is defined inductively, so a cycle of old states that lost its path to every root cannot retain itself. Other paths to a lost state are found by ordinary closure.
+
+\section{Compiling Certificates and Plans}
+\label{sec:compiler}
+
+The compiler operates on the resolved SANY semantic tree and produces, for each action group, a plan, an effect certificate, read and copy sets, and an adjacency certificate. Its output is only ever used as a cache key: whenever a rule does not apply, the group is evaluated by TLC with no reuse, and whenever the whole module falls outside the supported environment, every group of the revision is evaluated natively.
+
+\paragraph{Environment.}
+A revision is eligible when its root module and every module it \texttt{EXTENDS} from the same directory contain no \texttt{INSTANCE} and no inner modules, every other imported module is one of the pure standard modules shipped in the pinned TLC JAR (\texttt{Naturals}, \texttt{Integers}, \texttt{Sequences}, \texttt{FiniteSets}), the configuration assigns concrete values to nullary constants with no overrides, and all source text is ASCII. Constant assignments are encoded structurally and become part of every certificate that references them.
+
+\paragraph{Certificates.}
+A certificate is the list of exact source slices of every definition transitively reached from the object, each qualified by its module, together with the identities of standard operators, the configured values of referenced constants and the state schema. Slicing by source text, rather than by abstract syntax, is deliberately conservative: an edit to a comment inside a definition invalidates it. Because SANY resolves every identifier, equal transitive slices under equal constants denote the same operator, which is the soundness premise of the store.
+
+\paragraph{Plans.}
+The planner peels, from the body of an action definition, any sequence of bounded existentials (without tuple binders), calls to user-defined action operators with state-level arguments, and nullary non-recursive \texttt{LET} definitions, until it reaches a conjunction. It flattens nested infix and bulleted conjunctions, takes the maximal prefix of conjuncts of state level as guards, and the remaining conjuncts as the effect. The plan is used only when there is at least one guard, at least one effect conjunct, and at least one binder. Its effect certificate contains the text of each effect conjunct, the definitions they reach, and a descriptor of every key position (e.g.\ \texttt{exists:s}, \texttt{param:BecomeLeader.i}). The guard prefix discipline matches TLC's left-to-right evaluation, so the plan never evaluates an expression that TLC would have short-circuited.
+
+\paragraph{Reads and copies.}
+The read set of an effect contains every variable occurring unprimed in it or in a definition it reaches, including inside quantifier domains and operator arguments. A bare primed variable contributes no read. \texttt{UNCHANGED} conjuncts at conjunction positions contribute copies, including through nullary aliases of variable tuples. Operators that inspect behaviors (\texttt{ENABLED}, $\cdot$, $\Box$, $\Diamond$) cause rejection.
+
+\paragraph{What is checked rather than proved.}
+The compiler's two obligations, projectability of each effect along its computed $(R,C)$ and certificate soundness, are not mechanized; they depend on SANY's resolution and TLC's evaluator. \Cref{sec:eval-correctness} describes how we test them: every mode's complete graph and verdict is compared to an independent stock TLC traversal on every revision of every workload, and seeded mutations of the compiler are required to be caught.

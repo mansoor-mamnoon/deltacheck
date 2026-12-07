@@ -1,0 +1,33 @@
+{
+  "revisions": 3,
+  "methods": [
+    "full",
+    "fresh_exact",
+    "exact",
+    "fresh_projected",
+    "projected",
+    "projected_coarse",
+    "projected_bounded",
+    "rows",
+    "repair",
+    "combined"
+  ],
+  "stock": [
+    {
+      "states": 39862,
+      "edges": 268841,
+      "safe": true
+    },
+    {
+      "states": 151030,
+      "edges": 1080820,
+      "safe": true
+    },
+    {
+      "states": 63014,
+      "edges": 403168,
+      "safe": true
+    }
+  ],
+  "max_states": 151030
+}

@@ -57,6 +57,37 @@ def performance(mode, paths, destination, java_options=()):
             "runner": "single-JVM-per-sequence", "started_order_seed": SEED}
 
 
+def stock_tlc(paths, destination, workers="1"):
+    """Time stock TLC on each revision in its own process, as a developer reruns it.
+
+    -continue keeps exploring after invariant violations, so TLC visits the whole graph as
+    DeltaCheck does. Each revision's wall time includes JVM start-up, which is part of the
+    cost of rerunning TLC. Returns per-revision rows shaped like DeltaCheck's."""
+    destination.mkdir(parents=True, exist_ok=True)
+    revisions = []
+    start = time.perf_counter()
+    for index, (module, config) in enumerate(paths):
+        folder = destination / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        for file in module.parent.glob("*.tla"):
+            (folder / file.name).write_bytes(file.read_bytes())
+        (folder / "Input.cfg").write_bytes(config.read_bytes())
+        cmd = ["java", "-XX:+UseParallelGC", "-Xms128m", "-Xmx2g", "-cp", str(ROOT / ".deps" / "tla2tools.jar"),
+               "tlc2.TLC", "-workers", workers, "-continue", "-noGenerateSpecTE", "-checkpoint", "0",
+               "-metadir", str(folder / "states"), "-config", "Input.cfg", module.stem]
+        began = time.perf_counter()
+        result = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
+        elapsed = (time.perf_counter() - began) * 1000
+        found = re.search(r"([\d,]+) distinct states found", result.stdout)
+        if result.returncode not in (0, 12) or not found:
+            return {"status": f"exit-{result.returncode}", "revisions": revisions}
+        revisions.append({"revision": index, "total_ms": elapsed, "evaluations": 0,
+                          "states": int(found[1].replace(",", "")),
+                          "violations": int(result.returncode == 12)})
+    return {"status": "ok", "wall_ms": (time.perf_counter() - start) * 1000, "rss_bytes": None,
+            "revisions": revisions, "runner": f"stock-TLC-process-per-revision-workers-{workers}"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeat", type=int, default=7)

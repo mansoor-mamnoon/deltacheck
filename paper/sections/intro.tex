@@ -1,0 +1,29 @@
+\section{Introduction}
+
+TLA+ specifications of production systems are maintained alongside the systems they describe. MongoDB's replication protocol, TiDB's transaction protocol and many published algorithms have specifications with long commit histories, and each commit is typically followed by rerunning the TLC model checker~\cite{tlc} on the same finite configuration. TLC treats every run independently: it re-enumerates every initial state, re-evaluates every action at every reachable state and re-checks every invariant, even when the commit changed one guard of one action.
+
+The natural remedy, reusing the previous run's work, is old. Incremental state-space exploration for Java programs records transitions and re-validates them across program versions~\cite{isse}, PINS-based checkers memoize transitions keyed by the variables an action reads~\cite{pins}, and dynamic reachability algorithms maintain closures under edge updates~\cite{dynamic}. What these approaches leave open for a specification language is \emph{what exactly to reuse and under which edit it is still valid}. A TLA+ action is a formula, not a procedure; a single action definition mixes quantifiers that choose witnesses, state-level guards that enable it, primed equations that compute the next state, and frequently a primed state predicate that bounds the model. An edit to any one of these invalidates a whole-action cache, yet it leaves most of the work that the cache represents intact.
+
+This paper treats incremental explicit-state checking of evolving specifications as a problem of \emph{semantic decomposition with certificates}. We identify five objects that a run of TLC computes implicitly, give each its own validity condition, and certify each separately from the source text of the revised specification:
+\begin{itemize}
+  \item \textbf{projected effect rows}, the non-copied part of an action's successors, keyed by the slots its effect reads and the values of the witnesses that select it;
+  \item \textbf{guards}, which are never cached but re-evaluated, so that edits to enabling conditions cost only guard evaluation;
+  \item \textbf{target restrictions} (primed bounds and TLC \texttt{CONSTRAINT}s), applied after reconstruction so that raw rows survive bound edits;
+  \item \textbf{adjacency rows}, which are filtered and therefore depend on both the action and its restriction; and
+  \item \textbf{reachability witnesses}, a parent forest from which a revised run retains the states that still have a certified path from a revised root.
+\end{itemize}
+Tables are stored by certificate, not by action name, so a table survives renames and new wrappers and is revived when an edit is reverted.
+
+\paragraph{Example.}
+MongoDB commit \texttt{6e182b5} (SERVER-47430) changed which configurations a voter accepts in an election. In a fixed finite configuration, its parent and child specifications have 39,952 and 34,024 reachable states. TLC's whole-action granularity sees a changed \texttt{BecomeLeader} action and recomputes it everywhere. DeltaCheck's planner instead peels the action's existential over candidates, its call to \texttt{BecomeLeader(i)}, its \texttt{LET}, and its existential over vote quorums, and finds that the edit is confined to a guard. The effect rows, which assign terms, roles and configuration terms, keep their certificate. The revised check needs \emph{zero} action evaluations: every successor comes from a row computed for the parent revision, and only guards and invariants are evaluated.
+
+\paragraph{Soundness.}
+Reuse must never change the answer. We state the semantic conditions under which each object may be reused and mechanize the corresponding theorems in Lean~4: restoration of projected rows, bound-independence of raw rows (with a counterexample for filtered rows), correctness of guard/effect plans, validity of a content-addressed store under any interleaving of revisions, and exactness of witness repair. The remaining trusted step, that the compiler computes sound certificates and read/copy sets from SANY's semantic tree, is attacked by differential testing: every mode of DeltaCheck must produce the same complete state set, edge set and verdict as an independent stock TLC traversal on every revision of every workload, and seeded faults in the compiler must be detected. This campaign found a real soundness bug in an early version of the planner (\cref{sec:eval-correctness}).
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item A decomposition of explicit-state successor generation for TLA+ into reusable objects with separate validity conditions, including \emph{guard/effect plans} that confine guard edits and a \emph{content-addressed} store that survives renames and reverts (\cref{sec:objects}).
+  \item A certificate compiler over SANY's resolved semantic tree, covering multi-module specifications and TLC state constraints, with conservative fallback to native evaluation (\cref{sec:compiler}).
+  \item A Lean~4 mechanization of the reuse theorems with an explicit trusted boundary (\cref{sec:mechanization}).
+  \item DeltaCheck, an implementation on TLC~1.8, and an evaluation on real revision histories mined from public repositories, historical protocol edits from MongoDB, TiDB and FLASH, and controlled revision suites, with ablations that separate the contribution of each object (\cref{sec:evaluation}).
+\end{enumerate}

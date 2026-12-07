@@ -1,0 +1,901 @@
+{
+  "twophase-4": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 1568,
+        "edges": 5918,
+        "safe": true
+      },
+      {
+        "states": 272,
+        "edges": 991,
+        "safe": true
+      },
+      {
+        "states": 3328,
+        "edges": 13378,
+        "safe": false
+      },
+      {
+        "states": 2673,
+        "edges": 12596,
+        "safe": false
+      },
+      {
+        "states": 1568,
+        "edges": 5918,
+        "safe": true
+      }
+    ],
+    "max_states": 3328
+  },
+  "twophase-5": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 8832,
+        "edges": 39210,
+        "safe": true
+      },
+      {
+        "states": 1056,
+        "edges": 4733,
+        "safe": true
+      },
+      {
+        "states": 22482,
+        "edges": 109185,
+        "safe": false
+      },
+      {
+        "states": 15795,
+        "edges": 88319,
+        "safe": false
+      },
+      {
+        "states": 8832,
+        "edges": 39210,
+        "safe": true
+      }
+    ],
+    "max_states": 22482
+  },
+  "ring-4": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      },
+      {
+        "states": 24,
+        "edges": 45,
+        "safe": true
+      },
+      {
+        "states": 823,
+        "edges": 1775,
+        "safe": false
+      },
+      {
+        "states": 823,
+        "edges": 1775,
+        "safe": true
+      },
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      }
+    ],
+    "max_states": 823
+  },
+  "ring-5": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 3777,
+        "edges": 9728,
+        "safe": true
+      },
+      {
+        "states": 48,
+        "edges": 113,
+        "safe": true
+      },
+      {
+        "states": 5455,
+        "edges": 15081,
+        "safe": false
+      },
+      {
+        "states": 5455,
+        "edges": 15081,
+        "safe": true
+      },
+      {
+        "states": 3777,
+        "edges": 9728,
+        "safe": true
+      }
+    ],
+    "max_states": 5455
+  },
+  "ab-3": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 528,
+        "edges": 1944,
+        "safe": true
+      },
+      {
+        "states": 432,
+        "edges": 1448,
+        "safe": true
+      },
+      {
+        "states": 13104,
+        "edges": 77480,
+        "safe": true
+      },
+      {
+        "states": 372,
+        "edges": 1300,
+        "safe": true
+      },
+      {
+        "states": 528,
+        "edges": 1944,
+        "safe": true
+      }
+    ],
+    "max_states": 13104
+  },
+  "ab-4": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 980,
+        "edges": 3848,
+        "safe": true
+      },
+      {
+        "states": 820,
+        "edges": 2912,
+        "safe": true
+      },
+      {
+        "states": 107956,
+        "edges": 769644,
+        "safe": true
+      },
+      {
+        "states": 744,
+        "edges": 2836,
+        "safe": true
+      },
+      {
+        "states": 980,
+        "edges": 3848,
+        "safe": true
+      }
+    ],
+    "max_states": 107956
+  },
+  "ring-history": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      },
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      }
+    ],
+    "max_states": 685
+  },
+  "random": {
+    "revisions": 64,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 22,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 42,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 6,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 32,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 26,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      }
+    ],
+    "max_states": 8
+  },
+  "targeted": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      }
+    ],
+    "max_states": 8
+  },
+  "bounds": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      },
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      }
+    ],
+    "max_states": 5
+  },
+  "witnesses": {
+    "revisions": 12,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 54,
+        "edges": 408,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 354,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 594,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 348,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": false
+      }
+    ],
+    "max_states": 54
+  },
+  "modules": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": false
+      },
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      }
+    ],
+    "max_states": 12
+  },
+  "constraints": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 10,
+        "edges": 15,
+        "safe": true
+      },
+      {
+        "states": 25,
+        "edges": 47,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": false
+      },
+      {
+        "states": 40,
+        "edges": 78,
+        "safe": false
+      },
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      }
+    ],
+    "max_states": 40
+  }
+}

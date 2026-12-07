@@ -15,8 +15,10 @@ import static deltacheck.Model.State;
 
 final class Repair {
     private record Identity(String name, Certificates.RowVersion version) {}
+    /** Rows are present only for states that were expanded under the revision's constraints. */
     private record Snapshot(List<String> schema, List<Identity> groups, Set<State> initial,
-                            Map<State, State> parents, Map<State, List<List<State>>> rows) {}
+                            Map<State, State> parents, Map<State, List<List<State>>> rows,
+                            List<Certificates.Version> constraints) {}
     private Snapshot old;
     private final boolean seedWitnesses;
 
@@ -31,14 +33,22 @@ final class Repair {
         for (int i = 0; i < revision.count(); i++) {
             groups.add(revision.group(i));
         }
-        var roots = new LinkedHashSet<>(model.initial());
-        int[] matching = matchingGroups(model.schema, groups);
+        var roots = new LinkedHashSet<State>();
+        for (State initial : model.initial()) {
+            if (model.admit(initial)) {
+                roots.add(initial);
+            }
+        }
+        int[] matching = matchingGroups(model.schema, groups, revision.constraints);
         retained = 0L;
         reusedRows = 0L;
         Map<State, State> parents;
         Map<State, List<List<State>>> rows;
+        var constraints = revision.constraints;
+        // Original rows are reused only when the group's row certificate matches below.
         if (seedWitnesses && old != null && old.initial.equals(roots) && groups.size() == old.groups.size()
-                && Arrays.stream(matching).allMatch(i -> i >= 0)) {
+                && Arrays.stream(matching).allMatch(i -> i >= 0)
+                && constraints != null && constraints.equals(old.constraints)) {
             parents = old.parents;
             rows = old.rows;
             // Keep the old column order, or permute once if the source reordered disjuncts.
@@ -81,6 +91,7 @@ final class Repair {
                 }
             }
             var queue = new ArrayDeque<>(parents.keySet());
+            var rejected = new java.util.HashSet<State>();
             while (!queue.isEmpty()) {
                 State state = queue.remove();
                 var original = old == null || !model.schema.equals(old.schema) ? null : old.rows.get(state);
@@ -95,7 +106,7 @@ final class Repair {
                         if (bound == null) {
                             bound = model.bind(state);
                         }
-                        targets = revision.getGroup(group, state, bound);
+                        targets = Explore.admitted(model, revision.getGroup(group, state, bound), parents, rejected);
                     }
                     row.add(targets);
                     for (State target : targets) {
@@ -110,7 +121,7 @@ final class Repair {
             }
         }
         old = new Snapshot(model.schema, groups.stream().map(group -> new Identity(group.name(), group.rowVersion())).toList(),
-            roots, parents, rows);
+            roots, parents, rows, constraints);
         var edges = new LinkedHashMap<State, Set<State>>();
         State bad = null;
         int violations = 0;
@@ -123,17 +134,23 @@ final class Repair {
             }
             if (captureEdges) {
                 var targets = new LinkedHashSet<State>();
-                rows.get(state).forEach(targets::addAll);
+                var row = rows.get(state);
+                if (row != null) {
+                    row.forEach(targets::addAll);
+                }
                 edges.put(state, targets);
             }
         }
         return new Explore.Result(parents, edges, Explore.trace(parents, bad), violations);
     }
 
-    private int[] matchingGroups(List<String> schema, List<Group> groups) {
+    private int[] matchingGroups(List<String> schema, List<Group> groups,
+                                 List<Certificates.Version> constraints) {
         int[] result = new int[groups.size()];
         Arrays.fill(result, -1);
-        if (old == null || !old.schema.equals(schema)) {
+        // Adjacency rows are filtered by the state constraints, so they belong to them too.
+        if (old == null || !old.schema.equals(schema) || constraints == null
+                || !constraints.equals(old.constraints)) {
             return result;
         }
         var previousByName = new HashMap<String, Integer>();

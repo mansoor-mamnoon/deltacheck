@@ -36,7 +36,8 @@ def summarize(folder, expected_repeats):
             warm_fresh.append(sum(r["total_ms"] for r in fresh[i]["revisions"][1:])
                               / sum(r["total_ms"] for r in revisions[1:]))
             sequence_full.append(full[i]["wall_ms"] / current["wall_ms"])
-            peak.append(current["rss_bytes"] / 2**20)
+            if current["rss_bytes"] is not None:
+                peak.append(current["rss_bytes"] / 2**20)
             counts.append([r["evaluations"] for r in revisions])
         assert all(row == counts[0] for row in counts)
         result[name] = {
@@ -47,7 +48,7 @@ def summarize(folder, expected_repeats):
             "sequence_wall_ratio_to_full": {
                 "median": median(sequence_full), "bootstrap_95": bootstrap(sequence_full, 218521)
             },
-            "peak_rss_mib": median(peak),
+            "peak_rss_mib": median(peak) if peak else None,
             "action_evaluations_per_revision": counts[0],
         }
     return {"correctness": correctness, "timings": result}

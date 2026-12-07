@@ -32,7 +32,18 @@ public final class Sequence {
             Path source = Path.of(args[i]);
             var model = new Model(source, Path.of(args[i + 1]));
             long parsed = System.nanoTime();
-            var reuse = cache.new Revision(model, new Certificates(model, source).groups());
+            var certificates = new Certificates(model, source);
+            var groups = certificates.groups();
+            if (Boolean.getBoolean("deltacheck.debug")) {
+                for (var group : groups) {
+                    System.out.printf(Locale.ROOT, "DC_GROUP %s plan=%s certificate=%s reads=%s residual=%s%n",
+                        group.name(), group.witnesses() != null,
+                        group.version() == null ? "none" : Integer.toHexString(group.version().hashCode()),
+                        java.util.Arrays.toString(group.reads()), java.util.Arrays.toString(group.residual()));
+                }
+            }
+            var reuse = cache.new Revision(model, groups);
+            reuse.constraints = certificates.constraints();
             long prepared = System.nanoTime();
             var result = repair == null ? Explore.verify(model, reuse, graphs != null)
                 : repair.verify(model, reuse, graphs != null);
@@ -49,11 +60,11 @@ public final class Sequence {
                 + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
                 + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
                 + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
-                + "\"entries\":%d,\"dropped_entries\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
+                + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
                 index, time(ended - started), time(parsed - started), time(prepared - parsed),
                 time(ended - prepared), result.parents().size(), result.violations(),
                 result.counterexample().size(), reuse.evaluations, reuse.hits, reuse.misses, reuse.count(),
-                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries,
+                reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
                 repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows);
         }
     }

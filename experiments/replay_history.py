@@ -11,9 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from benchmarks.historical import flash, mongo_vote, tidb
 from differential import validate
-from experiments.run import performance
+from experiments.run import performance, stock_tlc
 
 VARIANTS = (
+    ("stock_tlc", "stock_tlc", ("1",)),
+    ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
@@ -22,6 +24,9 @@ VARIANTS = (
     ("combined_reset_memo", "combined", ("-Ddeltacheck.resetMemo=true",)),
     ("unfactored_fresh_projected", "fresh_projected", ("-Ddeltacheck.factorTargets=false",)),
     ("unfactored_projected", "projected", ("-Ddeltacheck.factorTargets=false",)),
+    ("projected_no_guards", "projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("fresh_projected_no_guards", "fresh_projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("projected_by_name", "projected", ("-Ddeltacheck.contentAddressed=false",)),
 )
 SEED = 705412
 
@@ -42,7 +47,8 @@ def main():
     revisions = fetch(folder / "inputs", ROOT / ".deps" / "historical")
     table = folder / "timings.jsonl"
     manifest_path = folder / "timing-manifest.json"
-    variants = VARIANTS if args.model != "flash" else VARIANTS[:6]
+    # FLASH has no target restriction, so the unfactored ablations do not apply.
+    variants = [v for v in VARIANTS if args.model != "flash" or not v[0].startswith("unfactored")]
     if not args.validate_only:
         classes = sorted((ROOT / ".build" / "deltacheck").glob("*.class"))
         if not classes:
@@ -58,9 +64,9 @@ def main():
             if not manifest_path.exists() or json.loads(manifest_path.read_text()) != manifest:
                 raise RuntimeError("This timing cohort has different inputs or binaries. Use a new --work directory.")
         else:
-            manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n")
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     evidence = validate(revisions, folder / "validation")
-    (folder / "correctness.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+    (folder / "correctness.json").write_text(json.dumps(evidence, indent=2) + "\n")
     if args.validate_only:
         return
     randomizer = random.Random(SEED)
@@ -73,7 +79,9 @@ def main():
             for label, mode, options in order:
                 if (label, repetition) in complete:
                     continue
-                row = performance(mode, revisions, folder / "timings" / str(repetition) / label, options)
+                destination = folder / "timings" / str(repetition) / label
+                row = (stock_tlc(revisions, destination, options[0]) if mode == "stock_tlc"
+                       else performance(mode, revisions, destination, options))
                 if row["status"] != "ok":
                     raise RuntimeError(f"Incomplete run: {label}, repetition {repetition}")
                 for result, oracle in zip(row["revisions"], evidence["stock"], strict=True):

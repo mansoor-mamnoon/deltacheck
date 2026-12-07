@@ -1,6 +1,7 @@
 """Validate every algorithm against full search, with a separate stock TLC graph oracle."""
 import argparse
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -19,8 +20,8 @@ MAX_STATES = 250_000
 
 def sequence(mode, revisions, work, export=True):
     work.mkdir(parents=True, exist_ok=True)
-    cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", "-cp", CLASSPATH,
-           "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
+    cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
+           "-cp", CLASSPATH, "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
     cmd.extend(str(path.resolve()) for pair in revisions for path in pair)
     code, log = run(cmd, work, work / "run.log")
     if code != 0:
@@ -235,18 +236,202 @@ def check_bound_reuse(work):
     # Previously filtered adjacency is a different cache and must be dropped.
     assert all(row["reused_rows"] == 0 for row in rows)
 
+WITNESS = r"""---- MODULE Witness ----
+EXTENDS Naturals
+CONSTANT N
+VARIABLE x, y, z
+
+Init == /\ x = [i \in 1..N |-> 0]
+        /\ y = 0
+        /\ z = 0
+
+Ok(i, v) == GUARDHELPER
+Bump(i, v) == /\ x' = [x EXCEPT ![i] = EFFECT]
+              /\ y' \in {y, (y + 1) % 3}
+              /\ UNCHANGED z
+Step == \E i \in 1..N, v \in 0..2 : GUARD /\ Bump(i, v)
+Tick == /\ z' = 1 - z
+        /\ UNCHANGED <<x, y>>
+\* Same keys, guard and operators; the inline effects differ only in a literal.
+Shift == \E i \in 1..N : /\ x[i] > 0
+                         /\ x' = [x EXCEPT ![i] = SHIFT]
+                         /\ UNCHANGED <<y, z>>
+Clear == \E i \in 1..N : /\ x[i] > 0
+                         /\ x' = [x EXCEPT ![i] = 0]
+                         /\ UNCHANGED <<y, z>>
+Inside == y + z <= LIMIT
+BoundStep == Step /\ Inside'
+Next == STEP \/ Tick \/ Shift \/ Clear
+Safe == SAFE
+====
+"""
+
+
+def witness_revisions(output):
+    """Guard-only, effect, helper, bound and fallback edits for split quantified actions."""
+    base = {"GUARDHELPER": "x[i] < v", "EFFECT": "v", "GUARD": "Ok(i, v)",
+            "STEP": "Step", "LIMIT": "3", "SAFE": "x[1] + x[2] < 5", "SHIFT": "1"}
+    edits = [
+        {},
+        {"GUARDHELPER": "x[i] # v"},                              # helper-only guard edit
+        {"GUARD": r"Ok(i, v) /\ z = 0"},                          # guard reads an effect-copied slot
+        {"GUARD": "FALSE"},                                       # every witness disabled
+        {"GUARD": "TRUE"},                                        # every witness enabled
+        {"GUARD": "Ok(i, v)", "EFFECT": "(v + x[i]) % 3"},       # effect edit must invalidate
+        {"GUARD": r"Ok(i, v) /\ y < 2"},                          # guard reads nondeterministic slot
+        {"STEP": "BoundStep", "LIMIT": "2"},             # target predicate around witnesses
+        {"STEP": "BoundStep", "LIMIT": "3"},             # bound relaxation
+        {"GUARD": r"(\E w \in {v} : Ok(i, w))", "SAFE": "x[1] < 2"},  # nested guard quantifier, violation
+        {"SHIFT": "2"},                                           # inline literal edit must invalidate
+        {"GUARD": "Ok(i, v)", "EFFECT": "v", "SHIFT": "1"},  # restore the base revision
+    ]
+    revisions, current = [], dict(base)
+    for index, edit in enumerate(edits):
+        current.update(edit)
+        source = WITNESS
+        for key, value in current.items():
+            source = source.replace(key, value)
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Witness.tla", folder / "Witness.cfg"
+        module.write_text(source)
+        cfg.write_text("CONSTANT N = 2\nINIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
+BASE = r"""---- MODULE Base ----
+EXTENDS Naturals
+CONSTANT N
+VARIABLE x, y
+Init == x = 0 /\ y = 0
+Inc == \E i \in 1..N : x < BOUND /\ x' = x + i /\ UNCHANGED y
+Flip == y' = FLIP /\ UNCHANGED x
+Next == Inc \/ Flip
+====
+"""
+WRAPPER = r"""---- MODULE MCBase ----
+EXTENDS Base
+LocalFlip == y' = FLIP /\ UNCHANGED x
+LocalNext == Inc \/ LocalFlip
+Safe == SAFE
+====
+"""
+
+
+def module_revisions(output):
+    """Edits in an extended module, in the wrapper, and definitions moving between them."""
+    steps = [
+        ({"BOUND": "3", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),   # extended edit
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "Next"),    # wrapper edit
+        ({"BOUND": "4", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "LocalNext"),  # same text, other module
+        ({"BOUND": "4", "FLIP": "y"}, {"FLIP": "1 - y", "SAFE": "x < 5"}, "LocalNext"),   # unused extended edit
+        ({"BOUND": "4", "FLIP": "y"}, {"FLIP": "y", "SAFE": "x < 5"}, "LocalNext"),       # wrapper effect edit
+        ({"BOUND": "3", "FLIP": "1 - y"}, {"FLIP": "1 - y", "SAFE": "x < 10"}, "Next"),   # revert
+    ]
+    revisions = []
+    for index, (base, wrapper, step) in enumerate(steps):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        texts = []
+        for template, values in ((BASE, base), (WRAPPER, wrapper)):
+            for key, value in values.items():
+                template = template.replace(key, value)
+            texts.append(template)
+        (folder / "Base.tla").write_text(texts[0])
+        module, cfg = folder / "MCBase.tla", folder / "MCBase.cfg"
+        module.write_text(texts[1])
+        cfg.write_text(f"CONSTANT N = 2\nINIT Init\nNEXT {step}\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
+CONSTRAINED = r"""---- MODULE Bounded ----
+EXTENDS Naturals
+VARIABLE x, y
+Init == x \in {0, 5} /\ y = 0
+Up == x' = x + STEP /\ UNCHANGED y
+Side == \E d \in {1, 2} : y < 3 /\ y' = y + d /\ UNCHANGED x
+Next == Up \/ Side
+Bound == x + y <= LIMIT
+Safe == SAFE
+====
+"""
+
+
+def constraint_revisions(output):
+    """TLC CONSTRAINT edits: shrink, relax, initial states outside it, removal, violations."""
+    steps = [
+        ({"LIMIT": "4", "STEP": "1", "SAFE": "x < 9"}, True),
+        ({"LIMIT": "3", "STEP": "1", "SAFE": "x < 9"}, True),    # shrink
+        ({"LIMIT": "6", "STEP": "1", "SAFE": "x < 9"}, True),    # relax; admits the second root
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 9"}, True),    # action edit under the constraint
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 6"}, True),    # violation inside the constraint
+        ({"LIMIT": "6", "STEP": "2", "SAFE": "x < 6"}, False),   # constraint removed would diverge
+        ({"LIMIT": "4", "STEP": "1", "SAFE": "x < 9"}, True),    # revert
+    ]
+    revisions = []
+    for index, (values, constrained) in enumerate(steps):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        source = CONSTRAINED
+        for key, value in values.items():
+            source = source.replace(key, value)
+        if not constrained:
+            # Without a constraint the model is infinite, so bound x in the action itself.
+            source = source.replace("Up == x' = x", "Up == x < 8 /\\ x' = x")
+        module, cfg = folder / "Bounded.tla", folder / "Bounded.cfg"
+        module.write_text(source)
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\n"
+                       + ("CONSTRAINT Bound\n" if constrained else "") + "CHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
+KEYS = r"""---- MODULE Keys ----
+EXTENDS Naturals
+VARIABLE a
+Init == a = 0
+\* Identical effect text, witnesses bound in opposite orders: key positions differ.
+First == \E i \in 1..2, v \in 0..2 : v = 2 /\ a' = v * 10 + i
+Second == \E v \in 0..2, i \in 1..2 : GUARD /\ a' = v * 10 + i
+Next == First \/ Second
+Safe == a < 30
+====
+"""
+
+
+def key_revisions(output):
+    """Two plans whose effects are textually equal but bind key positions differently."""
+    revisions = []
+    for index, guard in enumerate(["v < 2", "v < 2", "v < 3", "v < 2"]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Keys.tla", folder / "Keys.cfg"
+        module.write_text(KEYS.replace("GUARD", guard))
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--only", action="append")
+    parser.add_argument("--work", type=Path, help="Directory for generated inputs and logs")
     args = parser.parse_args()
-    root = ROOT / ".work" / ("smoke" if args.smoke else "validation")
+    root = (args.work or ROOT / ".work" / ("smoke" if args.smoke else "validation")).resolve()
     root.mkdir(parents=True, exist_ok=True)
     batches = prepare(ROOT / ".work" / "corpus")
     batches["random"] = randomized(root / "random-input", trials=12 if args.smoke else 64)
     batches["targeted"] = targeted(root / "targeted-input")
     batches["bounds"] = bound_changes(root / "bounds-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds"] if args.smoke else list(batches))
+    batches["witnesses"] = witness_revisions(root / "witnesses-input")
+    batches["modules"] = module_revisions(root / "modules-input")
+    batches["constraints"] = constraint_revisions(root / "constraints-input")
+    batches["keys"] = key_revisions(root / "keys-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)

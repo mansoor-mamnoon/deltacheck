@@ -1,0 +1,324 @@
+"""Mine real revision sequences of finite TLA+ safety models from a pinned git history.
+
+For every TLC configuration at the pinned commit, this walks every commit that touched the
+spec's directory (following renames), materializes the module and its same-directory
+dependencies at that commit, normalizes the configuration to the supported fragment
+(INIT/NEXT, invariants, state constraints, no deadlock check), skips byte-identical
+inputs, and keeps each revision that the reference traversal finishes within the state
+and time budgets. Module bodies are never edited except for dropping an unused TLC
+import. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
+drop temporal properties and symmetry, neither of which changes the configured graph of
+a safety check (symmetry only shrinks TLC's search, which DeltaCheck does not use).
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+# Each source: repository, pinned commit and the subtree whose configurations are mined.
+SOURCES = {
+    "examples": ("https://github.com/tlaplus/Examples.git",
+                 "efba04f0a2b0bafea3959d7564c0a3d4019b1cea", "specifications"),
+    "mongo": ("https://github.com/mongodb/mongo.git",
+              "4470277840d5a1336b8021b3e485f61f83e844a7", "src/mongo/tla_plus"),
+    "ccf": ("https://github.com/microsoft/CCF.git",
+            "89bee3fdc520960e6cdb86da9bba839751afceb5", "tla"),
+    "tidb": ("https://github.com/pingcap/tla-plus.git",
+             "5649f86df14c73b0ab8773dda3802bc1937ace8d", "."),
+    "cosmos": ("https://github.com/Azure/azure-cosmos-tla.git",
+               "a8357c9c0a8d0ed710c68a64bc3a9ed0dc860a8a", "."),
+    "etcd": ("https://github.com/etcd-io/raft.git",
+             "ae830f4a15a0bdb5f59bb7988e50663e92cc028f", "tla"),
+}
+STANDARD = {"Naturals", "Integers", "Sequences", "FiniteSets", "TLC", "Bags", "Reals",
+            "RealTime", "TLCExt", "Randomization", "Json", "Toolbox", "Apalache"}
+TLC_OPERATORS = re.compile(r"\b(Print|PrintT|Assert|JavaTime|TLCGet|TLCSet|Permutations|SortSeq|"
+                           r"RandomElement|Any|ToString|TLCEval)\b|:>|@@")
+# VIEW changes state identity and ACTION_CONSTRAINT the explored relation; both are rejected.
+# ALIAS (trace rendering) and POSTCONDITION (a check after the run) are dropped.
+REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW)\b", re.M)
+SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
+                     r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
+                     r"CHECK_DEADLOCK)\b(.*)$")
+
+
+# Modules TLA+ specs commonly import from outside their directory. Their pure TLA+
+# definitions are copied into each revision folder, so DeltaCheck and stock TLC both
+# evaluate the same source (no Java overrides are loaded on either side).
+LIBRARIES = (
+    ("community", "https://github.com/tlaplus/CommunityModules.git",
+     "debd73dfc00836b85ce6691ca6a1273c4308f68c", "modules"),
+    ("tlapm", "https://github.com/tlaplus/tlapm.git",
+     "290e5f01c849f285b2ef9d6e119545dec750b76f", "library"),
+)
+_library_cache = {}
+_library_lock = __import__("threading").Lock()
+
+
+def library_module(name):
+    """Return a pinned library module's text, or None."""
+    with _library_lock:
+        return _library_module(name)
+
+
+def _library_module(name):
+    if name in _library_cache:
+        return _library_cache[name]
+    text = None
+    for folder, repository, pinned, subtree in LIBRARIES:
+        clone = checkout(ROOT / ".deps" / "history" / folder, repository, pinned)
+        try:
+            text = git(clone, "show", f"{pinned}:{subtree}/{name}.tla").decode()
+            break
+        except subprocess.CalledProcessError:
+            continue
+    _library_cache[name] = text
+    return text
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True).stdout
+
+
+def checkout(path, repository, pinned):
+    """A blobless, checkout-free clone: history is complete, file bytes are fetched on demand."""
+    if not (path / ".git").exists() and not (path / "HEAD").exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout",
+                        repository, str(path)], check=True)
+    git(path, "cat-file", "-e", f"{pinned}^{{commit}}")
+    return path
+
+
+def sections(cfg):
+    """Split a configuration into (keyword, tokens) sections, dropping comments."""
+    result, current = [], None
+    for line in cfg.splitlines():
+        line = re.sub(r"\\\*.*$", "", line)
+        if not line.strip():
+            continue
+        match = SECTION.match(line)
+        if match:
+            current = [match[1], []]
+            result.append(current)
+            rest = match[2]
+        elif current is None:
+            raise ValueError("Configuration text before the first section")
+        else:
+            rest = line
+        current[1].append(rest)
+    return [(keyword, "\n".join(lines)) for keyword, lines in result]
+
+
+def specification(module, name):
+    """Return Init and Next names for `name == Init /\\ [][Next]_vars [/\\ fairness]`."""
+    match = re.search(rf"(?ms)^{re.escape(name)}\s*==\s*(.*?)(?=^\S|\Z)", module)
+    if not match:
+        return None
+    body = re.sub(r"\(\*.*?\*\)|\\\*[^\n]*", "", match[1], flags=re.S)
+    init = re.match(r"\s*(?:/\\\s*)?(\w+)\s*/\\", body)
+    step = re.search(r"\[\]\s*\[\s*(\w+)\s*\]_", body)
+    return (init[1], step[1]) if init and step else None
+
+
+def imports(module):
+    extends = re.search(r"(?m)^\s*EXTENDS\s+([\w\s,]+?)\s*$", module)
+    return extends, [name.strip() for name in extends[1].split(",")] if extends else []
+
+
+def strip_unused_tlc(module):
+    """Drop a TLC import whose operators the module never uses; TLC is otherwise kept."""
+    extends, imported = imports(module)
+    if "TLC" in imported and not TLC_OPERATORS.search(module):
+        kept = [name for name in imported if name != "TLC"]
+        module = module.replace(extends[0], "EXTENDS " + ", ".join(kept) if kept else "", 1)
+    return module
+
+
+def dependencies(repo, commit, directory, module):
+    """Same-directory modules reachable through EXTENDS or INSTANCE at one commit."""
+    found, pending = {}, [module]
+    while pending:
+        text = pending.pop()
+        names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", text))
+        for name in sorted(names - STANDARD - set(found)):
+            try:
+                found[name] = strip_unused_tlc(git(repo, "show", f"{commit}:{directory}/{name}.tla").decode())
+            except (subprocess.CalledProcessError, UnicodeDecodeError):
+                text = library_module(name)
+                if text is None:
+                    return None
+                found[name] = strip_unused_tlc(text)
+            pending.append(found[name])
+    return found
+
+
+def normalize(module, cfg, dependencies=()):
+    """Return a supported (module, cfg) pair or a reason for rejection.
+
+    SPECIFICATION may name a definition in the root or in any imported module."""
+    module = strip_unused_tlc(module)
+    if REJECTED_CFG.search(cfg):
+        return None, "uses a state constraint, view, alias or postcondition"
+    try:
+        parts = sections(cfg)
+    except ValueError as error:
+        return None, str(error)
+    out, init, step, invariants, constraints = [], None, None, [], []
+    for keyword, text in parts:
+        if keyword in ("CONSTANT", "CONSTANTS"):
+            out.append("CONSTANTS\n" + text)
+        elif keyword in ("CONSTRAINT", "CONSTRAINTS"):
+            constraints.extend(text.split())
+        elif keyword == "INIT":
+            init = text.split()[0] if text.split() else None
+        elif keyword == "NEXT":
+            step = text.split()[0] if text.split() else None
+        elif keyword == "SPECIFICATION":
+            selected = None
+            for candidate in (module, *dependencies):
+                selected = selected or (specification(candidate, text.split()[0]) if text.split() else None)
+            if not selected:
+                return None, "specification is not Init /\\ [][Next]_vars"
+            init, step = selected
+        elif keyword in ("INVARIANT", "INVARIANTS"):
+            invariants.extend(text.split())
+    if not init or not step:
+        return None, "no INIT/NEXT"
+    lines = [f"INIT {init}", f"NEXT {step}", *out,
+             *(f"INVARIANT {name}" for name in invariants),
+             *(f"CONSTRAINT {name}" for name in constraints), "CHECK_DEADLOCK FALSE", ""]
+    return (module, "\n".join(lines)), None
+
+
+def reference_run(module_path, cfg_path, budget, timeout):
+    """Check one revision with the full-traversal mode; return its state count or None."""
+    classpath = f"{ROOT / '.build'}:{ROOT / '.deps' / 'tla2tools.jar'}"
+    command = ["java", "-Xmx2g", f"-Ddeltacheck.stateLimit={budget}", "-cp", classpath,
+               "deltacheck.Sequence", "full", "-", str(module_path), str(cfg_path)]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
+                                cwd=module_path.parent)
+    except subprocess.TimeoutExpired:
+        return None, "timeout"
+    row = re.search(r"^DC_SEQUENCE (.*)$", result.stdout, re.M)
+    if result.returncode != 0 or not row:
+        lines = (result.stdout + result.stderr).strip().splitlines()
+        return None, (lines[-1] if lines else f"exit {result.returncode}")[:200]
+    return json.loads(row[1]), None
+
+
+def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
+    module = cfg.with_suffix(".tla")
+    # A spec evolves in every module of its directory, not only in the module named
+    # after the configuration. Follow the configuration across renames to learn the
+    # directory's historical locations, then take every commit touching any of them.
+    log = git(repo, "log", "--follow", "--name-only", "--format=@%H", pinned, "--", str(cfg)).decode()
+    directories = []
+    for block in log.split("@")[1:]:
+        _, *names = block.split()
+        if names and Path(names[-1]).parent not in directories:
+            directories.append(Path(names[-1]).parent)
+    commits = git(repo, "rev-list", "--reverse", "--topo-order", pinned, "--",
+                  *map(str, directories)).decode().split()
+    history = []
+    for commit in commits:
+        for directory in directories:
+            present = subprocess.run(["git", "-C", str(repo), "cat-file", "-e",
+                                      f"{commit}:{directory / module.name}"], capture_output=True)
+            if present.returncode == 0:
+                history.append((commit, directory / module.name))
+                break
+    revisions, reasons = [], {}
+    for commit, path in history:
+        try:
+            source = git(repo, "show", f"{commit}:{path}").decode()
+            config = git(repo, "show", f"{commit}:{path.parent / cfg.name}").decode()
+        except (subprocess.CalledProcessError, UnicodeDecodeError):
+            reasons[commit] = "configuration absent at this commit"
+            continue
+        extra = dependencies(repo, commit, path.parent, strip_unused_tlc(source))
+        if extra is None:
+            reasons[commit] = "imports a module found neither in the spec directory nor in the pinned libraries"
+            continue
+        normalized, reason = normalize(source, config, extra.values())
+        if not normalized:
+            reasons[commit] = reason
+            continue
+        fingerprint = sha256(json.dumps([normalized, sorted(extra.items())]).encode()).hexdigest()
+        if revisions and revisions[-1]["fingerprint"] == fingerprint:
+            reasons[commit] = "unchanged inputs"
+            continue
+        folder = output / str(cfg.with_suffix("")).replace("/", "__").lstrip("._") / f"{len(revisions):03d}-{commit[:10]}"
+        folder.mkdir(parents=True, exist_ok=True)
+        module_path, cfg_path = folder / module.name, folder / cfg.name
+        module_path.write_text(normalized[0])
+        cfg_path.write_text(normalized[1])
+        for name, text in extra.items():
+            (folder / f"{name}.tla").write_text(text)
+        row, reason = reference_run(module_path, cfg_path, budget, timeout)
+        if not row or row["states"] < min_states:
+            reasons[commit] = reason or f"fewer than {min_states} states"
+            for path in folder.iterdir():
+                path.unlink()
+            folder.rmdir()
+            continue
+        revisions.append({"commit": commit, "module": str(module_path.relative_to(output)),
+                          "config": str(cfg_path.relative_to(output)),
+                          "states": row["states"], "violations": row["violations"],
+                          "dependencies": sorted(extra), "fingerprint": fingerprint,
+                          "module_sha256": sha256(normalized[0].encode()).hexdigest(),
+                          "config_sha256": sha256(normalized[1].encode()).hexdigest()})
+    print(f"{cfg}: {len(revisions)}/{len(commits)} revisions", flush=True)
+    return {"config": str(cfg), "module": str(module), "commits": len(commits),
+            "revisions": revisions, "skipped": reasons}
+
+
+def mine(repo, pinned, subtree, output, budget, timeout, min_states, workers):
+    listed = git(repo, "ls-tree", "-r", "--name-only", pinned, "--", subtree).decode().split("\n")
+    configs = sorted(Path(name) for name in listed if name.endswith(".cfg"))
+    rejected = {str(cfg): "no module with the configuration's name"
+                for cfg in configs if str(cfg.with_suffix(".tla")) not in listed}
+    accepted = [cfg for cfg in configs if str(cfg) not in rejected]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        manifest = list(pool.map(lambda cfg: mine_config(repo, pinned, cfg, output, budget, timeout,
+                                                         min_states), accepted))
+    return manifest, rejected
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=sorted(SOURCES), default="examples")
+    parser.add_argument("--repo", type=Path, help="Existing clone (default: .deps/history/<source>)")
+    parser.add_argument("--output", type=Path, help="Default: .work/mined/<source>")
+    parser.add_argument("--budget", type=int, default=250_000)
+    parser.add_argument("--timeout", type=int, default=60)
+    parser.add_argument("--min-states", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=6)
+    args = parser.parse_args()
+    if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
+        sys.exit("Run scripts/build.sh first")
+    repository, pinned, subtree = SOURCES[args.source]
+    repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
+    output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()
+    manifest, rejected = mine(repo, pinned, subtree, output, args.budget, args.timeout, args.min_states,
+                              args.workers)
+    sequences = [entry for entry in manifest if len(entry["revisions"]) >= 2]
+    summary = {"source": args.source, "repository": repository, "commit": pinned, "subtree": subtree,
+               "budget": args.budget,
+               "timeout_seconds": args.timeout, "configurations": len(manifest) + len(rejected),
+               "sequences": len(sequences),
+               "revisions": sum(len(entry["revisions"]) for entry in sequences)}
+    (output / "manifest.json").write_text(json.dumps(
+        {"summary": summary, "sequences": manifest, "rejected": rejected}, indent=2) + "\n")
+    print(json.dumps(summary))
+
+
+if __name__ == "__main__":
+    main()
