@@ -1,6 +1,7 @@
 """Validate every algorithm against full search, with a separate stock TLC graph oracle."""
 import argparse
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -19,8 +20,8 @@ MAX_STATES = 250_000
 
 def sequence(mode, revisions, work, export=True):
     work.mkdir(parents=True, exist_ok=True)
-    cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", "-cp", CLASSPATH,
-           "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
+    cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
+           "-cp", CLASSPATH, "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
     cmd.extend(str(path.resolve()) for pair in revisions for path in pair)
     code, log = run(cmd, work, work / "run.log")
     if code != 0:
@@ -235,18 +236,76 @@ def check_bound_reuse(work):
     # Previously filtered adjacency is a different cache and must be dropped.
     assert all(row["reused_rows"] == 0 for row in rows)
 
+WITNESS = r"""---- MODULE Witness ----
+EXTENDS Naturals
+CONSTANT N
+VARIABLE x, y, z
+
+Init == /\ x = [i \in 1..N |-> 0]
+        /\ y = 0
+        /\ z = 0
+
+Ok(i, v) == GUARDHELPER
+Bump(i, v) == /\ x' = [x EXCEPT ![i] = EFFECT]
+              /\ y' \in {y, (y + 1) % 3}
+              /\ UNCHANGED z
+Step == \E i \in 1..N, v \in 0..2 : GUARD /\ Bump(i, v)
+Tick == /\ z' = 1 - z
+        /\ UNCHANGED <<x, y>>
+Inside == y + z <= LIMIT
+BoundStep == Step /\ Inside'
+Next == STEP \/ Tick
+Safe == SAFE
+====
+"""
+
+
+def witness_revisions(output):
+    """Guard-only, effect, helper, bound and fallback edits for split quantified actions."""
+    base = {"GUARDHELPER": "x[i] < v", "EFFECT": "v", "GUARD": "Ok(i, v)",
+            "STEP": "Step", "LIMIT": "3", "SAFE": "x[1] + x[2] < 5"}
+    edits = [
+        {},
+        {"GUARDHELPER": "x[i] # v"},                              # helper-only guard edit
+        {"GUARD": r"Ok(i, v) /\ z = 0"},                          # guard reads an effect-copied slot
+        {"GUARD": "FALSE"},                                       # every witness disabled
+        {"GUARD": "TRUE"},                                        # every witness enabled
+        {"GUARD": "Ok(i, v)", "EFFECT": "(v + x[i]) % 3"},       # effect edit must invalidate
+        {"GUARD": r"Ok(i, v) /\ y < 2"},                          # guard reads nondeterministic slot
+        {"STEP": "BoundStep", "LIMIT": "2"},             # target predicate around witnesses
+        {"STEP": "BoundStep", "LIMIT": "3"},             # bound relaxation
+        {"GUARD": r"\E w \in {v} : Ok(i, w)", "SAFE": "x[1] < 2"},  # nested quantifier and violation
+        {"GUARD": "Ok(i, v)", "EFFECT": "v"},                    # restore the base revision
+    ]
+    revisions, current = [], dict(base)
+    for index, edit in enumerate(edits):
+        current.update(edit)
+        source = WITNESS
+        for key, value in current.items():
+            source = source.replace(key, value)
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Witness.tla", folder / "Witness.cfg"
+        module.write_text(source)
+        cfg.write_text("CONSTANT N = 2\nINIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--only", action="append")
+    parser.add_argument("--work", type=Path, help="Directory for generated inputs and logs")
     args = parser.parse_args()
-    root = ROOT / ".work" / ("smoke" if args.smoke else "validation")
+    root = (args.work or ROOT / ".work" / ("smoke" if args.smoke else "validation")).resolve()
     root.mkdir(parents=True, exist_ok=True)
     batches = prepare(ROOT / ".work" / "corpus")
     batches["random"] = randomized(root / "random-input", trials=12 if args.smoke else 64)
     batches["targeted"] = targeted(root / "targeted-input")
     batches["bounds"] = bound_changes(root / "bounds-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds"] if args.smoke else list(batches))
+    batches["witnesses"] = witness_revisions(root / "witnesses-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
