@@ -1,0 +1,117 @@
+"""Summarize mined-corpus timings and coverage into JSON and a LaTeX table.
+
+Warm time is the sum of in-JVM total_ms over every revision after the first, i.e. the
+re-verification work after each historical commit. Each variant's per-sequence value is
+the median over repetitions. Ratios are baseline / candidate, so above one is faster.
+"""
+
+import argparse
+from collections import defaultdict
+import json
+import math
+from pathlib import Path
+import statistics
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPARISONS = (
+    ("Retention", "fresh_projected", "projected"),
+    ("Projected vs. full", "full", "projected"),
+    ("Combined vs. full", "full", "combined"),
+    ("Guard plans (retained)", "projected_no_guards", "projected"),
+    ("Guard plans (fresh)", "fresh_projected_no_guards", "fresh_projected"),
+    ("Content addressing", "projected_by_name", "projected"),
+)
+
+
+def geomean(values):
+    return math.exp(sum(map(math.log, values)) / len(values)) if values else float("nan")
+
+
+def load(path):
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    grouped = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        grouped[row["workload"]][row["mode"]].append(row)
+    return grouped
+
+
+def warm(rows, field="total_ms"):
+    return statistics.median(sum(r[field] for r in row["revisions"][1:]) for row in rows)
+
+
+def summarize(grouped, correctness):
+    per_sequence = {}
+    for name, variants in sorted(grouped.items()):
+        if any(label not in variants for _, _, label in COMPARISONS) or "full" not in variants:
+            continue
+        first = variants["projected"][0]["revisions"]
+        groups = sum(r["groups"] for r in first[1:])
+        certified = sum(r["certified_groups"] for r in first[1:])
+        kept = sum(r["kept_groups"] for r in first[1:])
+        evaluations = {label: statistics.median(sum(r["evaluations"] for r in row["revisions"][1:])
+                                                 for row in rows)
+                       for label, rows in variants.items()}
+        per_sequence[name] = {
+            "revisions": len(first),
+            "max_states": max(r["states"] for r in first),
+            "groups": groups, "certified_groups": certified, "kept_groups": kept,
+            "zero_evaluation_revisions": sum(r["evaluations"] == 0 for r in first[1:]),
+            "warm_ms": {label: warm(rows) for label, rows in variants.items()},
+            "wall_ms": {label: statistics.median(r["wall_ms"] for r in rows) for label, rows in variants.items()},
+            "warm_evaluations": evaluations,
+            "stock_tlc_revisions": len(correctness.get(name, {}).get("stock", [])),
+        }
+    comparisons = {}
+    for title, baseline, candidate in COMPARISONS:
+        ratios = {name: s["warm_ms"][baseline] / s["warm_ms"][candidate]
+                  for name, s in per_sequence.items() if s["warm_ms"][candidate] > 0}
+        evaluation_ratios = [s["warm_evaluations"][baseline] / s["warm_evaluations"][candidate]
+                             for s in per_sequence.values() if s["warm_evaluations"][candidate] > 0]
+        values = sorted(ratios.values())
+        comparisons[title] = {
+            "baseline": baseline, "candidate": candidate, "sequences": len(values),
+            "geomean": geomean(values), "median": statistics.median(values) if values else None,
+            "min": values[0] if values else None, "max": values[-1] if values else None,
+            "faster": sum(v > 1.05 for v in values), "slower": sum(v < 1 / 1.05 for v in values),
+            "evaluation_geomean": geomean(evaluation_ratios),
+        }
+    revisions = sum(s["revisions"] for s in per_sequence.values())
+    warm_revisions = sum(s["revisions"] - 1 for s in per_sequence.values())
+    totals = {
+        "sequences": len(per_sequence), "revisions": revisions, "warm_revisions": warm_revisions,
+        "certified_fraction": sum(s["certified_groups"] for s in per_sequence.values())
+            / max(1, sum(s["groups"] for s in per_sequence.values())),
+        "kept_fraction_of_certified": sum(s["kept_groups"] for s in per_sequence.values())
+            / max(1, sum(s["certified_groups"] for s in per_sequence.values())),
+        "zero_evaluation_revisions": sum(s["zero_evaluation_revisions"] for s in per_sequence.values()),
+        "stock_tlc_revisions": sum(s["stock_tlc_revisions"] for s in per_sequence.values()),
+    }
+    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence}
+
+
+def latex(summary):
+    lines = [r"\begin{tabular}{lrrrrr}", r"\toprule",
+             r"Comparison & Seq. & Geomean & Range & Faster & Slower\\", r"\midrule"]
+    for title, c in summary["comparisons"].items():
+        lines.append(f"{title} & {c['sequences']} & {c['geomean']:.2f}$\\times$ & "
+                     f"{c['min']:.2f}--{c['max']:.2f} & {c['faster']} & {c['slower']}\\\\")
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, default=ROOT / ".work" / "mined-eval")
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "mined")
+    args = parser.parse_args()
+    correctness_path = args.work / "correctness.json"
+    correctness = json.loads(correctness_path.read_text()) if correctness_path.exists() else {}
+    summary = summarize(load(args.work / "timings.jsonl"), correctness)
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (ROOT / "paper" / "mined-table.tex").write_text(latex(summary))
+    print(json.dumps({"totals": summary["totals"], "comparisons": summary["comparisons"]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,116 @@
+"""Validate and time every mined revision sequence.
+
+Correctness: each sequence is checked in every listed mode, and each revision's full graph
+is compared with an independent stock TLC traversal. Timing: one JVM per sequence and
+variant, methods in seeded random order, graph export off. Results are appended to a
+resumable JSONL file bound to a manifest of the binaries and inputs.
+"""
+
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import random
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+from differential import validate
+from experiments.run import performance
+
+CORRECTNESS_MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
+                     "rows", "repair", "combined")
+VARIANTS = (
+    ("full", "full", ()),
+    ("fresh_projected", "fresh_projected", ()),
+    ("projected", "projected", ()),
+    ("combined", "combined", ()),
+    ("projected_no_guards", "projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("fresh_projected_no_guards", "fresh_projected", ("-Ddeltacheck.factorGuards=false",)),
+    ("projected_by_name", "projected", ("-Ddeltacheck.contentAddressed=false",)),
+)
+SEED = 20261207
+
+
+def digest(paths):
+    return [sha256(path.read_bytes()).hexdigest() for path in paths]
+
+
+def sequences(manifest_path, limit_states):
+    manifest = json.loads(manifest_path.read_text())
+    base = manifest_path.parent
+    for entry in manifest["sequences"]:
+        revisions = [r for r in entry["revisions"] if r["states"] <= limit_states]
+        if len(revisions) >= 2:
+            name = entry["config"].removeprefix("specifications/").removesuffix(".cfg")
+            yield name, [(base / r["module"], base / r["config"]) for r in revisions], revisions
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=ROOT / ".work" / "mined" / "manifest.json")
+    parser.add_argument("--work", type=Path, default=ROOT / ".work" / "mined-eval")
+    parser.add_argument("--repeat", type=int, default=5)
+    parser.add_argument("--limit-states", type=int, default=250_000)
+    parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--timing-only", action="store_true")
+    args = parser.parse_args()
+    work = args.work.resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    corpus = list(sequences(args.manifest.resolve(), args.limit_states))
+    print(f"{len(corpus)} sequences, {sum(len(paths) for _, paths, _ in corpus)} revisions", flush=True)
+
+    correctness_path = work / "correctness.json"
+    correctness = json.loads(correctness_path.read_text()) if correctness_path.exists() else {}
+    if not args.timing_only:
+        for name, paths, _ in corpus:
+            if name in correctness:
+                continue
+            evidence = validate(paths, work / "validation" / name.replace("/", "__"),
+                                modes=CORRECTNESS_MODES)
+            correctness[name] = evidence
+            correctness_path.write_text(json.dumps(correctness, indent=2) + "\n")
+            print(f"validated {name}: {evidence['revisions']} revisions", flush=True)
+    if args.validate_only:
+        return
+
+    classes = sorted((ROOT / ".build" / "deltacheck").glob("*.class"))
+    manifest = {"seed": SEED, "variants": [list(map(str, v[:2])) + [list(v[2])] for v in VARIANTS],
+                "checker": digest(classes), "dependencies": digest([ROOT / ".deps" / "tla2tools.jar"]),
+                "inputs": {name: digest([p for pair in paths for p in pair]) for name, paths, _ in corpus}}
+    manifest_path = work / "timing-manifest.json"
+    table = work / "timings.jsonl"
+    if table.exists() and json.loads(manifest_path.read_text()) != manifest:
+        raise RuntimeError("Timing cohort differs from the recorded binaries or inputs; use a new --work")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    done = set()
+    if table.exists():
+        for line in table.read_text().splitlines():
+            row = json.loads(line)
+            done.add((row["workload"], row["mode"], row["repeat"]))
+    randomizer = random.Random(SEED)
+    with table.open("a") as output:
+        for repetition in range(args.repeat):
+            for name, paths, _ in corpus:
+                order = list(VARIANTS)
+                randomizer.shuffle(order)
+                for label, mode, options in order:
+                    if (name, label, repetition) in done:
+                        continue
+                    row = performance(mode, paths, work / "timings" / name.replace("/", "__")
+                                      / str(repetition) / label, options)
+                    if row["status"] != "ok":
+                        raise RuntimeError(f"{name} {label} {repetition}: {row['status']}")
+                    oracle = correctness.get(name, {}).get("stock")
+                    if oracle:
+                        for result, expected in zip(row["revisions"], oracle, strict=True):
+                            if result["states"] != expected["states"] or (not result["violations"]) != expected["safe"]:
+                                raise RuntimeError(f"Timing run disagreed with stock TLC: {name} {label}")
+                    row.update({"workload": name, "mode": label, "repeat": repetition, "order_seed": SEED})
+                    output.write(json.dumps(row, separators=(",", ":")) + "\n")
+                    output.flush()
+            print(f"timing repetition {repetition + 1}/{args.repeat} complete", flush=True)
+
+
+if __name__ == "__main__":
+    main()
