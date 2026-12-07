@@ -99,7 +99,7 @@ includes a negative control that exposes stale filtered adjacency. See
   `experiments/summarize_mined.py` produces the tables.
 - **Mutation campaign.** `python3 tests/mutants.py` injects one certificate or store fault
   at a time (`-Ddeltacheck.mutant=NAME`) and requires the differential suite to detect it.
-  9 of 10 mutants are killed. The survivor drops module qualifiers from source slices;
+  10 of 11 mutants are killed. The survivor drops module qualifiers from source slices;
   we believe it is equivalent, and the argument is in
   [results/mutants.json](results/mutants.json). The campaign first exposed an undetected
   key-layout fault, which a new series now covers.
