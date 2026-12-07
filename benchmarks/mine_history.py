@@ -5,8 +5,7 @@ spec's directory (following renames), materializes the module and its same-direc
 dependencies at that commit, normalizes the configuration to the supported fragment
 (INIT/NEXT, invariants, state constraints, no deadlock check), skips byte-identical
 inputs, and keeps each revision that the reference traversal finishes within the state
-and time budgets. Module bodies are never edited except for dropping an unused TLC
-import. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
+and time budgets. Module bodies are never edited. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
 drop temporal properties and symmetry, neither of which changes the configured graph of
 a safety check (symmetry only shrinks TLC's search, which DeltaCheck does not use).
 """
@@ -183,12 +182,12 @@ def dependencies(repo, commit, directory, module):
         names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", uncommented(text)))
         for name in sorted(names - STANDARD - set(found)):
             try:
-                found[name] = strip_unused_tlc(git(repo, "show", f"{commit}:{directory}/{name}.tla").decode())
+                found[name] = git(repo, "show", f"{commit}:{directory}/{name}.tla").decode()
             except (subprocess.CalledProcessError, UnicodeDecodeError):
                 text = library_module(name)
                 if text is None:
                     return None
-                found[name] = strip_unused_tlc(text)
+                found[name] = text
             pending.append(found[name])
     return found
 
@@ -196,8 +195,8 @@ def dependencies(repo, commit, directory, module):
 def normalize(module, cfg, dependencies=()):
     """Return a supported (module, cfg) pair or a reason for rejection.
 
-    SPECIFICATION may name a definition in the root or in any imported module."""
-    module = strip_unused_tlc(module)
+    SPECIFICATION may name a definition in the root or in any imported module. Module text
+    is kept byte-for-byte; the checker certifies only TLC's pure operators."""
     if REJECTED_CFG.search(cfg):
         return None, "uses a state constraint, view, alias or postcondition"
     try:
@@ -276,7 +275,7 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
         except (subprocess.CalledProcessError, UnicodeDecodeError):
             reasons[commit] = "configuration absent at this commit"
             continue
-        extra = dependencies(repo, commit, path.parent, strip_unused_tlc(source))
+        extra = dependencies(repo, commit, path.parent, source)
         if extra is None:
             reasons[commit] = "imports a module found neither in the spec directory nor in the pinned libraries"
             continue
