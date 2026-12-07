@@ -43,6 +43,10 @@ A direct invocation takes an ordered list of module/configuration pairs. Use a d
 
 Inputs use TLC INIT and NEXT with state invariants and CHECK_DEADLOCK FALSE. The checker requires finite state values and supports neither symmetry, TLC constraints, nor temporal properties through this entry point. Uncertified action definitions and shapes use fresh TLC evaluation. Cache and graph state live in one JVM per revision sequence.
 
+## Historical protocol replay
+
+The pinned MongoDB vote-guard replay exercises a real change to the election relation. It runs separately from the original report workload. [Historical replay and provenance](specs/HISTORICAL_REPLAY.md)
+
 ## Contributors
 
 - Vignesh Nydhruva ([CaptMD-11](https://github.com/CaptMD-11))
