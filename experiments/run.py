@@ -1,12 +1,13 @@
 """Run one JVM per sequence, randomizing method order within workload/repetition."""
 import argparse
-from collections import defaultdict
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import platform
 import random
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -30,12 +31,15 @@ def performance(mode, paths, destination):
     log_file = destination / "timing.log"
     start = time.perf_counter()
     with log_file.open("wb") as log:
-        try:
-            result = subprocess.run(cmd, cwd=destination, stdout=log, stderr=subprocess.STDOUT,
-                                    timeout=TIMEOUT_SECONDS)
-            status = "ok" if result.returncode == 0 else f"exit-{result.returncode}"
-        except subprocess.TimeoutExpired:
-            status = "timeout"
+        with subprocess.Popen(cmd, cwd=destination, stdout=log, stderr=subprocess.STDOUT,
+                              start_new_session=True) as process:
+            try:
+                code = process.wait(timeout=TIMEOUT_SECONDS)
+                status = "ok" if code == 0 else f"exit-{code}"
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+                status = "timeout"
     wall = (time.perf_counter() - start) * 1000
     if log_file.stat().st_size > LOG_LIMIT:
         raise RuntimeError(f"Excessive log in {destination}")

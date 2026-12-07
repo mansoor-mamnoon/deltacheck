@@ -23,6 +23,9 @@ final class Model {
     Model(Path file, Path config) throws IOException {
         Path directory = file.toRealPath().getParent();
         String module = file.getFileName().toString().replaceFirst("\\.tla$", "");
+        // TLC stores definition and slot indexes on globally interned names. Each
+        // FastTool build needs an unassigned index table, while names retain identity.
+        UniqueString.internTbl.toMap().values().forEach(name -> name.setLoc(-1));
         tool = new FastTool(directory + "/", module, config.toRealPath().toString().replaceFirst("\\.cfg$", ""),
             new SimpleFilenameToStream(directory.toString()));
         var cfg = tool.getModelConfig();

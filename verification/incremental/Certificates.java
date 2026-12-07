@@ -63,7 +63,12 @@ final class Certificates {
         var definitions = new ArrayList<OpDefNode>();
         if (!certifiedEnvironment || next == null || !split(next.getBody(), definitions)
                 || definitions.stream().map(OpDefNode::getName).distinct().count() != definitions.size()) {
-            return List.of(new Group("Next", model.tool.getNextStateSpec(), null, null, null));
+            var nativeActions = model.tool.getActions();
+            var fresh = new ArrayList<Group>(nativeActions.length);
+            for (int i = 0; i < nativeActions.length; i++) {
+                fresh.add(new Group("uncached-" + i, nativeActions[i], null, null, null));
+            }
+            return fresh;
         }
         return definitions.stream().map(this::group).toList();
     }

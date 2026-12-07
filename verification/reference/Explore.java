@@ -14,6 +14,14 @@ import tlc2.tool.TLCState;
 import static deltacheck.Model.State;
 
 final class Explore {
+    private static final int STATE_LIMIT = Integer.getInteger("deltacheck.stateLimit", 250_000);
+
+    static void checkStateBudget(int size) {
+        if (size >= STATE_LIMIT) {
+            throw new IllegalStateException("Reached state budget of " + STATE_LIMIT);
+        }
+    }
+
     interface Successors {
         List<State> get(State state, TLCState bound);
     }
@@ -27,6 +35,7 @@ final class Explore {
         var edges = new LinkedHashMap<State, Set<State>>();
         for (State initial : model.initial()) {
             if (!parents.containsKey(initial)) {
+                checkStateBudget(parents.size());
                 parents.put(initial, null);
                 queue.add(initial);
             }
@@ -48,6 +57,7 @@ final class Explore {
             }
             for (State target : targets) {
                 if (!parents.containsKey(target)) {
+                    checkStateBudget(parents.size());
                     parents.put(target, state);
                     queue.add(target);
                 }

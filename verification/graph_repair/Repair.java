@@ -14,7 +14,8 @@ import static deltacheck.Certificates.Group;
 import static deltacheck.Model.State;
 
 final class Repair {
-    private record Snapshot(List<String> schema, List<Group> groups, Set<State> initial,
+    private record Identity(String name, Certificates.Version version) {}
+    private record Snapshot(List<String> schema, List<Identity> groups, Set<State> initial,
                             Map<State, State> parents, Map<State, List<List<State>>> rows) {}
     private Snapshot old;
     private final boolean seedWitnesses;
@@ -99,6 +100,7 @@ final class Repair {
                     row.add(targets);
                     for (State target : targets) {
                         if (!parents.containsKey(target)) {
+                            Explore.checkStateBudget(parents.size());
                             parents.put(target, state);
                             queue.add(target);
                         }
@@ -107,7 +109,8 @@ final class Repair {
                 rows.put(state, row);
             }
         }
-        old = new Snapshot(model.schema, List.copyOf(groups), roots, parents, rows);
+        old = new Snapshot(model.schema, groups.stream().map(group -> new Identity(group.name(), group.version())).toList(),
+            roots, parents, rows);
         var edges = new LinkedHashMap<State, Set<State>>();
         State bad = null;
         int violations = 0;
