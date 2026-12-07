@@ -105,6 +105,15 @@ final class Reuse {
         }
 
         List<State> getGroup(int i, State state, TLCState bound) {
+            List<State> targets = generate(i, state, bound);
+            var predicate = groups[i].targetPredicate();
+            if (predicate == null || targets.isEmpty()) {
+                return targets;
+            }
+            return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+        }
+
+        private List<State> generate(int i, State state, TLCState bound) {
             Bucket table = tables[i];
             if (table == null) {
                 evaluations++;
