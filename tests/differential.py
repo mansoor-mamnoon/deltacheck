@@ -198,7 +198,7 @@ def targeted(output):
 def bound_changes(output):
     fixture = (ROOT / "specs" / "generated" / "fixture" / "Fixture.tla").read_text()
     fixture = fixture.replace("VARIABLE x, y", "CONSTANT Limit\nVARIABLE x, y")
-    fixture = fixture.replace(r"Next == Step \/ Toggle", r"""Inside == x <= Limit /\ y \in {0,1}
+    fixture = fixture.replace(r"Next == Step \/ Toggle", r"""Inside == x + y <= Limit
 BoundStep == Step /\ Inside'
 BoundToggle == Toggle /\ Inside'
 Next == BoundStep \/ BoundToggle""")
@@ -212,7 +212,7 @@ Next == BoundStep \/ BoundToggle""")
         (fixture, 2),
         (fixture, 1),
         (fixture, 2),
-        (fixture.replace("x <= Limit", "x < Limit"), 2),
+        (fixture.replace("x + y <= Limit", "x + y < Limit"), 2),
     ]):
         folder = output / str(index)
         folder.mkdir(parents=True, exist_ok=True)
@@ -227,7 +227,7 @@ def check_bound_reuse(work):
     projected_log = (work / "projected" / "run.log").read_text()
     warm = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", projected_log, re.M)][1:]
     # Both raw actions survive every bound edit, with separate keys for x and y.
-    assert [row["states"] for row in warm] == [4, 6, 4]
+    assert [row["states"] for row in warm] == [3, 5, 3]
     assert all(row["projected_groups"] == row["kept_groups"] == 2 for row in warm)
     assert all(row["evaluations"] == 0 for row in warm)
     repair_log = (work / "repair" / "run.log").read_text()

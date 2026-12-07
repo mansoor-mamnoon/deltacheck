@@ -41,3 +41,24 @@ This pair is a real source semantic change with no reachable-graph change under 
 selected configuration and is reported accordingly.
 
     python3 experiments/replay_history.py --model flash --repeat 7
+
+## TiDB pessimistic transaction series
+
+The TiDB replay begins at the first parent of
+[the response-loss edit](https://github.com/pingcap/tla-plus/commit/2b6cbec94db0ba62ad6e563184f41fdf164f6ad6)
+and follows it with [the DoLockKey revision](https://github.com/pingcap/tla-plus/commit/8651a527709ce41feb97ab71519a9007e5b405a4).
+The three original sources are hash-pinned. The replay preserves each action and uses
+the common TypeInvariant with two clients, one key, and a timestamp horizon of three.
+The first configuration attempted two keys and a horizon of four and exceeded the
+checker budget of 250,000 reached states. The reduced configuration changes the
+finite verification experiment, not the upstream revisions. The latest revision
+uses TLC's Assert and therefore exercises native-action fallback. The two earlier
+sources import TLC without calling its operators, so the generated standalone form
+omits that unused import.
+
+    python3 experiments/replay_history.py --model tidb --validate-only
+
+Resumed timing cohorts bind the compiled checker, TLC JAR, input bytes, mode flags and
+randomization seed. Use a new work directory for a changed cohort, for example:
+
+    python3 experiments/replay_history.py --model mongo --work .work/historical/mongo-latest
