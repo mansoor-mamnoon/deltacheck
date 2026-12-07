@@ -24,7 +24,8 @@ if has mine; then
     done
 fi
 if has mined; then
-    python3 experiments/mined_eval.py --repeat "${MINED_REPEAT:-5}"
+    DELTACHECK_TIMEOUT=1800 python3 experiments/mined_eval.py --validate-only
+    python3 experiments/mined_eval.py --timing-only --repeat "${MINED_REPEAT:-5}"
     python3 experiments/summarize_mined.py
     mkdir -p results/mined && cp .work/mined-eval/timings.jsonl results/mined/
     for source in .work/mined/*/; do cp "$source/manifest.json" "results/mined/$(basename "$source")-manifest.json"; done
