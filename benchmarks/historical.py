@@ -123,15 +123,69 @@ CHECK_DEADLOCK FALSE
     return inputs
 
 
+TIDB_REVISIONS = (
+    ("f932541426bedd48842dbb0c7994344e65bc6760", "53964dc8f42e9026e4ac17fea7978fbc10eef29c7a8302b6a7c770601ae06dfd"),
+    ("2b6cbec94db0ba62ad6e563184f41fdf164f6ad6", "0ce1f12dc9c7e450128e2e2eb2b3e4dc36f35f4255aff7b8a9c1be64c50d5afb"),
+    ("8651a527709ce41feb97ab71519a9007e5b405a4", "c7cfcb7e2fe91070f1277ec3509b2c9ab86cd8001018199483d550c2ed84b866"),
+)
+
+
+def tidb(output, cache, max_timestamp=3, clients=2, keys=1):
+    """Bound two historical TiDB protocol edits with a shared timestamp horizon."""
+    inputs = []
+    client_set = ", ".join(map(str, range(1, clients + 1)))
+    key_set = ", ".join(map(str, range(1, keys + 1)))
+    for revision, digest in TIDB_REVISIONS:
+        source = pinned_file(cache, "pingcap/tla-plus", revision,
+                             "PessimisticTransaction/PessimisticTransaction.tla", digest)
+        # Earlier versions import TLC without using its operators. The last
+        # revision uses Assert, so keep the import and allow native fallback.
+        if revision != TIDB_REVISIONS[-1][0]:
+            source = source.replace("EXTENDS Integers, TLC", "EXTENDS Integers", 1)
+        match = re.search(r"(?m)^Next == *\n((?: +\\/ [^\n]+\n){3})", source)
+        if not match:
+            raise ValueError("Unexpected TiDB next-action union")
+        alternatives = re.findall(r"(?m)^ +\\/ ([^\n]+)$", match[1])
+        names = ("HistoricalServer", "HistoricalClient", "HistoricalRead")
+        wrappers = [f"{name} == {expr}" for name, expr in zip(names, alternatives, strict=True)]
+        bounded = [rf"Bounded{name} == {name} /\ TimestampBounded'" for name in names]
+        epilogue = "\n".join(["CONSTANT MaxTimestamp", "TimestampBounded == next_ts <= MaxTimestamp",
+                               r"BoundedInit == Init /\ TimestampBounded", *wrappers, *bounded,
+                               r"BoundedNext == " + r" \/ ".join("Bounded" + name for name in names),
+                               "", "====", ""])
+        source, n = re.subn(r"(?m)^={4,}[ \t]*$", lambda _: epilogue, source, count=1)
+        if n != 1:
+            raise ValueError("Missing TiDB module terminator")
+        directory = output / revision
+        directory.mkdir(parents=True, exist_ok=True)
+        tla = directory / "PessimisticTransaction.tla"
+        cfg = directory / "PessimisticTransaction.cfg"
+        tla.write_text(source)
+        cfg.write_text(f"""INIT BoundedInit
+NEXT BoundedNext
+CONSTANTS
+  CLIENT = {{{client_set}}}
+  KEY = {{{key_set}}}
+  MaxTimestamp = {max_timestamp}
+INVARIANT TypeInvariant
+CHECK_DEADLOCK FALSE
+""")
+        inputs.append((tla, cfg))
+    return inputs
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / ".work" / "historical" / "mongo-vote")
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--cache", type=Path, default=ROOT / ".deps" / "historical")
-    parser.add_argument("--model", choices=("mongo", "flash"), default="mongo")
+    parser.add_argument("--model", choices=("mongo", "flash", "tidb"), default="mongo")
     parser.add_argument("--replicas", type=int, default=3)
     parser.add_argument("--max-term", type=int, default=2)
     args = parser.parse_args()
-    revisions = (mongo_vote(args.output, args.cache, args.replicas, args.max_term)
-                 if args.model == "mongo" else flash(args.output, args.cache))
+    output = args.output or ROOT / ".work" / "historical" / args.model
+    if args.model == "mongo":
+        revisions = mongo_vote(output, args.cache, args.replicas, args.max_term)
+    else:
+        revisions = {"flash": flash, "tidb": tidb}[args.model](output, args.cache)
     for module, config in revisions:
         print(module, config)

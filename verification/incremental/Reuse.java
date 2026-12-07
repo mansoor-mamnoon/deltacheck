@@ -22,6 +22,7 @@ final class Reuse {
     private record Bucket(Version version, int[] slots, int[] residual, Map<State, List<State>> entries) {}
     private final Mode mode;
     private final int capacity;
+    private final boolean resetMemo = Boolean.getBoolean("deltacheck.resetMemo");
     private Map<String, Bucket> buckets = Map.of();
 
     Reuse(Mode mode) {
@@ -69,7 +70,7 @@ final class Reuse {
                 }
                 Bucket previous = switch (mode) {
                     case FRESH_EXACT, FRESH_PROJECTED -> null;
-                    default -> buckets.get(group.name());
+                    default -> resetMemo ? null : buckets.get(group.name());
                 };
                 if (previous != null && previous.version.equals(group.version())
                         && Arrays.equals(previous.slots, read)
