@@ -87,12 +87,51 @@ CHECK_DEADLOCK FALSE
     return inputs
 
 
+FLASH_REVISIONS = (
+    ("65b18dc1bc3db9cb386b4ad343be15277e82f1a1", "b3b0f2de66ff030b54b2ba650e548d09c642ad86087ad5b89fdd4767ecd5ec71"),
+    ("82b75aeeeb8ad2f0d57559efada99f7a5b451b94", "047babc25b795ad376e2e41e0f4b5e20c17c669a0fef635922d9a1255b5c280d"),
+)
+
+
+def flash(output, cache, nodes=1, data_values=1):
+    """Use the upstream finite safety model with stutter-free Init/Next selectors."""
+    inputs = []
+    node_set = ", ".join(f"n{i}" for i in range(1, nodes + 1))
+    data_set = ", ".join(f"d{i}" for i in range(1, data_values + 1))
+    for revision, digest in FLASH_REVISIONS:
+        source = pinned_file(cache, "tlaplus/Examples", revision,
+                             "specifications/FlashProtocol/FlashWithMutex.tla", digest)
+        directory = output / revision
+        directory.mkdir(parents=True, exist_ok=True)
+        tla = directory / "FlashWithMutex.tla"
+        cfg = directory / "FlashWithMutex.cfg"
+        tla.write_text(source)
+        cfg.write_text(f"""INIT Init
+NEXT Next
+CONSTANTS
+  NODE = {{{node_set}}}
+  DATA = {{{data_set}}}
+  Other = Other
+  Undefined = Undefined
+INVARIANT TypeOK
+INVARIANT CacheStateProp
+INVARIANT CacheDataProp
+INVARIANT MemDataProp
+CHECK_DEADLOCK FALSE
+""")
+        inputs.append((tla, cfg))
+    return inputs
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / ".work" / "historical" / "mongo-vote")
     parser.add_argument("--cache", type=Path, default=ROOT / ".deps" / "historical")
+    parser.add_argument("--model", choices=("mongo", "flash"), default="mongo")
     parser.add_argument("--replicas", type=int, default=3)
     parser.add_argument("--max-term", type=int, default=2)
     args = parser.parse_args()
-    for module, config in mongo_vote(args.output, args.cache, args.replicas, args.max_term):
+    revisions = (mongo_vote(args.output, args.cache, args.replicas, args.max_term)
+                 if args.model == "mongo" else flash(args.output, args.cache))
+    for module, config in revisions:
         print(module, config)
