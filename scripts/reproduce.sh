@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 python3 tests/differential.py
 cp .work/validation/summary.json results/raw/correctness.json
 ./scripts/bounded-check.sh
+python3 scripts/evidence.py
 python3 experiments/run.py --repeat 9
 python3 experiments/analyze.py
 ./scripts/render.sh

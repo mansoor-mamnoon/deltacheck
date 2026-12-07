@@ -1,0 +1,13 @@
+{
+  "sequence": "twophase-5",
+  "revision": 2,
+  "states": [
+    "/\\ msgs = {}\n/\\ rmState = <<\"working\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1}",
+    "/\\ msgs = {[type |-> \"Commit\"], [type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1}",
+    "/\\ msgs = {[type |-> \"Commit\"], [type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"aborted\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1}",
+    "/\\ msgs = {[type |-> \"Commit\"], [type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"committed\", \"aborted\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1}"
+  ],
+  "steps": 5
+}

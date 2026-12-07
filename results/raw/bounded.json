@@ -1,0 +1,14 @@
+{
+  "2": {
+    "states_generated": 8192,
+    "distinct_configurations": 4096,
+    "invariant": "Agreement",
+    "violations": 0
+  },
+  "3": {
+    "states_generated": 229376,
+    "distinct_configurations": 114688,
+    "invariant": "Agreement",
+    "violations": 0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "sequence": "ring-5",
+  "revision": 2,
+  "states": [
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n0\", \"n0\", \"n0\", \"n0\", \"n0\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n0\", \"n0\", \"n0\", \"n0\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n0\", \"n0\", \"n0\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n0\", \"n0\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{}, {}, {}, {}, {2}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n0\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"cand\">>\n/\\ msgs = <<{1}, {}, {}, {}, {2}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"lost\">>\n/\\ msgs = <<{1, 2}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"lost\">>\n/\\ msgs = <<{1}, {2}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"lost\">>\n/\\ msgs = <<{1}, {}, {2}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"cand\", \"lost\">>\n/\\ msgs = <<{1}, {}, {}, {2}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>",
+    "/\\ state = <<\"lost\", \"lost\", \"lost\", \"won\", \"lost\">>\n/\\ msgs = <<{1}, {}, {}, {}, {}>>\n/\\ initiator = <<FALSE, FALSE, FALSE, TRUE, TRUE>>\n/\\ pc = <<\"n1\", \"n1\", \"n1\", \"n1\", \"n1\">>"
+  ],
+  "steps": 10
+}

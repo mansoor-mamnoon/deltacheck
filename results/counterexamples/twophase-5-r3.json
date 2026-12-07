@@ -1,0 +1,21 @@
+{
+  "sequence": "twophase-5",
+  "revision": 3,
+  "states": [
+    "/\\ msgs = {}\n/\\ rmState = <<\"working\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1]}\n/\\ rmState = <<\"prepared\", \"working\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1], [type |-> \"Prepared\", rm |-> 2]}\n/\\ rmState = <<\"prepared\", \"prepared\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1}",
+    "/\\ msgs = {[type |-> \"Prepared\", rm |-> 1], [type |-> \"Prepared\", rm |-> 2]}\n/\\ rmState = <<\"prepared\", \"prepared\", \"working\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"working\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2, 3}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"prepared\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2, 3}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"prepared\", \"working\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2, 3, 4}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4],\n  [type |-> \"Prepared\", rm |-> 5] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"prepared\", \"prepared\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2, 3, 4}",
+    "/\\ msgs = { [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4],\n  [type |-> \"Prepared\", rm |-> 5] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"prepared\", \"prepared\">>\n/\\ tmState = \"init\"\n/\\ tmPrepared = {1, 2, 3, 4, 5}",
+    "/\\ msgs = { [type |-> \"Commit\"],\n  [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4],\n  [type |-> \"Prepared\", rm |-> 5] }\n/\\ rmState = <<\"prepared\", \"prepared\", \"prepared\", \"prepared\", \"prepared\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1, 2, 3, 4, 5}",
+    "/\\ msgs = { [type |-> \"Commit\"],\n  [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4],\n  [type |-> \"Prepared\", rm |-> 5] }\n/\\ rmState = <<\"aborted\", \"prepared\", \"prepared\", \"prepared\", \"prepared\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1, 2, 3, 4, 5}",
+    "/\\ msgs = { [type |-> \"Commit\"],\n  [type |-> \"Prepared\", rm |-> 1],\n  [type |-> \"Prepared\", rm |-> 2],\n  [type |-> \"Prepared\", rm |-> 3],\n  [type |-> \"Prepared\", rm |-> 4],\n  [type |-> \"Prepared\", rm |-> 5] }\n/\\ rmState = <<\"aborted\", \"committed\", \"prepared\", \"prepared\", \"prepared\">>\n/\\ tmState = \"committed\"\n/\\ tmPrepared = {1, 2, 3, 4, 5}"
+  ],
+  "steps": 13
+}

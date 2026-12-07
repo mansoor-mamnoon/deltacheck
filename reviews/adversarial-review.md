@@ -1,0 +1,13 @@
+# Adversarial review and responses
+
+These are internal critical review passes by Codex. They do not constitute external peer review.
+
+| Perspective | Objection | Response and residual uncertainty |
+| --- | --- | --- |
+| Distributed systems | Nearly all action-changing edits were controlled, and alternating-bit type safety is weak. Does this generalize to deployed protocols? | Retained original artifacts and configurations, described adaptations, and reported the historical edit separately. The report claims finite model behavior. Real action-changing histories and implementation-level guarantees remain unmeasured. |
+| Formal methods | A revision can invalidate complete paths even when most rows survive, particularly in a cycle. | The retained seeds require witnesses rooted at revised initials. The proof establishes equality of closures. A separate bounded model exercises arbitrary two-node revisions and three-node changes. |
+| Programming languages | UNCHANGED in a disjunct does not make a slot globally copied. A transitive helper edit can be invisible in caller text. | The scanner extracts copy constraints only through conjunction, bounded existential bodies, or first-order calls in that position. The certificate includes transitive definitions. Unknown constructs disable reuse. Purity and evaluator extensionality remain assumptions. |
+| Model checking | A shared TLC evaluator cannot validate TLA+ itself. Stale evaluator globals can affect successive loads. | Stock TLC independently enumerates each graph. A regression initially returned the right state count and wrong edge set, which the oracle exposed. The bridge resets indexes and freezes finite values. A shared evaluator issue remains outside coverage. |
+| Graph algorithms | The method scans reached edges and retained rows can dominate memory. There is ample prior art. | The paper makes no general dynamic algorithm novelty claim. The row-reuse control omits witness seeding. Whole-process RSS and the high-churn failure case expose the cost of retained rows. More compact algorithms were not evaluated. |
+| Software engineering | Most benefit could come from within-run projection. Is full repair justified? | The fresh-projection control clears maps between revisions. The report isolates the measured marginal benefit and includes separate runnable modes. |
+| Reproducibility | Can a reader regenerate figures and separate validation overhead? | Timing excludes oracle runs and graph exports. The artifact pins TLC, records input commits and interleaving seeds, preserves all raw timing rows, and regenerates the analysis. Portability and host variance remain unmeasured. |
