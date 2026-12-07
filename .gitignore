@@ -1,0 +1,8 @@
+.deps/
+.build/
+.work/
+__pycache__/
+*.aux
+*.log
+*.synctex.gz
+.DS_Store
