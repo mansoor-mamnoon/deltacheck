@@ -3,42 +3,42 @@
     "description": "effect certificate omits the text of inline effect conjuncts",
     "killed": true,
     "series": "witnesses",
-    "seconds": 7.5,
+    "seconds": 11.5,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-effect-text/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-effect-text/witnesses/disagreement.json"
   },
   "no-key-descriptors": {
     "description": "effect certificate omits how witness key positions are bound",
     "killed": true,
     "series": "keys",
-    "seconds": 2.9,
+    "seconds": 3.9,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-key-descriptors/keys-input/0/Keys.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-key-descriptors/keys/disagreement.json"
   },
   "drop-read": {
     "description": "read set loses its highest slot",
     "killed": true,
     "series": "witnesses",
-    "seconds": 8.7,
+    "seconds": 13.1,
     "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/drop-read/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/drop-read/witnesses/disagreement.json"
   },
   "extra-copy": {
     "description": "copy set gains a slot the action may write",
     "killed": true,
     "series": "witnesses",
-    "seconds": 8.4,
+    "seconds": 12.5,
     "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/extra-copy/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/extra-copy/witnesses/disagreement.json"
   },
   "no-constants": {
     "description": "certificates omit configured constant values",
     "killed": true,
     "series": "bounds",
-    "seconds": 4.4,
+    "seconds": 5.9,
     "evidence": "AssertionError: rows disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-constants/bounds-input/1/Fixture.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-constants/bounds/disagreement.json"
   },
   "names-only": {
     "description": "certificates keep definition names but not their text",
     "killed": true,
     "series": "witnesses",
-    "seconds": 7.7,
+    "seconds": 10.7,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/names-only/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/names-only/witnesses/disagreement.json"
   },
   "no-module-qualifier": {
@@ -50,21 +50,21 @@
     "description": "adjacency certificate omits the target predicate",
     "killed": true,
     "series": "witnesses",
-    "seconds": 13.9,
+    "seconds": 19.6,
     "evidence": "AssertionError: rows disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-rows/witnesses-input/8/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-rows/witnesses/disagreement.json"
   },
   "revive-by-name": {
     "description": "a group reuses its previous table by name despite a new certificate",
     "killed": true,
     "series": "witnesses",
-    "seconds": 10.0,
+    "seconds": 14.5,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/revive-by-name/witnesses-input/5/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/revive-by-name/witnesses/disagreement.json"
   },
   "skip-last-guard": {
     "description": "the last guard of a plan is not evaluated",
     "killed": true,
     "series": "witnesses",
-    "seconds": 8.5,
+    "seconds": 12.8,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/skip-last-guard/witnesses-input/1/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/skip-last-guard/witnesses/disagreement.json"
   }
 }

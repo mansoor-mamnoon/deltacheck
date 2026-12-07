@@ -5,8 +5,7 @@ spec's directory (following renames), materializes the module and its same-direc
 dependencies at that commit, normalizes the configuration to the supported fragment
 (INIT/NEXT, invariants, state constraints, no deadlock check), skips byte-identical
 inputs, and keeps each revision that the reference traversal finishes within the state
-and time budgets. Module bodies are never edited except for dropping an unused TLC
-import. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
+and time budgets. Module bodies are never edited. A configuration is rewritten only to select INIT/NEXT from SPECIFICATION and to
 drop temporal properties and symmetry, neither of which changes the configured graph of
 a safety check (symmetry only shrinks TLC's search, which DeltaCheck does not use).
 """
@@ -116,28 +115,62 @@ def sections(cfg):
     return [(keyword, "\n".join(lines)) for keyword, lines in result]
 
 
-def specification(module, name):
-    """Return Init and Next names for `name == Init /\\ [][Next]_vars [/\\ fairness]`."""
-    match = re.search(rf"(?ms)^{re.escape(name)}\s*==\s*(.*?)(?=^\S|\Z)", module)
-    if not match:
-        return None
-    body = re.sub(r"\(\*.*?\*\)|\\\*[^\n]*", "", match[1], flags=re.S)
-    init = re.match(r"\s*(?:/\\\s*)?(\w+)\s*/\\", body)
-    step = re.search(r"\[\]\s*\[\s*(\w+)\s*\]_", body)
-    return (init[1], step[1]) if init and step else None
+def specification(texts, name, depth=0):
+    """Return Init and Next names for `name == Init /\\ [][Next]_vars [/\\ fairness]`, searching
+    every module text and following an indirection such as `Spec == SafeSpec /\\ Liveness`."""
+    for module in texts:
+        match = re.search(rf"(?ms)^{re.escape(name)}\s*==\s*(.*?)(?=^\S|\Z)", uncommented(module))
+        if not match:
+            continue
+        body = match[1]
+        init = re.match(r"\s*(?:/\\\s*)?(\w+)\s*/\\", body)
+        step = re.search(r"\[\]\s*\[\s*(\w+)\s*\]_", body)
+        if init and step:
+            return init[1], step[1]
+        if init and depth < 3:
+            return specification(texts, init[1], depth + 1)
+    return None
+
+
+def uncommented(module):
+    """Module text with comments replaced by spaces, preserving every offset and newline.
+    Block comments nest in TLA+."""
+    out, depth, i = list(module), 0, 0
+    while i < len(module):
+        if module.startswith("(*", i):
+            out[i] = out[i + 1] = " "
+            depth, i = depth + 1, i + 2
+        elif depth and module.startswith("*)", i):
+            out[i] = out[i + 1] = " "
+            depth, i = depth - 1, i + 2
+        elif depth:
+            if module[i] != "\n":
+                out[i] = " "
+            i += 1
+        elif module.startswith("\\*", i):
+            while i < len(module) and module[i] != "\n":
+                out[i] = " "
+                i += 1
+        else:
+            i += 1
+    return "".join(out)
 
 
 def imports(module):
-    extends = re.search(r"(?m)^\s*EXTENDS\s+([\w\s,]+?)\s*$", module)
-    return extends, [name.strip() for name in extends[1].split(",")] if extends else []
+    extends = re.search(r"(?m)^\s*EXTENDS\s+([\w\s,]+?)\s*$", uncommented(module))
+    names = [name.strip() for name in extends[1].split(",")] if extends else []
+    return extends, [name for name in names if name]
 
 
 def strip_unused_tlc(module):
     """Drop a TLC import whose operators the module never uses; TLC is otherwise kept."""
     extends, imported = imports(module)
-    if "TLC" in imported and not TLC_OPERATORS.search(module):
+    if "TLC" in imported and not TLC_OPERATORS.search(uncommented(module)):
         kept = [name for name in imported if name != "TLC"]
-        module = module.replace(extends[0], "EXTENDS " + ", ".join(kept) if kept else "", 1)
+        start, end = extends.span(1)
+        replacement = ", ".join(kept)
+        module = (module[:start] + replacement + module[end:]) if kept else (
+            module[:extends.start()] + module[extends.end():])
     return module
 
 
@@ -146,15 +179,15 @@ def dependencies(repo, commit, directory, module):
     found, pending = {}, [module]
     while pending:
         text = pending.pop()
-        names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", text))
+        names = set(imports(text)[1]) | set(re.findall(r"\bINSTANCE\s+(\w+)", uncommented(text)))
         for name in sorted(names - STANDARD - set(found)):
             try:
-                found[name] = strip_unused_tlc(git(repo, "show", f"{commit}:{directory}/{name}.tla").decode())
+                found[name] = git(repo, "show", f"{commit}:{directory}/{name}.tla").decode()
             except (subprocess.CalledProcessError, UnicodeDecodeError):
                 text = library_module(name)
                 if text is None:
                     return None
-                found[name] = strip_unused_tlc(text)
+                found[name] = text
             pending.append(found[name])
     return found
 
@@ -162,8 +195,8 @@ def dependencies(repo, commit, directory, module):
 def normalize(module, cfg, dependencies=()):
     """Return a supported (module, cfg) pair or a reason for rejection.
 
-    SPECIFICATION may name a definition in the root or in any imported module."""
-    module = strip_unused_tlc(module)
+    SPECIFICATION may name a definition in the root or in any imported module. Module text
+    is kept byte-for-byte; the checker certifies only TLC's pure operators."""
     if REJECTED_CFG.search(cfg):
         return None, "uses a state constraint, view, alias or postcondition"
     try:
@@ -181,9 +214,7 @@ def normalize(module, cfg, dependencies=()):
         elif keyword == "NEXT":
             step = text.split()[0] if text.split() else None
         elif keyword == "SPECIFICATION":
-            selected = None
-            for candidate in (module, *dependencies):
-                selected = selected or (specification(candidate, text.split()[0]) if text.split() else None)
+            selected = specification([module, *dependencies], text.split()[0]) if text.split() else None
             if not selected:
                 return None, "specification is not Init /\\ [][Next]_vars"
             init, step = selected
@@ -210,7 +241,8 @@ def reference_run(module_path, cfg_path, budget, timeout):
     row = re.search(r"^DC_SEQUENCE (.*)$", result.stdout, re.M)
     if result.returncode != 0 or not row:
         lines = (result.stdout + result.stderr).strip().splitlines()
-        return None, (lines[-1] if lines else f"exit {result.returncode}")[:200]
+        informative = [line for line in lines if re.search(r"Exception|Error|error", line)]
+        return None, ((informative or lines or [f"exit {result.returncode}"])[0]).strip()[:200]
     return json.loads(row[1]), None
 
 
@@ -243,7 +275,7 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
         except (subprocess.CalledProcessError, UnicodeDecodeError):
             reasons[commit] = "configuration absent at this commit"
             continue
-        extra = dependencies(repo, commit, path.parent, strip_unused_tlc(source))
+        extra = dependencies(repo, commit, path.parent, source)
         if extra is None:
             reasons[commit] = "imports a module found neither in the spec directory nor in the pinned libraries"
             continue
@@ -315,6 +347,7 @@ def main():
                "timeout_seconds": args.timeout, "configurations": len(manifest) + len(rejected),
                "sequences": len(sequences),
                "revisions": sum(len(entry["revisions"]) for entry in sequences)}
+    output.mkdir(parents=True, exist_ok=True)
     (output / "manifest.json").write_text(json.dumps(
         {"summary": summary, "sequences": manifest, "rejected": rejected}, indent=2) + "\n")
     print(json.dumps(summary))

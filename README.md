@@ -94,6 +94,16 @@ includes a negative control that exposes stale filtered adjacency. See
   `experiments/summarize_mined.py` produces the tables.
 - **Mutation campaign.** `python3 tests/mutants.py` injects one certificate or store fault
   at a time (`-Ddeltacheck.mutant=NAME`) and requires the differential suite to detect it.
+  9 of 10 mutants are killed. The survivor drops module qualifiers from source slices;
+  we believe it is equivalent, and the argument is in
+  [results/mutants.json](results/mutants.json). The campaign first exposed an undetected
+  key-layout fault, which a new series now covers.
+- **TiDB validated.** All ten modes agree with stock TLC on the three-revision TiDB series
+  (up to 151,030 states and 1,080,820 edges): [results/historical/tidb](results/historical/tidb/).
+- **Stock TLC baseline.** Timing harnesses also run stock TLC once per revision with
+  `-continue`, with one worker and with automatic workers.
+- **Library imports.** CommunityModules and TLAPS imports are resolved from pinned
+  sources, so the checker and stock TLC evaluate the same TLA+ definitions.
 - **Soundness regression found and fixed.** The full differential suite caught an early
   version of the guard planner that omitted inline effect text from certificates. A
   dedicated witness series now reproduces that failure when the fix is reverted.
@@ -102,12 +112,21 @@ includes a negative control that exposes stale filtered adjacency. See
   `DELTACHECK_JAVA_OPTS` passes JVM flags, `--work` selects a work directory, and
   `-Ddeltacheck.debug=true` lists each action group's plan and certificate.
 
+### Reproducing the OOPSLA evidence
+
+    ./scripts/reproduce-oopsla.sh                 # every stage
+    ./scripts/reproduce-oopsla.sh suite mutants   # selected stages
+
+The stages are `proofs`, `suite`, `mutants`, `mine`, `mined`, `history` and `paper`.
+Each writes its archived outputs under `results/`, and `paper` regenerates
+`paper/generated/` and `paper/oopsla.pdf` from them.
+
 ### In progress
 
-- Mining and evaluating real revision sequences from `tlaplus/Examples`, MongoDB,
-  TiDB and etcd histories, plus the mutation campaign.
-- Re-timing MongoDB, FLASH and TiDB with guard plans, plus guard and content-addressing
-  ablations.
+- Validating and timing the mined corpus: 46 `tlaplus/Examples` sequences (202
+  revisions) so far, plus MongoDB, TiDB and etcd histories.
+- Re-timing MongoDB, FLASH and TiDB with guard plans, the new ablations and the stock
+  TLC baseline.
 - Rewriting the manuscript around the new results (`paper/oopsla.tex`).
 
 Acceptance at any venue depends on external peer review. This repository can only

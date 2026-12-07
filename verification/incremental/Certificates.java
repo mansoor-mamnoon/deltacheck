@@ -43,7 +43,13 @@ final class Certificates {
      * scripts/mutants.sh requires the differential suite to catch every one of them.
      */
     static final String MUTANT = System.getProperty("deltacheck.mutant", "");
-    private static final Set<String> PURE_MODULES = Set.of("Naturals", "Integers", "Sequences", "FiniteSets");
+    private static final Set<String> PURE_MODULES = Set.of("Naturals", "Integers", "Sequences", "FiniteSets", "TLC");
+    /**
+     * TLC's module mixes pure operators with effectful or run-dependent ones (Print, Assert,
+     * TLCGet/TLCSet, RandomElement, JavaTime, ...). Importing it is allowed; only these pure,
+     * deterministic operators are certified, and a group that calls any other falls back.
+     */
+    private static final Set<String> PURE_TLC = Set.of(":>", "@@", "Permutations", "SortSeq", "ToString");
     private final Model model;
     private final ModuleNode root;
     /** Source lines of the root and of every user module it extends, by module name. */
@@ -465,6 +471,9 @@ final class Certificates {
             var origin = def.getOriginallyDefinedInModuleNode();
             if (!user(origin)) {
                 if (origin == null || !officialModule(origin)) {
+                    return false;
+                }
+                if (origin.getName().toString().equals("TLC") && !PURE_TLC.contains(def.getName().toString())) {
                     return false;
                 }
                 sources.add("standard:" + origin.getName() + "!" + def.getName());

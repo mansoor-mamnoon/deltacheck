@@ -415,6 +415,33 @@ def key_revisions(output):
     return revisions
 
 
+USES_TLC = r"""---- MODULE UsesTLC ----
+EXTENDS Naturals, TLC
+VARIABLE f, n
+Init == f = (1 :> 0) @@ (2 :> 0) /\ n = 0
+\* Pure TLC operators: certified.
+Set == \E i \in 1..2 : f[i] < LIMIT /\ f' = (i :> f[i] + 1) @@ f /\ UNCHANGED n
+\* Assert is not certified, so this group must fall back to native evaluation.
+Count == n < 3 /\ Assert(n >= 0, "negative") /\ n' = n + STEP /\ UNCHANGED f
+Next == Set \/ Count
+Safe == f[1] + f[2] + n < 9
+====
+"""
+
+
+def tlc_revisions(output):
+    """Pure TLC operators are certified; Assert forces a per-group fallback."""
+    revisions = []
+    for index, (limit, step) in enumerate([("2", "1"), ("3", "1"), ("3", "2"), ("2", "1")]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "UsesTLC.tla", folder / "UsesTLC.cfg"
+        module.write_text(USES_TLC.replace("LIMIT", limit).replace("STEP", step))
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -431,7 +458,8 @@ def main():
     batches["modules"] = module_revisions(root / "modules-input")
     batches["constraints"] = constraint_revisions(root / "constraints-input")
     batches["keys"] = key_revisions(root / "keys-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys"] if args.smoke else list(batches))
+    batches["tlc"] = tlc_revisions(root / "tlc-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)

@@ -59,6 +59,7 @@ def main():
     parser.add_argument("--limit-states", type=int, default=250_000)
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--timing-only", action="store_true")
+    parser.add_argument("--shard", help="Validate only sequences i, i+n, ... given as i/n")
     args = parser.parse_args()
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -67,16 +68,23 @@ def main():
     corpus = list(sequences(manifests, args.limit_states))
     print(f"{len(corpus)} sequences, {sum(len(paths) for _, paths, _ in corpus)} revisions", flush=True)
 
-    correctness_path = work / "correctness.json"
-    correctness = json.loads(correctness_path.read_text()) if correctness_path.exists() else {}
+    # Shards write their own files; every file is merged when loading.
+    correctness = {}
+    for part in sorted(work.glob("correctness*.json")):
+        correctness.update(json.loads(part.read_text()))
+    shard = tuple(map(int, args.shard.split("/"))) if args.shard else None
+    correctness_path = work / (f"correctness-{shard[0]}.json" if shard else "correctness.json")
+    own = json.loads(correctness_path.read_text()) if correctness_path.exists() else {}
     if not args.timing_only:
-        for name, paths, _ in corpus:
+        for index, (name, paths, _) in enumerate(corpus):
+            if shard and index % shard[1] != shard[0]:
+                continue
             if name in correctness:
                 continue
             evidence = validate(paths, work / "validation" / name.replace("/", "__"),
                                 modes=CORRECTNESS_MODES)
-            correctness[name] = evidence
-            correctness_path.write_text(json.dumps(correctness, indent=2) + "\n")
+            correctness[name] = own[name] = evidence
+            correctness_path.write_text(json.dumps(own, indent=2) + "\n")
             print(f"validated {name}: {evidence['revisions']} revisions", flush=True)
     if args.validate_only:
         return
