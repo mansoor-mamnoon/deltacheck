@@ -1,0 +1,71 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+We evaluate four questions.
+\begin{description}
+  \item[RQ1] Is DeltaCheck sound in practice, and can its test oracle detect certificate faults?
+  \item[RQ2] On real specification histories, how much of each revision is covered by certified objects, and how much re-verification work does reuse avoid?
+  \item[RQ3] What does each object contribute? We ablate guard/effect plans, content addressing and target factoring.
+  \item[RQ4] On historical protocol fixes, where does the benefit come from, and what does it cost?
+\end{description}
+
+\paragraph{Setup.}
+All measurements use one Apple M2 Pro (12 cores, 16\,GiB), macOS~26, OpenJDK~21.0.3 with \texttt{-Xmx2g} and the parallel collector, and TLC~1.8.0. Every timed job checks a whole revision sequence in one fresh JVM with graph export disabled; methods run in seeded random order and we report medians over repetitions. \emph{Warm} time is the in-process time of every revision after the first, i.e.\ the work after each commit; ratios are baseline over candidate, so values above one mean that the candidate is faster. Fresh projection, which uses plans and projection within a revision but clears the store before each revision, isolates the benefit of \emph{retention} across revisions from within-run memoization.
+
+\subsection{RQ1: Soundness}
+\label{sec:eval-correctness}
+
+\paragraph{Differential testing.}
+For every revision of every workload, each of the ten modes must produce the same set of reachable states, the same edge set and the same verdict as full traversal, and full traversal must match a separate stock TLC process that dumps its complete state graph. When stock TLC stops at a violation, we re-run it without invariants to obtain the full graph and check that DeltaCheck's counterexample is a path in it. The controlled suite has \SuiteRevisions{} revisions in \SuiteSeries{} series: three public protocol families at two scales (32 revisions), the historical Chang--Roberts edit, 64 seeded random revisions with constant, helper and fallback edits, and seven targeted series for bounds, guard/effect plans, key layouts, multi-module edits and TLC constraints. All modes agree on all revisions. Every mined revision in RQ2 and every historical revision in RQ4 is validated in the same way before it is timed.
+
+\paragraph{A bug found.}
+An early version of the planner certified an effect by the definitions it referenced but not by the text of inline effect conjuncts. In TwoPhase, \texttt{RMRcvCommitMsg} and \texttt{RMRcvAbortMsg} then received equal certificates and shared a table; the differential suite reported missing edges in exact mode on the first affected revision, and delta-debugging over the revision sequence reduced the input to a single revision. Certificates now contain every effect conjunct's text and a descriptor of every key position.
+
+\paragraph{Fault injection.}
+To test whether the oracle would catch such faults, we implemented \MutantsTotal{} mutants, each weakening one obligation of the compiler or the store (\cref{tab:mutants}). The suite kills \MutantsKilled{}. Our first campaign left the key-descriptor mutant alive; we added a series in which two actions have identical effect text with quantifiers in opposite order, which kills it. The surviving mutant drops the module qualifier of source slices. We believe it is equivalent: a certificate contains the transitive text of every definition it reaches, and modules combined by \texttt{EXTENDS} share one namespace, so equal transitive text denotes the same operator. The qualifier is kept as defense in depth.
+
+\begin{table}[t]
+\caption{Certificate and store mutants and the first series that detects each. $^\dagger$Believed equivalent (see text).}
+\label{tab:mutants}
+\small
+\input{generated/mutants-table}
+\end{table}
+
+\subsection{RQ2: Real Specification Histories}
+\label{sec:eval-mined}
+
+\paragraph{Corpus.}
+We mined four pinned repositories: the TLA+ Examples collection, MongoDB's server repository (whose specifications moved directories during their history), PingCAP's TLA+ repository and etcd's Raft. For every TLC configuration at the pinned commit, the miner takes every commit that touched the specification's directory, following renames, materializes the module and every module it imports at that commit (resolving CommunityModules and TLAPS imports from pinned sources), normalizes the configuration to the supported fragment by selecting \texttt{INIT}/\texttt{NEXT} from \texttt{SPECIFICATION} and dropping temporal properties and symmetry, discards byte-identical inputs, and keeps revisions that full traversal finishes within 250,000 states and 60 seconds. This yields \MinedSequences{} sequences with \MinedRevisions{} revisions, of which \MinedWarmRevisions{} are re-checks after a commit. Every one of them is validated against stock TLC in eight modes before timing.
+
+\paragraph{Coverage.}
+Across warm revisions, \MinedCertified{} of action groups are certified (the rest fall back to native evaluation, mostly because of instances, operator overrides or unsupported shapes), and \MinedKept{} of certified groups find a table already in the store. \MinedZeroEval{} warm revisions are checked with no action evaluation at all.
+
+\paragraph{Re-verification cost.}
+\Cref{tab:mined} summarizes per-sequence warm-time ratios. Retention across commits is faster than fresh projection with a geometric mean of \MinedRetentionGeo$\times$ (up to \MinedRetentionMax$\times$; faster on \MinedRetentionFaster{} sequences and slower on \MinedRetentionSlower), and reduces action evaluations by \MinedRetentionEvalGeo$\times$. Against full traversal, retained projection reaches \MinedProjectedVsFullGeo$\times$ and the combined mode \MinedCombinedVsFullGeo$\times$.
+
+\begin{table}[t]
+\caption{Warm re-verification on mined histories: per-sequence ratios of warm time (baseline / candidate), geometric mean and range; sequences more than 5\% faster or slower.}
+\label{tab:mined}
+\small
+\input{generated/mined-table}
+\end{table}
+
+\subsection{RQ3: Ablations}
+
+The last three rows of \cref{tab:mined} disable one object at a time. Turning off guard/effect plans changes the retained-projection geomean by \MinedGuardPlansRetainedGeo$\times$ and fresh projection by \MinedGuardPlansFreshGeo$\times$: plans pay for themselves within a revision because effect keys are narrower than whole-action keys, and across revisions because guard edits keep effect tables. Name-keyed tables instead of content addressing change the geomean by \MinedContentAddressingGeo$\times$; they matter on the commits that rename or wrap actions and on reverts, which are rare in public histories. Target factoring was evaluated in our earlier report: on MongoDB, disabling it more than doubles fresh projected evaluations.
+
+\subsection{RQ4: Historical Protocol Fixes}
+
+\Cref{tab:history} reports the MongoDB election fix of \cref{sec:overview}, TiDB's three-revision pessimistic-transaction series, and the FLASH cache-coherence edit, whose bounded graph is unchanged and which serves as a control.
+
+\begin{table}[t]
+\caption{Historical edits: action evaluations in the revised revisions and median warm-time ratio to fresh projection with plans.}
+\label{tab:history}
+\small
+\input{generated/history-table}
+\end{table}
+
+On MongoDB, whole-action retention evaluates actions \MongoProjectedNoGuardsEvals{} times on the revised model; with plans, retention evaluates \MongoProjectedEvals{} times, against \MongoFullEvals{} for full traversal. The warm phase runs \MongoProjectedWarm$\times$ faster than fresh projection with plans, and the combined mode \MongoCombinedWarm$\times$. What remains is guard, bound and invariant evaluation, state reconstruction and the traversal itself; the combined mode also avoids most of the traversal by retaining witness paths. FLASH shows the cost side: its edit changes an action without changing the bounded graph, so retention saves little, and the combined mode's graph bookkeeping can make the whole sequence slower than full traversal.
+
+\paragraph{Memory.}
+Retained tables hold effect rows in memory. Across the historical workloads, the peak resident set of retained projection stays within that of full traversal, because projected rows are smaller than the explicit adjacency that full traversal discards and the row mode retains; the retired-table budget bounds the additional memory that reverts can use.

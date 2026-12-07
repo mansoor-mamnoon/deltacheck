@@ -1,90 +1,52 @@
 \documentclass[acmsmall,screen,review,anonymous]{acmart}
 \settopmatter{printacmref=false}
 \setcopyright{none}
+\acmJournal{PACMPL}
+\usepackage{listings}
+\usepackage{cleveref}
+\usepackage{booktabs}
 \newcommand{\reach}{\operatorname{Reach}}
+\lstdefinelanguage{TLA}{
+  morekeywords={LET,IN,EXCEPT,UNCHANGED,IF,THEN,ELSE,CONSTANT,VARIABLE,EXTENDS},
+  morecomment=[l]{\\*},
+  literate={-}{{\textcolor{red}{-}}}1 {+}{{\textcolor{teal}{+}}}1
+}
+\lstset{keywordstyle=\bfseries,commentstyle=\itshape\color{gray},showstringspaces=false}
+
+\input{generated/numbers}
 \begin{document}
-\title{Separating Successor Generation from Evolving Bounds in Explicit-State Verification}
+\title{Certified Semantic Memoization for Re-Verifying Evolving TLA+ Specifications}
+
 \begin{abstract}
-Repeated explicit-state verification offers an opportunity to reuse prior transition computations. A common way to bound a TLA+ model is to conjoin a target-state predicate to its next-state actions. This can cause the dependency footprint of each action to include otherwise irrelevant state components. It can also invalidate cached successors across a revision that only changes the bound. We separate a restricted class of action predicates from their target restrictions, memoize projected raw successors, and separately certify which filtered adjacency rows can survive a revision. We argue that the transformation preserves the restricted transition relation and finite reachability, check its core on an exhaustive small model, and replay real changes from MongoDB and FLASH. In the bounded MongoDB election edit, retained projected caching runs the revised verification phase 1.56 times as fast as fresh projected caching. Combining it with retained adjacency and witness repair raises the ratio to 2.95 on that edit. The FLASH pair provides a contrasting case with an unchanged reachable graph and a near-parity complete-sequence wall time.
+\input{sections/abstract}
 \end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10011007.10010940.10010992.10010998.10003791</concept_id>
+<concept_desc>Software and its engineering~Model checking</concept_desc>
+<concept_significance>500</concept_significance></concept>
+<concept><concept_id>10011007.10011074.10011111.10011113</concept_id>
+<concept_desc>Software and its engineering~Software evolution</concept_desc>
+<concept_significance>300</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~Model checking}
+\ccsdesc[300]{Software and its engineering~Software evolution}
+\keywords{TLA+, explicit-state model checking, incremental verification, memoization}
+
 \maketitle
 
-\section{Introduction}
-
-An explicit-state checker obtains its graph by interpreting the next-state relation at each reached state. During development, both the protocol and its verification model evolve. A developer may change a vote guard, increase the maximum number of election terms, or restrict an initial configuration. These edits have different consequences. A vote guard changes the relation itself. A change in a target bound can change the explored graph while leaving the underlying action computations intact. A sound incremental checker must distinguish the validity of a cached evaluator result from the continued presence of paths in the revised graph.
-
-Consider a TLA+ action written as \texttt{Send /\ Bound'}. The bound might constrain all participant terms, all log lengths, and the number of recorded commits. Computing its dependencies together with those of \texttt{Send} causes a projected successor table to observe fields that a send step otherwise copies. Moreover, if an old table stores only already admitted targets, reusing it after relaxing the bound can omit newly admitted states. If the table stores raw projected outputs, the checker can reconstruct concrete successors and apply the current bound. Previously rejected successors are still available. A separate adjacency certificate controls whether the checker can preserve edges without retesting the bound.
-
-This work studies that distinction in TLC~\cite{tlc}. We implement conservative factoring in the presence of parameterized helpers, quantification and copy constraints, and derive conditions for safe reuse of evaluator results and graph rows. We compare preservation of those objects separately after real protocol source edits. The experimental focus is how much reuse helps compared with a fresh run that uses the same within-run projection technique.
-
-\section{Problem and relation}
-
-Fix a finite reachable configured model. A concrete state $s$ is a vector over named slots. A revision $v$ selects roots $I_v$, named successor functions $U_{v,a}$ and an invariant $P_v$. The successors of an admitted factored clause are
-\[
-   T_{v,a}(s)=\{t\in U_{v,a}(s)\mid B_{v,a}(t)\}.
-\]
-Here $U$ is the set of complete outputs of a local nullary action and $B$ is a pure state predicate. For ordinary groups the predicate is true. The verifier returns the least fixed point of $X\mapsto I_v\cup\bigcup_{s\in X,a}T_{v,a}(s)$ and tests $P_v$ at every reached state. An edge exists precisely for an admitted target at a reached source. Initial-state bounds belong to $I_v$ and are evaluated in each revision. This is a statement about the configured finite graph. The implementation does not reinterpret the separate TLC \texttt{CONSTRAINT} configuration directive, nor does it establish temporal properties.
-
-\section{A certificate for two reusable objects}
-
-\paragraph{Raw successor results.}
-SANY resolves local operator calls. The scanner records complete source slices of relevant definitions and typed assignments to their referenced constants. It includes dependencies in actual parameters and quantified domains. The standard modules admitted for reuse come from a fixed whitelist in a pinned TLC distribution. An unfamiliar operator or override fails certification. The result uses exact equality for slot values. The lookup hash is an index.
-
-For an action, let $C$ be slots that an unconditional copy conjunct constrains to equal their input values. Such conjuncts may refer to a tuple through a resolved local alias. Let $R$ include source observations in the remaining expression, transitively including argument and domain expressions. An isolated primed occurrence of a slot refers to its target value and does not require the source value. Other forms stay conservative. The assumptions are complete action outputs, pure evaluation, and an admitted fragment in which the observed values determine the result. Under them there is a set-valued residual function $D$ such that
-\[
-   U_{v,a}(s)=\{\,s|_C\oplus d \mid d\in D_{v,a}(s|_R)\,\}.
-\]
-This follows by substituting the input values for the known target copies. For a fixed proposed residual, the remaining action formula cannot distinguish two inputs agreeing on $R$. Nondeterministic actions retain all residual alternatives. A disabled action yields an empty set.
-
-\paragraph{Target-state factoring.}
-The implementation recognizes a binary conjunction of a local named action and a primed local state predicate. The reference model evaluates that conjunction directly. The factored implementation first enumerates the complete action outputs, then evaluates the unprimed predicate at each reconstructed target. These two operations give the same set by the meaning of priming a pure state predicate. Reconstruction must precede the predicate check because an omitted source field can be copied into the target and affect the new check.
-
-The raw table is keyed by the action's certificate and projected input. Its entries exclude the target predicate and the predicate's dependencies. A bound edit can reuse this table. Already filtered adjacency rows have a composite certificate that includes both the raw action and the target predicate. A bound-only change invalidates previously filtered rows. A configuration edit changes an action certificate only when it changes a referenced constant binding.
-
-\paragraph{Graph repair.}
-The previous reachability forest records one witness path from an old root to each old reached state. Start with revised roots, and retain a state only after retaining its parent and confirming a certified unchanged edge from that parent. Every retained seed therefore has a revised root path. Completing closure from all seeds gives exactly the closure from the revised roots, since the seeds include those roots and are contained in their closure. A cycle disconnected by a deletion cannot retain itself. If a lost witness has another path, fresh closure can discover it using revised edges. When an adjacency certificate fails, enumeration can still reuse a valid raw memo row and apply the new predicate. Any returned counterexample is replayed against the current model.
-
-\section{Evidence}
-
-\paragraph{Correctness.}
-A bounded TLA+ model explores a two-slot state with a fixed binary domain. For every raw update relation on the first slot, every old and new admissibility set, and every single initial state, it compares closure and the complete transition relation after factoring and after direct evaluation. Stock TLC verified all 16,384 cases. A separate negative model finds a counterexample to starting from the previous revision's filtered edges after a bound relaxes. Java regression tests compare full exact graphs over bound shrinkage, expansion and predicate source edits, including target conditions that observe copied input slots. Those tests also require that warm raw lookups avoid all action generation while graph repair invalidates the previously filtered adjacency.
-
-\paragraph{Historical MongoDB change.}
-We replay SERVER-47430 and its first parent. The change replaces a comparison allowing a candidate with a newer configuration with equality of configuration term and version. Amayene previously investigated this edit using stock TLC~\cite{mongoPilot}. We fix the configuration to three replicas, two nonzero election terms and small log, configuration and commit bounds. The bounded parent and child have 39,952 and 34,024 states and 190,831 and 158,302 edges respectively. Both satisfy the upstream election-safety invariant. The explicit bounded relation and omission of temporal properties define the scope of this case study.
-
-\paragraph{Historical FLASH change.}
-A concrete cache-coherence action in the FLASH model changes its update to a cache line. Both revisions have 414 reached states and 1,230 edges in the upstream one-node, one-data-value configuration. The unchanged reachable graph is consistent with the upstream proof-level finding. We include the pair to distinguish a real change in an action definition from a measured change to bounded reachable behavior.
-
-\paragraph{Measured comparison.}
-For each historical pair we run seven repetitions in seeded randomized method order on one workstation. Each timed job starts a JVM, checks both revisions, and omits graph serialization. Warm ratios compare revised-model pipeline time against fresh projected caching from the same timing repetition. Whole-sequence ratios compare complete process wall times against full traversal. The fresh-projection control uses the same factoring and projection passes and clears the raw cache before each revision. A separate ablation disables target-predicate factoring.
-
-\begin{table}[h]
-\caption{Median paired warm pipeline ratios against fresh projected caching and whole-sequence wall ratios against full traversal. Ratios above one indicate faster verification.}
-\centering
-\begin{tabular}{lrrrr}
-\toprule
- & \multicolumn{2}{c}{MongoDB} & \multicolumn{2}{c}{FLASH}\\
-Method & Warm & Sequence & Warm & Sequence\\
-\midrule
-Full & 0.51 & 1.00 & 1.02 & 1.00\\
-Fresh projected & 1.00 & 1.80 & 1.00 & 1.00\\
-Retained projected & 1.56 & 2.14 & 1.14 & 1.01\\
-Repair & 2.03 & 1.41 & 1.39 & 1.01\\
-Combined & 2.95 & 2.41 & 1.31 & 0.94\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-In MongoDB, retained projected caching reduces action evaluation calls in the changed revision from 81,657 to 20,251. Its paired warm pipeline interval is 1.49--1.65. The combined variant has the same evaluator-call count and a warm interval of 2.86--3.04. The observed gap includes graph reuse and reduced target reconstruction and traversal work. Disabling target factoring increases fresh projected evaluations in the revised model from 81,657 to 168,042. These results motivate separating the two sources of gain in further experiments: within-revision factoring and retaining work across edits.
-
-\section{Related work and limits}
-
-ISSE~\cite{isse} already reuses explicit transition computations across evolving Java programs and examines changes to exploration settings. Its previous-state exploration and post-processing decisions motivate the graph-reuse control. LTSmin demonstrates projection and copy-aware successor computation~\cite{pins}. Our comparison specifically examines projection under evolving TLA+ target restrictions and the difference between raw rows and graph rows. SiDECAR~\cite{sidecar} factors incremental verification around syntax-driven semantic attributes. Refinement constraint adaptation~\cite{yin2025} reuses scheduling refinements across changed concurrent programs.
-
-The history here contains one edit that changes a substantial reachable graph and one meaningful negative control. The runtime results come from one host, a structured finite fragment, and a process that lives across revisions. They establish behavior for the two measured pairs. They do not estimate typical speedup across software projects or cold-process persistence. TLC supplies the operator semantics to both the checker and its traversal oracle. The bounded model checks the factoring identity under finite configurations, while the Java implementation relies on exact differential tests and the stated certificate assumptions.
+\input{sections/intro}
+\input{sections/background}
+\input{sections/technique}
+\input{sections/implementation}
+\input{sections/evaluation}
+\input{sections/related}
+\input{sections/conclusion}
 
 \section*{Data-Availability Statement}
-An artifact exists with the checker, input provenance, target-factoring model, per-revision correctness results, raw timings and replay commands. It uses a pinned TLC distribution and fetches the upstream versions by commit and digest. This is an internal working draft. An anonymized archive and independent author review of the proof and measurements are required before submission. The investigation and writing received substantial generative AI assistance.
+The artifact contains the checker, the pinned TLC distribution digest, the Lean development, the history miner with pinned repository commits, every mined and historical input materialized from those commits, the differential and mutation harnesses, raw timing records, and scripts that regenerate every table and figure in this paper. It will be submitted for artifact evaluation and archived with a DOI.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references,oopsla-references}

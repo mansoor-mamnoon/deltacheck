@@ -1,0 +1,16 @@
+\begin{tabular}{@{}lp{0.5\linewidth}l@{}}
+\toprule
+Mutant & Weakened obligation & Outcome\\
+\midrule
+\texttt{no-effect-text} & effect certificate omits the text of inline effect conjuncts & killed (witnesses)\\
+\texttt{no-key-descriptors} & effect certificate omits how witness key positions are bound & killed (keys)\\
+\texttt{drop-read} & read set loses its highest slot & killed (witnesses)\\
+\texttt{extra-copy} & copy set gains a slot the action may write & killed (witnesses)\\
+\texttt{no-constants} & certificates omit configured constant values & killed (bounds)\\
+\texttt{names-only} & certificates keep definition names but not their text & killed (witnesses)\\
+\texttt{no-module-qualifier} & source slices are not qualified by module & survived$^\dagger$\\
+\texttt{filtered-rows} & adjacency certificate omits the target predicate & killed (witnesses)\\
+\texttt{revive-by-name} & a group reuses its previous table by name despite a new certificate & killed (witnesses)\\
+\texttt{skip-last-guard} & the last guard of a plan is not evaluated & killed (witnesses)\\
+\bottomrule
+\end{tabular}

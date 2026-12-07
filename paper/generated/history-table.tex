@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{MongoDB} & \multicolumn{2}{c}{FLASH}\\
+Method & Evals & Warm & Evals & Warm\\
+\midrule
+Full traversal & 306,216 & 0.51$\times$ & 828 & 1.02$\times$\\
+Fresh projection, whole actions & -- & -- & -- & --\\
+Fresh projection, plans & 81,657 & 1.00$\times$ & 828 & 1.00$\times$\\
+Retained projection, whole actions & -- & -- & -- & --\\
+Retained projection, name-keyed & -- & -- & -- & --\\
+Retained projection, plans & 20,251 & 1.56$\times$ & 414 & 1.14$\times$\\
+Witness repair & 34,024 & 2.03$\times$ & 414 & 1.39$\times$\\
+Combined & 20,251 & 2.95$\times$ & 414 & 1.31$\times$\\
+\bottomrule
+\end{tabular}

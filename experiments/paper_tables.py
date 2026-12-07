@@ -126,8 +126,20 @@ def main():
             numbers.append(macro(f"Mined{key}Max", fmt(comparison["max"])))
             numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
+    # Any macro the manuscript uses without data yet renders as a visible placeholder.
+    import re
+    defined = {re.search(r"newcommand\{\\(\w+)\}", line)[1] for line in numbers}
+    used = set()
+    for tex in (ROOT / "paper").rglob("*.tex"):
+        if "generated" not in tex.parts:
+            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite)\w*)", tex.read_text()))
+    missing = sorted(used - defined)
+    numbers += [macro(name, r"\textbf{??}") for name in missing]
+    for table in ("mutants-table", "history-table", "mined-table"):
+        if not (OUT / f"{table}.tex").exists():
+            (OUT / f"{table}.tex").write_text(r"\textbf{?? table pending data ??}" + "\n")
     (OUT / "numbers.tex").write_text("".join(numbers))
-    print(f"{len(numbers)} macros")
+    print(f"{len(numbers) - len(missing)} macros, {len(missing)} placeholders: {missing}")
 
 
 if __name__ == "__main__":
