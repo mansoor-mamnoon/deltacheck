@@ -27,7 +27,7 @@ MUTANTS = {
     "revive-by-name": "a group reuses its previous table by name despite a new certificate",
     "skip-last-guard": "the last guard of a plan is not evaluated",
 }
-SERIES = ["witnesses", "modules", "constraints", "bounds", "targeted", "random",
+SERIES = ["witnesses", "keys", "modules", "constraints", "bounds", "targeted", "random",
           "twophase-4", "ring-4", "ab-3", "ring-history"]
 
 

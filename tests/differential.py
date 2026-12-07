@@ -389,6 +389,32 @@ def constraint_revisions(output):
     return revisions
 
 
+KEYS = r"""---- MODULE Keys ----
+EXTENDS Naturals
+VARIABLE a
+Init == a = 0
+\* Identical effect text, witnesses bound in opposite orders: key positions differ.
+First == \E i \in 1..2, v \in 0..2 : v = 2 /\ a' = v * 10 + i
+Second == \E v \in 0..2, i \in 1..2 : GUARD /\ a' = v * 10 + i
+Next == First \/ Second
+Safe == a < 30
+====
+"""
+
+
+def key_revisions(output):
+    """Two plans whose effects are textually equal but bind key positions differently."""
+    revisions = []
+    for index, guard in enumerate(["v < 2", "v < 2", "v < 3", "v < 2"]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Keys.tla", folder / "Keys.cfg"
+        module.write_text(KEYS.replace("GUARD", guard))
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -404,7 +430,8 @@ def main():
     batches["witnesses"] = witness_revisions(root / "witnesses-input")
     batches["modules"] = module_revisions(root / "modules-input")
     batches["constraints"] = constraint_revisions(root / "constraints-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints"] if args.smoke else list(batches))
+    batches["keys"] = key_revisions(root / "keys-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
