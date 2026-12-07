@@ -1,0 +1,117 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{amsmath,booktabs,graphicx}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{RGB}{22,38,55}
+\definecolor{teal}{RGB}{0,100,107}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\input{../paper/metrics}
+\title{When Does It Pay to Verify Again?}
+\subtitle{DeltaCheck and successor reuse across TLA\textsuperscript{+} revisions}
+\author{Graduate systems research discussion}
+\date{December 2026}
+
+\begin{document}
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{One change, two questions}
+Two-phase commit changes its coordinator guard from \texttt{all prepared} to \texttt{some prepared}.
+\begin{itemize}
+\item The next-state relation changes.
+\item Unchanged message handlers can still compute the same successors.
+\item Reachability may change even for states produced by unchanged handlers.
+\end{itemize}
+Can we preserve exact closure and improve cumulative verification time?
+\end{frame}
+
+\begin{frame}{What prior work covers}
+\begin{itemize}
+\item ISSE reuses explicit exploration across Java revisions.
+\item LTSmin caches transitions by projected inputs and copies.
+\item Specula and Remix improve modeling and conformance workflows.
+\item Apalache reuses solver context within symbolic checking.
+\end{itemize}
+DeltaCheck certifies reuse on TLC actions and measures the marginal value of retaining caches across revisions.
+\end{frame}
+
+\begin{frame}{Configured finite safety}
+\[
+M_i=(S_i,I_i,\{T_{i,a}\}_{a\in A_i},P_i), \qquad
+R_i=\mu X.\left(I_i\cup\bigcup_a T_{i,a}[X]\right).
+\]
+Return the exact \(R_i\), outgoing edges at \(R_i\), and whether each reached state satisfies \(P_i\). A violation includes a revised path to a revised bad state.
+\end{frame}
+
+\begin{frame}{The revision certificate}
+\begin{enumerate}
+\item Resolve a group and its transitive helper calls using SANY.
+\item Compare group source slices, schema, configured constants and standard operator identities.
+\item Use a matching certificate to carry the cache across the revision.
+\item Evaluate uncertain groups using TLC. A failed decomposition takes native action partitions.
+\end{enumerate}
+Editing the ring successor helper invalidates each caller.
+\end{frame}
+
+\begin{frame}{Reuse across different states}
+\[
+ T_a(s)=\{s|_C\oplus d : d\in D_a(s|_R)\}.
+\]
+\(C\) contains provably copied slots. \(R\) contains every slot the remaining expression may observe. For an action that increments \(x\) and copies \(y\), a run at \((x=1,y=7)\) can share its computation with \((x=1,y=9)\).
+\end{frame}
+
+\begin{frame}{Repair uses surviving paths}
+Suppose old edges \(r\to a,\ a\to b,\ b\to a\) are reached from \(r\).
+\begin{enumerate}
+\item Delete \(r\to a\). The cycle supplies no witness from the new initial set.
+\item Seed only paths with surviving predecessor witnesses.
+\item Close from these seeds using current transitions. Additional paths can recover \(a,b\).
+\end{enumerate}
+\(I_{\mathrm{new}}\subseteq B\subseteq R_{\mathrm{new}}\), so closure from \(B\) gives exactly \(R_{\mathrm{new}}\).
+\end{frame}
+
+\begin{frame}{Benchmarks and controls}
+\begin{itemize}
+\item Two-phase commit, Chang--Roberts, and alternating-bit transport at two scales apiece.
+\item Controlled edits change action membership, initialization, guards and shared helpers.
+\item The historical Chang--Roberts edit changes the type invariant only.
+\item Same evaluator across methods, fresh projection as a locality control, stock TLC for agreement.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Checking the checks}
+\begin{itemize}
+\item \CorrectRevisions\ stock-TLC comparisons of full states, graph edges, and verdicts.
+\item Counterexamples replay checker-native transitions and the final predicate.
+\item Bounded repair check covers 4,096 two-node cases and 114,688 three-node cases.
+\item A regression test exposed stale TLC definition indexes on repeated model loads.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Compute avoided versus time saved}
+\centering
+\includegraphics[width=.97\textwidth]{../figures/performance.pdf}
+\end{frame}
+
+\begin{frame}{Ablations and costs}
+\begin{itemize}
+\item Fresh projected caching measures within-run locality without carryover.
+\item Exact and row baselines reuse results at identical source states.
+\item Repair can retain closure if roots and the action relation are unchanged.
+\item The bounded variant caps keys. Process RSS includes the JVM, live states and traversal data.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Interpretation and next test}
+\begin{itemize}
+\item Measure complete verification time and state churn alongside hit counts.
+\item Check real histories of transition-changing edits before generalizing.
+\item Quantify persistent cache cost for verification in separate CI processes.
+\item Use fresh projection and row reuse as controls for adaptive policies.
+\end{itemize}
+\small OpenAI Codex substantially assisted the research and drafting. Independent academic review is required.
+\end{frame}
+\end{document}

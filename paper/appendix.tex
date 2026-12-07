@@ -1,0 +1,21 @@
+\section{Reproduction}
+Use Java 21, Python 3.11, and Tectonic. From the project root, execute \texttt{scripts/smoke.sh} for a complete six-state comparison against TLC. \texttt{scripts/reproduce.sh} builds the Java artifact, materializes all configured inputs, runs differential and bounded checks, executes or resumes timed runs, regenerates analysis artifacts, and renders the manuscript and presentation. Dependencies are fetched with no remote computation. The TLC JAR is pinned by its SHA-256 in \texttt{scripts/setup.sh}; the original TLA\textsuperscript{+} sources are included with their license.
+
+The raw JSON-lines timing rows include status, host-process peak RSS, complete per-revision counters and phase times. \texttt{results/processed/sequences.csv} and \texttt{results/processed/revisions.csv} contain derived statistics. The full graph dumps and native checker logs are generated beneath \texttt{.work/validation}. They can be regenerated on the same corpus; the timing code never writes graph dumps. \texttt{results/raw/correctness.json} records stock oracle results for every run configuration. Counterexample replays in the artifact show reachable, invariant-failing paths.
+
+\section{Revision taxonomy}
+\begin{center}
+\small
+\begin{tabular}{@{}lp{0.76\linewidth}@{}}
+\toprule
+Family & Controlled changes in verification order\\
+\midrule
+Two-phase commit & Disable coordinator abort, permit a commit after one prepare notification, allow resource-manager abort after prepare, restore baseline.\\
+Chang--Roberts & Restrict initiation to one node, reverse the priority comparator, reverse the ring successor helper, restore baseline.\\
+Alternating bit & Remove data loss, change which acknowledgement is observed when dequeuing, reduce acknowledgement capacity by one, restore baseline.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Failure reproduction}
+The targeted fixture exercises a changed \texttt{Limit} constant with byte-identical actions, a state-layout change, an invariant-only change that removes an actual violation, and an unsupported \texttt{Next} shape requiring fresh native exploration. The seeded graph suites also include cycles with removed entry edges, independent alternate paths, multiple initial states, nondeterministic updates and unsupported operator arguments. A TLC definition-index leak found by sequence comparison motivated reinitializing indexes before each revision parse. The targeted sequence preserves the reproducer.

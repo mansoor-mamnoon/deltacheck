@@ -1,0 +1,143 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newcommand{\reach}{\operatorname{Reach}}
+\newcommand{\src}{\textsc{Source}}
+\newcommand{\dc}{\textsc{DeltaCheck}}
+\graphicspath{{../figures/}}
+\input{metrics}
+
+\title{\textbf{When Does It Pay to Verify Again?}\\
+Certified Successor Reuse Across TLA\textsuperscript{+} Revisions}
+\author{\small DeltaCheck technical research report}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A change to one action of a distributed protocol can alter the reachable graph while leaving the semantics of many other actions intact. We ask when an explicit-state checker can reuse those actions' results and whether doing so reduces the total cost of verifying a revision sequence. DeltaCheck integrates TLC's evaluator with a conservative source certificate and uses recognized \texttt{UNCHANGED} constraints to memoize residual successor tuples. An optional graph baseline retains old edges and an optional repair variant seeds fresh closure from surviving path witnesses. We give sufficient conditions for exact reachability and valid counterexamples, model check the seed rule on bounded graphs, and compare complete finite state graphs with stock TLC. We evaluate three public protocol families at two sizes and one historical invariant-only edit. Projected reuse achieves a median paired pipeline-time ratio between \MinProjectionGain\ and \MaxProjectionGain\ across workloads. An important control resets projected caches between revisions, exposing how much improvement can arise from action locality within a single verification run. This is an in-memory study of configured model safety on one workstation.
+\end{abstract}
+
+\section{Introduction}
+Explicit exploration of a finite protocol specification executes an action evaluator at each newly reached state, materializes successors, and checks state predicates. During evolution, the input to verification changes at uneven granularity. A guard may become weaker while message handlers retain identical semantics. Part of the reachable graph can then disappear because its original entry edge is gone, while other states acquire new paths. A method that reuses whole old verdicts can miss either kind of change. Reusing selected evaluations can be sound if their inputs and dependencies are accounted for, while root-derived reachability must still be respected.
+
+Cross-version explicit exploration already has precedent~\cite{isse}, and read/write/copy-aware transition grouping predates this work~\cite{pins}. We study the intersection in TLC on configured distributed protocol models. Our questions are (1) what conservative conditions certify grouped successor computations across TLA\textsuperscript{+} edits, (2) whether in-memory reuse pays after parsing, certificate construction, and traversal, and (3) how much apparent revision benefit remains after comparison with fresh projected caching. We contribute a TLC integration, a proof argument with bounded corroboration, and a reproducible comparison that measures both failure and success cases.
+
+\paragraph{Motivating example.}
+In two-phase commit a resource manager can prepare, abort locally, or receive the coordinator's decision. Disabling spontaneous coordinator abort removes an entire action. Relaxing the commit guard can enable an inconsistent execution without altering any receive handler. A cached receive row may remain valid in both cases. A state reachable under the old abort action, however, still needs a path under the new action union. The two claims---valid successor row and valid reachability---are checked separately.
+
+\section{Background and related work}
+TLC combines a TLA\textsuperscript{+} analyzer with explicit exploration~\cite{tlc}. A configuration binds constants and selects initial and next-state predicates. An action is relational and can be disabled or return multiple successors. Apalache instead extracts symbolic transitions and solves bounded verification queries~\cite{apalache}. Incremental SMT push/pop preserves context inside a solver run. Interpolant-based regression verification such as eVolCheck reuses function summaries of evolving software~\cite{evolcheck}. Our unit of reuse is the result of enumerating a concrete action's complete target set.
+
+ISSE records and reuses explicit transitions across Java program versions, using change information and state matching~\cite{isse}. The \textsc{Rows} comparison in this work preserves the reuse-and-retraverse idea without claiming an executable reproduction of ISSE's original heap and change-marking pipeline. PINS separates event reads, writes, and copies, and already supports transition memoization on short vectors~\cite{pins}. Our \textsc{FreshProj} comparison measures this family of optimizations under the same evaluator; the research question is which source edits allow continuing to use those rows. Partial-order reduction exploits independence to choose fewer interleavings while preserving specified properties~\cite{por}. Here the full configured reachability relation remains the output.
+
+Incremental modal model checking, dynamic reachability, Datalog maintenance, and differential dataflow give algorithms for incremental fixed points when graph changes or fact updates are supplied~\cite{mci,dynamic,dred,differential}. Here a small specification edit is an implicit graph change, and discovering changed edges is part of verification cost. Self-adjusting computation connects dependence information to fresh-computation equivalence~\cite{selfadjust}; our certificates are structural and revision-specific.
+
+Remix composes specifications of different granularities and performs implementation conformance checks~\cite{remix}. iMocket uses changed abstract state regions to select implementation tests~\cite{imocket}. Specula generates specifications and uses model checking to investigate systems code~\cite{specula}. The inspected Specular workflow reuses model and validation infrastructure and starts focused or standard TLC campaigns. Its documented checkpoints concern a run. The audited workflows do not establish that they reuse exact successor computations between edited specifications.
+
+\section{Problem and supported semantics}
+A configured model is \(M=(S,I,\{T_a\}_{a\in A},P)\), with a finite set of concrete values for each state slot, roots \(I\subseteq S\), and a Boolean state invariant \(P\). Actions have ordered schema \(V\), a stable group name \(a\), and relation \(T_a\subseteq S\times S\). Write \(T=\bigcup_a T_a\) and \(\reach(I,T)\) for the least set containing \(I\) closed under \(T\). A violation is a path from \(I\) to some \(s\) with \(\neg P(s)\). We explore to closure and include explicit stuttering edges if an action generates them. The configuration bounds the model; no path-length cutoff is used. The exported graph is the ordered-pair edge set at all reachable sources, with duplicate action labels collapsed.
+
+The bridge supports TLC \texttt{INIT}/\texttt{NEXT}, model constants, state invariants and disabled deadlock reporting. The cacheable fragment uses a root disjunction of distinct named, zero-arity actions. Each name can wrap a bounded existential family. Groups admit resolved first-order calls and pure supported standard modules. Module substitution, configuration overrides, effectful extensions, and other uncertified constructs disable reuse. Symmetry, state and action constraints, liveness, and other configuration features with different semantics are rejected by this experimental entry point. The assumptions are finite total evaluation at reached inputs, immutability of materialized values, and extensional equality under TLC semantics.
+
+\section{Design and implementation}
+\label{sec:design}
+\paragraph{Exact revision certificates.}
+The Java bridge uses TLC's \texttt{FastTool} for initial-state enumeration, action evaluation, and invariants, and SANY's semantic tree for analysis. A certificate carries the root and ordered state schema, configured constants, and raw source slices of the action and its transitively resolved local definitions. It also identifies invoked operators from a short whitelist of standard modules shipped in the pinned JAR. It compares the complete certificate, which can invalidate unchanged semantics after a textual edit. Unsupported groups are uncached. When the bridge cannot certify the decomposition it uses TLC's native partitions for fresh traversal. All configured constants participate, so even unrelated constant edits flush entries conservatively. A single JVM retains memo entries between revisions. The bridge clears TLC's interned definition indexes before every load and materializes state values that could otherwise retain evaluator closures.
+
+\paragraph{Exact and projected caches.}
+Exact caching maps a group and an exact input tuple to its full output set. Projected caching makes one additional restriction based on static information. Let \(C_a\) be state slots required to copy their source values by simple \texttt{UNCHANGED} clauses in positive conjunctive positions. The analyzer propagates this position through conjunction, bounded existential bodies, and first-order local calls. Let \(R_a\) contain every state slot mentioned anywhere else, including bounded domains, argument expressions, and transitive helpers. When in doubt, primed mentions enter \(R_a\). Cache values store only the output slots outside \(C_a\). A hit reconstitutes each output from the stored residual and copied input slots. A disabled action is represented by an empty output list. A nondeterministic action stores every residual. The cap limits entries, and once reached the implementation evaluates new keys without inserting them. Cold and warm \textsc{Proj} use the same operations.
+
+\begin{lemma}[Residual equivalence]
+For each admitted action \(a\), there is a residual relation \(D_a\) such that
+\[
+  T_a(s)=\{\,s|_{C_a}\oplus d: d\in D_a(s|_{R_a})\,\}.
+\]
+If the group certificate and the two slot sets are unchanged, a cached residual set remains valid.
+\end{lemma}
+\begin{proof}
+A successful output must satisfy every extracted copy constraint. Substitute those output components with their source values. In the remaining expression, any current-state component referenced by evaluation belongs to \(R_a\); copying a component referenced elsewhere preserves the same fact because all those references were included. This property is preserved by conjunction, and for an existential the bounded witness set agrees because each domain was included in the read analysis. For a local call, equality of analyzed actual arguments and the transitive callee expression gives the same result. A candidate residual therefore satisfies the remaining action exactly when the equivalent residual would satisfy it at any input with the same projection. Full source and environment equality under the certificate premises preserves this relation across revisions.
+\end{proof}
+
+\paragraph{Old rows and witness repair.}
+\textsc{Rows} retains the previous grouped adjacency lists, reuses lists at reached states when their certificates match, and traverses from the new roots. \textsc{Repair} additionally carries a predecessor forest. It seeds revised roots first and walks the old forest in parent-before-child order. An old state is a seed only when its parent has survived and an unchanged group witnesses the edge. Next, it closes from the seeds, reusing only matching rows and evaluating the remainder at reached sources. When all groups and roots match it can keep the old exact closure and reevaluate the invariant. \textsc{Combined} also uses projected memoization for row misses.
+
+\begin{theorem}[Reachability, safety, and witnesses]
+Under the supported semantics and certificate premises, all variants enumerate the full revised reachable states and their outgoing transition relation. Every reported violation trace follows a revised path to a revised invariant failure.
+\end{theorem}
+\begin{proof}
+An exact cache or unchanged row substitutes the result of reevaluation by equality of action semantics. The lemma gives an equivalent substitution for a projected row. In repair, let \(B\) be the seed set. By induction on the predecessor forest, every retained non-root has a verified incoming edge from an already reachable state. Hence \(I\subseteq B\subseteq \reach(I,T)\). Closure monotonicity and idempotence imply \(\reach(B,T)=\reach(I,T)\). No disconnected cycle can bootstrap its own reachability. Changed and additional paths can be discovered in closure even when their old witnesses fail. The verifier reevaluates invariants over the resulting set. Tracing parent edges and replaying each edge and the final predicate yields a valid counterexample.
+\end{proof}
+
+\paragraph{Costs.}
+For \(n\) reached states, \(g\) groups and \(m\) labeled edges, fresh traversal uses \(ng\) evaluator dispatches and processes \(m\) edges. Exact caching adds a lookup, while projection adds key assembly and duplicate target materialization. Graph retention uses \(O(ng+m)\) row storage and can momentarily keep two snapshots. Witness validation can scan long adjacency lists for multiple old children. Unless all groups and roots match, the closure still enumerates reachable edges even if many evaluations are avoided. A first-run search can therefore lose when there is little within-state or revision locality.
+
+\section{Evaluation methodology}
+\paragraph{Corpus.}
+We pinned and preserved public TLA\textsuperscript{+} Examples~\cite{examples}. Two-phase commit at four and five resource managers checks type and agreement. Chang--Roberts ring election at four and five nodes checks type and election correctness. Alternating-bit data/acknowledgement transport at capacities three and four checks type safety; the test provides no delivery or liveness claim. Configurations bound queue-append actions explicitly. We factor selected existential branches into named groups. The six controlled sequences each contain a base, three independent model edits ordered as a revision stream, and restoration of the base. The only historical sequence changes the Chang--Roberts type invariant by removing an unused program label. It uses fixed roots/actions for the two revisions. Full provenance and the configuration generator are in the artifact.
+
+\paragraph{Baselines.}
+\textsc{Full} enumerates every grouped action at each reached state using the same TLC evaluator, exact values, deduplication and fresh predicate checks. \textsc{FreshExact} and \textsc{FreshProj} clear their maps at revision boundaries. \textsc{Exact} and \textsc{Proj} carry valid cache entries. \textsc{Coarse} includes every potentially written slot in the input key even when unread. \textsc{Bounded} limits retention to 1,024 entries across groups. The default cap is 300,000 entries. \textsc{Rows}, \textsc{Repair}, and \textsc{Combined} distinguish adjacency retention, path-based seed repair, and projected fallback. Stock TLC supplies a separate graph and verdict oracle. Its disk-oriented representation and stopping behavior make it unsuitable as an algorithm-isolating timing baseline here.
+
+\paragraph{Correctness evidence.}
+All variants agree with full traversal on reachable-state labels as a set, the complete deduplicated relation, and safety after each revision of the evaluated corpus. Stock TLC runs independently for every case. We check unique state labels and counts; the graph export uses the pinned TLC printer, while in-process equality uses complete values. For a violation, the stock run that stops reports its invariant failure and a separate invariant-free run exports the complete graph for comparison. Our counterexamples replay edges using native TLC enumeration and check the endpoint. The reference and oracle share TLC language semantics; this setup checks the independent traversal, revision bridge, and reuse logic rather than providing an independent language implementation. The test set also includes 64 seeded generated revisions and seven targeted revisions with constant-only invalidation, incompatible state layout and fallback. Overall it covers \CorrectRevisions\ model revisions, of which \PublicRevisions\ are configured public-protocol revisions.
+
+A TLA\textsuperscript{+} model of the witness rule independently computes synchronous closure. TLC enumerates 4,096 two-node revisions over all old and new directed graphs and root sets, and 114,688 three-node cases over every old graph with a fixed old root, up to one edge deletion and addition, and every revised root set. The bounded model checks the mathematical seed rule, rather than the Java program or the source certificate.
+
+\paragraph{Measurement.}
+We used a local Apple M2 Pro with 16\,GiB RAM, macOS 26.0, OpenJDK 21, and one JVM per method/repetition/sequence, with a 2\,GiB heap limit. Method order is shuffled within workload/repetition with a fixed seed. The \RunsPerCase\ repetitions yield \TimedJobs\ timed processes. Jobs have a 120-second budget. Pipeline times include per-revision parsing, preparation and search with counterexample replay, and exclude output serialization and JVM launch. Separate process wall times include launch. The performance workload requires exact closure even for unsafe revisions. Peak process RSS includes JVM overhead and is not a live-cache-size estimate. We report paired ratios \(t_{\mathrm{full}}/t_{\mathrm{method}}\), medians, and 95\% percentile bootstrap intervals over repetitions. Repetitions on one machine describe timing variation on these inputs.
+
+\section{Results}
+\begin{table}[ht]
+\centering\small
+\caption{Full pipeline median in ms, paired speed ratios for selected modes, and projected evaluation fraction. Ratios above one favor the method.}
+\label{tab:time}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Workload & Full ms & Exact & FreshProj & Proj & Rows & Repair & Combined & Proj eval.\ \%\\
+\midrule
+\input{timing-table}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{performance}
+\caption{Paired cumulative pipeline time ratios and group-evaluator counts relative to full traversal. Intervals are bootstrap intervals over paired timed repetitions. The panels include the base-revision cost.}
+\label{fig:performance}
+\end{figure}
+
+\input{interpretation}
+
+\begin{table}[ht]
+\centering\small
+\caption{Median peak process RSS in MiB and maximum retained projected-cache entry count for each sequence.}
+\label{tab:memory}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Workload & Full RSS & Proj RSS & Bounded RSS & Comb.\ RSS & Proj keys & Bounded keys\\
+\midrule
+\input{memory-table}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Threats to validity and limitations}
+The protocol families differ in message representation and state growth, but the number of workloads and historical edits is small. Controlled defects demonstrate mechanism behavior, and they do not estimate real revision frequencies. One historical invariant edit cannot establish operational benefit for a large development team. The alternating-bit property checks representation; the large graph is informative for locality and churn. Distributed deployment guarantees require a separate refinement or conformance argument. Cache certificates are conservative sufficient conditions and deliberately miss semantics-preserving refactors and some TLA\textsuperscript{+} features. The measurement uses a single workstation and same-process revisions with no cache serialization. Exact-label comparison is scoped to the observed printer outputs, with a duplicate check; stock TLC internally uses fingerprints. The mathematics models pure finite action relations and the bounded witness check exercises finitely many small graphs. We make no claim of unbounded safety or a machine-checked Java correctness theorem.
+
+\section{Conclusion}
+A TLC integration can preserve exact finite safety verification while carrying successor computations across supported specification revisions. Projection can yield substantial evaluator savings, particularly when a revision changes reachability and new states still agree on many projected keys. The within-run control is necessary to determine how much of that saving comes from retaining work across edits. Graph rows and witness repair provide a second point in the time/memory tradeoff. The artifact supports replicating these comparisons and adding real action-changing histories.
+
+\paragraph{Research integrity.}
+OpenAI Codex substantially assisted the investigation, artifact, analysis, and drafting. This report requires independent human review before academic submission or presentation. This draft assigns no academic authorship.
+
+\bibliographystyle{plainurl}
+\bibliography{references}
+\appendix
+\input{appendix}
+\end{document}
