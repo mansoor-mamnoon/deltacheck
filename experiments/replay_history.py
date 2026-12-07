@@ -58,9 +58,9 @@ def main():
             if not manifest_path.exists() or json.loads(manifest_path.read_text()) != manifest:
                 raise RuntimeError("This timing cohort has different inputs or binaries. Use a new --work directory.")
         else:
-            manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n")
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     evidence = validate(revisions, folder / "validation")
-    (folder / "correctness.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+    (folder / "correctness.json").write_text(json.dumps(evidence, indent=2) + "\n")
     if args.validate_only:
         return
     randomizer = random.Random(SEED)
