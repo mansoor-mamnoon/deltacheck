@@ -124,7 +124,8 @@ def main():
             numbers.append(macro(f"Mined{key}Faster", comparison["faster"]))
             numbers.append(macro(f"Mined{key}Slower", comparison["slower"]))
             numbers.append(macro(f"Mined{key}Max", fmt(comparison["max"])))
-            numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
+            if comparison["evaluation_geomean"] is not None:
+                numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
     # Any macro the manuscript uses without data yet renders as a visible placeholder.
     import re

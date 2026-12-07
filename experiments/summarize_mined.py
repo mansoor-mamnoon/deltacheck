@@ -68,14 +68,15 @@ def summarize(grouped, correctness):
         ratios = {name: s["warm_ms"][baseline] / s["warm_ms"][candidate]
                   for name, s in per_sequence.items() if s["warm_ms"][candidate] > 0}
         evaluation_ratios = [s["warm_evaluations"][baseline] / s["warm_evaluations"][candidate]
-                             for s in per_sequence.values() if s["warm_evaluations"][candidate] > 0]
+                             for s in per_sequence.values()
+                             if s["warm_evaluations"][candidate] > 0 and s["warm_evaluations"][baseline] > 0]
         values = sorted(ratios.values())
         comparisons[title] = {
             "baseline": baseline, "candidate": candidate, "sequences": len(values),
             "geomean": geomean(values), "median": statistics.median(values) if values else None,
             "min": values[0] if values else None, "max": values[-1] if values else None,
             "faster": sum(v > 1.05 for v in values), "slower": sum(v < 1 / 1.05 for v in values),
-            "evaluation_geomean": geomean(evaluation_ratios),
+            "evaluation_geomean": geomean(evaluation_ratios) if evaluation_ratios else None,
         }
     revisions = sum(s["revisions"] for s in per_sequence.values())
     warm_revisions = sum(s["revisions"] - 1 for s in per_sequence.values())
