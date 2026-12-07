@@ -1,0 +1,42 @@
+\section{Mechanization}
+\label{sec:mechanization}
+
+The theorems of \cref{sec:objects} are proved in a single Lean~4 file of about 300 lines that depends only on Lean's core library (no Mathlib), so that it checks in seconds with a stock toolchain. Sets are predicates and states are total functions from slots to values; the development is parametric in the value type and makes no finiteness assumption, so the reachability results hold for the least fixed point over any state space.
+
+\Cref{tab:lean} lists the theorems. Two hypotheses mark the trusted boundary. \texttt{Projectable} is the semantic obligation the dependency scanner must discharge for each memoized effect, and \texttt{CertSound} states that equal certificates denote equal effect functions. Neither is proved for the Java compiler. We consider this the right split for a tool built on an evaluator, TLC, that has no formal semantics of its own: the mechanization establishes that the \emph{algorithm} is correct for any sound compiler, and differential testing with fault injection (\cref{sec:eval-correctness}) attacks the compiler.
+
+\begin{table}[t]
+\caption{Mechanized theorems (\texttt{theory/lean/DeltaCheck.lean}).}
+\label{tab:lean}
+\small
+\begin{tabular}{@{}lp{0.66\linewidth}@{}}
+\toprule
+Theorem & Statement \\
+\midrule
+\texttt{memo\_restore} & A projected row computed at $s$ and restored at $s'$ agreeing on reads is the successor set of $s'$. \\
+\texttt{raw\_row\_survives\_bound} & Raw rows filtered at lookup give the successors under any target bound. \\
+\texttt{filtered\_row\_unsound} & Filtered rows are not valid across a bound change in general. \\
+\texttt{plan\_correct}, \texttt{memo\_insert} & Fresh guards plus valid effect memo equal the guarded action; recording preserves validity. \\
+\texttt{run\_valid}, \texttt{hit\_correct} & Any sequence of lookups, records and evictions keeps a content-addressed store valid; hits are current results under \texttt{CertSound}. \\
+\texttt{repair\_correct}, \texttt{repair\_verdict} & Closure from retained witnesses equals revised reachability and verdict. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Incremental explicit-state exploration.}
+ISSE~\cite{isse} reuses state-space exploration across versions of Java programs in Java PathFinder. It records the transitions of a previous exploration, uses change information about methods to decide which recorded transitions may be stale, and re-executes those. DeltaCheck shares the reuse-then-retraverse structure, and our row baseline adapts it to TLC values. The difference is the unit of invalidation: ISSE's change marking is at the level of executed code, whereas a TLA+ action has no execution order, and an edit to an enabling condition and an edit to an assignment have different consequences. Guard/effect plans, raw versus filtered rows, and the content-addressed store make this distinction explicit. Regression verification work for software model checkers reuses predicate abstractions~\cite{predicateRegression} or interpolant summaries~\cite{evolcheck,upprover}; these reuse solver-derived artifacts rather than concrete successor sets.
+
+\paragraph{Transition caching and dependency structure.}
+LTSmin's PINS interface exposes read, may-write, must-write and copy dependencies per transition group and caches short transition vectors~\cite{pins}. Our projected rows are the same idea applied inside one model; what we add is the question of validity across revisions, the separation of guards from effects inside a group, and target restrictions. Partial-order reduction and slicing~\cite{por} change what is explored; DeltaCheck explores the full configured graph and uses projection only as a cache key.
+
+\paragraph{Incremental computation.}
+Self-adjusting computation~\cite{selfadjust} maintains a dynamic dependence graph and re-executes only affected computations. Datalog materialization maintenance~\cite{dred} and differential dataflow~\cite{differential} maintain fixed points under input changes, and dynamic reachability~\cite{dynamic} maintains closures under edge updates. These assume that the change is given as a delta on inputs or edges. In our setting the change is a new specification text, and the edge delta is unknown until successors are recomputed; certificates are how we avoid recomputing most of them. Witness repair is a deliberately simple instance of the delete-and-rederive pattern, using a single proof path per state.
+
+\paragraph{Incremental verification of models.}
+Sokolsky and Smolka~\cite{mci} maintain modal mu-calculus checking under edits to an explicit transition system. SiDECAR~\cite{sidecar} gives a syntax-directed framework for incremental verification through attribute grammars. Yin et al.~\cite{yin2025} adapt refinement constraints across changed concurrent programs. Apalache~\cite{apalache} encodes bounded TLA+ checking into SMT and uses incremental solving within a run. Recent TLA+ tooling uses changes to guide testing~\cite{imocket} or to refine specification granularity~\cite{remix}; none of these reuse exact successor sets across specification revisions.
+
+\paragraph{The MongoDB edit.}
+Amayene~\cite{mongoPilot} studied the cost of re-verifying MongoDB's specification history with stock TLC, including the SERVER-47430 edit that we use as a running example. That study motivates the problem; we measure a different question, the work that certified reuse avoids.
