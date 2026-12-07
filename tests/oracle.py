@@ -17,12 +17,90 @@ EDGE = re.compile(r"^(-?\d+) -> (-?\d+) ")
 TOTAL = re.compile(r"([\d,]+) distinct states found, 0 states left on queue")
 
 
+class _Parser:
+    """Parser for TLC's printed values, used to compare labels independently of print order.
+
+    TLC normalizes records, sets and function domains by its string-intern order, which can
+    differ between a JVM that parsed earlier revisions and a fresh stock TLC process. The
+    canonical form sorts record fields, set elements and function pairs; sequences keep order."""
+    TOKEN = re.compile(r'\s*(<<|>>|\|->|:>|@@|"(?:[^"\\]|\\.)*"|-?\d+|[A-Za-z_][\w]*|[\[\](){},])')
+
+    def __init__(self, text):
+        self.tokens, position = [], 0
+        text = text.rstrip()
+        while position < len(text):
+            match = self.TOKEN.match(text, position)
+            if not match:
+                raise ValueError(f"Unexpected value text at {position}: {text[position:position + 40]!r}")
+            self.tokens.append(match[1])
+            position = match.end()
+        self.index = 0
+
+    def peek(self):
+        return self.tokens[self.index] if self.index < len(self.tokens) else None
+
+    def take(self, expected=None):
+        token = self.tokens[self.index]
+        if expected is not None and token != expected:
+            raise ValueError(f"Expected {expected!r}, found {token!r}")
+        self.index += 1
+        return token
+
+    def items(self, close, parse):
+        values = []
+        while self.peek() != close:
+            values.append(parse())
+            if self.peek() == ",":
+                self.take(",")
+        self.take(close)
+        return values
+
+    def value(self):
+        token = self.take()
+        if token == "<<":
+            return "<<" + ", ".join(self.items(">>", self.value)) + ">>"
+        if token == "{":
+            return "{" + ", ".join(sorted(self.items("}", self.value))) + "}"
+        if token == "[":
+            def field():
+                name = self.take()
+                self.take("|->")
+                return f"{name} |-> {self.value()}"
+            return "[" + ", ".join(sorted(self.items("]", field))) + "]"
+        if token == "(":
+            pairs = []
+            while True:
+                key = self.value()
+                self.take(":>")
+                pairs.append(f"{key} :> {self.value()}")
+                if self.peek() == "@@":
+                    self.take("@@")
+                    continue
+                self.take(")")
+                return "(" + " @@ ".join(sorted(pairs)) + ")"
+        return token
+
+
+def canonical(label):
+    """Canonical text of a state label of the form '/\\ x = v' lines (or a single 'x = v')."""
+    parts = re.split(r"(?m)^\s*(?:/\\\s*)?(\w+) = ", label.strip())
+    if len(parts) < 3:
+        return label.strip()
+    assignments = []
+    for name, value in zip(parts[1::2], parts[2::2]):
+        parser = _Parser(value)
+        assignments.append(f"{name} = {parser.value()}")
+        if parser.peek() is not None:
+            raise ValueError(f"Trailing value text in {label!r}")
+    return "\n".join(sorted(assignments))
+
+
 def candidate_graph(path):
     labels, edges, trace = {}, set(), []
     for line in path.read_text().splitlines():
         kind, *fields = line.split("\t")
         if kind == "s":
-            labels[fields[0]] = base64.b64decode(fields[1]).decode().strip()
+            labels[fields[0]] = canonical(base64.b64decode(fields[1]).decode())
         elif kind == "e":
             edges.add(tuple(fields))
         elif kind == "c":
@@ -39,7 +117,7 @@ def stock_graph(path):
         if match:
             node, label = match.groups()
             assert node not in labels
-            labels[node] = re.sub(r'\\([n"\\])', lambda m: {"n": "\n"}.get(m[1], m[1]), label).strip()
+            labels[node] = canonical(re.sub(r'\\([n"\\])', lambda m: {"n": "\n"}.get(m[1], m[1]), label))
             if line.endswith("style = filled]"):
                 initial.add(node)
         match = EDGE.match(line)
