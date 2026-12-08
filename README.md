@@ -14,12 +14,13 @@ reverts.
 | Evidence | Result |
 | --- | --- |
 | Lean 4 proofs | Reuse algorithms, plus soundness of the read/copy analysis and certificates for a TLA+ action core, with no `sorry` and standard axioms only ([theory/lean](theory/lean/README.md)) |
-| Differential suite | 148 revisions in 16 series × 10 modes agree with stock TLC on states, edges and verdicts |
+| Differential suite | 152 revisions in 17 series × 12 modes (incl. graph reuse and adaptive) agree with stock TLC on states, edges and verdicts |
 | Fault injection | 15 of 16 mutants killed; the survivor is believed equivalent |
 | Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
-| MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
+| MongoDB SERVER-47430 (reduced) | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection (same engine) |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
-| Scale | Exact compact state store: MongoDB MoveRange at its committed configuration, unreduced (8,497,872 states), matches stock TLC's count. Committed-configuration runs of SERVER-45853 and SERVER-47430 are in [results/large](results/large/) |
+| Scale | Exact compact state store: MongoDB MoveRange at its committed configuration, unreduced (8,497,872 states), matches stock TLC's count. SERVER-45853 (371,368 states, invariant-only edit): child re-check 5.4 s with graph reuse/`auto` vs 108 s stock TLC (1 worker) and 37 s (8 workers); retained projection 33 s. SERVER-47430 at its committed configuration (22.0M / 14.4M states): stock TLC 2,780 s / 2,065 s (1 worker); DeltaCheck runs in progress ([results/large](results/large/)) |
+| Resident TLC | Not a sound baseline: a second in-process TLC run reuses the first revision ([experiments/resident_tlc](experiments/resident_tlc/README.md)) |
 | Real edits | Every re-check of 122 mined histories classified from certificates ([results/mined/edit-classes-all.json](results/mined/edit-classes-all.json)) |
 
 Acceptance at any venue is decided by peer review.
