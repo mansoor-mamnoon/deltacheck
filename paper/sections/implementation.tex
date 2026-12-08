@@ -1,7 +1,7 @@
 \section{Implementation}
 \label{sec:implementation}
 
-DeltaCheck is about 1,500 lines of Java on top of the unmodified TLC~1.8.0 JAR (pinned by SHA-256). It uses SANY for parsing and resolution and TLC's \texttt{FastTool} for initial states, per-action successor enumeration under an explicit evaluation context, invariant and constraint evaluation. A revision sequence is checked in one JVM, so that the store lives in memory; in an editor integration, the same process would stay alive across saves.
+DeltaCheck is about 1,700 lines of Java on top of the unmodified TLC~1.8.0 JAR (pinned by SHA-256). It uses SANY for parsing and resolution and TLC's \texttt{FastTool} for initial states, per-action successor enumeration under an explicit evaluation context, invariant and constraint evaluation. A revision sequence is checked in one JVM, so that the store lives in memory; in an editor integration, the same process would stay alive across saves.
 
 \paragraph{Modes.}
 To separate the objects of \cref{sec:objects} experimentally, the checker exposes ten modes over one traversal engine: \emph{full} (no reuse), \emph{fresh} and \emph{retained} variants of exact and projected rows (fresh variants clear the store before each revision and thus measure within-run memoization only), a coarse-projection ablation that keys on every potentially written slot, a bounded-capacity table, adjacency-row reuse (\emph{rows}), witness \emph{repair}, and \emph{combined} (retained projection with repair). Guard/effect plans, the whole-action table in front of them, target factoring and content addressing are on by default and can each be disabled.
