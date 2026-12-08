@@ -29,11 +29,13 @@ Branch `oopsla/submission` (merged into `main`), 8 December 2026.
   configuration (22.0M/14.4M states): with object tables DeltaCheck ran out of memory on 16 GiB;
   with interned tables it completes (6.5 GiB peak), matches TLC's state counts, and the
   guard-only child re-check evaluates no action, in 1,100 s against 2,065 s (TLC, 1 worker) and
-  512 s (TLC, 8 workers). The rest is table lookups and the exact store.
+  512 s (TLC, 8 workers). But a cold fresh-projected child run is faster still (935 s, 647k
+  evaluations; full traversal 2,004 s): at this scale projection pays, retention does not,
+  because lookups and the exact store dominate and evaluation is cheap.
 - **Negative results kept:** TiDB (edits rewrite the main actions, so reuse does not pay); all 9
   targeted guard-edit re-checks at committed configurations exceeded the budget; retained
   projection alone does not beat 8-worker TLC on SERVER-45853; resident TLC is not a sound
   baseline.
 - **Not claimed:** temporal properties, symmetry, action constraints, a measured benefit of
-  guard/effect plans at full scale, or acceptance at any venue. The manuscript discloses
+  a time benefit of retention or guard/effect plans at full scale (measured: none on SERVER-47430), or acceptance at any venue. The manuscript discloses
   generative-AI assistance ([literature/integrity.md](literature/integrity.md)).
