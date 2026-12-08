@@ -32,13 +32,17 @@ MUTANTS = {
     "filtered-without-predicate-reads": "the filtered-row key omits slots the target restriction reads from the source",
     "primed-copy-not-read": "a copied variable read only through its prime (x' = y' with UNCHANGED y) is left out of the read set",
     "ignore-value-overrides": "a definition replaced by a configured value is certified by its text instead of the value",
+    "interned-no-witness": "interned tables encode an effect key without its witness values",
 }
+# Mutants of code that is only active under an option run with that option.
+MUTANT_OPTIONS = {"interned-no-witness": "-Ddeltacheck.internedTables=true"}
 SERIES = ["witnesses", "primed", "keys", "configuration", "modules", "constraints", "bounds", "targeted", "random",
           "twophase-4", "ring-4", "ab-3", "ring-history"]
 
 
 def run(mutant, work):
-    environment = dict(os.environ, DELTACHECK_JAVA_OPTS=f"-Ddeltacheck.mutant={mutant}")
+    options = f"-Ddeltacheck.mutant={mutant} {MUTANT_OPTIONS.get(mutant, '')}".strip()
+    environment = dict(os.environ, DELTACHECK_JAVA_OPTS=options)
     for series in SERIES:
         started = time.monotonic()
         result = subprocess.run(
