@@ -122,7 +122,9 @@ def large_table(records):
                 revs = r["revisions"]
                 lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & {thousands(revs[-1]['states'])} & "
                              f"{revs[0]['total_ms']/1000:.0f} & {revs[1]['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
-        commit = {r["revision"]: r for r in rows if r["runner"] == "process-per-revision"}
+        if any(r["runner"] == "process-per-revision" and r.get("status") == "failed" for r in rows):
+            lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{did not complete (exceeded 16\\,GiB RAM)}}\\\\")
+        commit = {r["revision"]: r for r in rows if r["runner"] == "process-per-revision" and "revisions" in r}
         if 0 in commit and 1 in commit:
             lines.append(f"{name} & DeltaCheck commit workflow & {thousands(commit[1]['revisions'][0]['states'])} & "
                          f"{commit[0]['wall_s']:.0f} & {commit[1]['wall_s']:.1f} & {max(commit[0]['rss_bytes'] or 0, commit[1]['rss_bytes'] or 0)/2**30:.1f}\\\\")
@@ -239,6 +241,8 @@ def main():
         for workload, prefix in (("mongo-server47430", "LargeMongo"), ("mongo-server45853", "LargeRaft")):
             rows = large.get(workload, [])
             for r in rows:
+                if r["runner"].startswith("stock") and r["revision"] == 0:
+                    numbers.append(macro(f"{prefix}ParentStates", thousands(r["states"] or 0)))
                 if r["runner"].startswith("stock") and r["revision"] == 1:
                     tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
                     numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
@@ -249,7 +253,7 @@ def main():
                     numbers.append(macro(f"{prefix}{tag}Child", f"{child['total_ms'] / 1000:.1f}"))
                     numbers.append(macro(f"{prefix}{tag}ChildEvals", thousands(child["evaluations"])))
                     numbers.append(macro(f"{prefix}{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
-                if r["runner"] == "process-per-revision" and r["revision"] == 1:
+                if r["runner"] == "process-per-revision" and r["revision"] == 1 and "revisions" in r:
                     numbers.append(macro(f"{prefix}CommitChild", f"{r['wall_s']:.1f}"))
                     persist = r["revisions"][0].get("persist") or {}
                     numbers.append(macro(f"{prefix}CommitIo", f"{persist.get('io_ms', 0) / 1000:.1f}"))
