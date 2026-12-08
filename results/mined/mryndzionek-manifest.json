@@ -1,0 +1,59 @@
+{
+  "summary": {
+    "source": "mryndzionek",
+    "repository": "https://github.com/mryndzionek/tlaplus_specs.git",
+    "commit": "4984ba698693b169a9ecf797f28ef4c8c3e628ab",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 2,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "Scheduler.cfg",
+      "module": "Scheduler.tla",
+      "commits": 36,
+      "revisions": [
+        {
+          "commit": "604ca05f83b6ca52468e2acc963af388b36fc011",
+          "module": "Scheduler/000-604ca05f83/Scheduler.tla",
+          "config": "Scheduler/000-604ca05f83/Scheduler.cfg",
+          "states": 8568,
+          "violations": 0,
+          "dependencies": [],
+          "fingerprint": "dee6d120a42c4b46b6df0479bd1bdf311a34af0004bca6724a0bc3f2dbb37a3c",
+          "module_sha256": "ede5eaf26c36709093833f5fbe4d9acf9b520ce03909a07d0f8f39dbfb163d49",
+          "config_sha256": "4a2f0a321216b08401adc31aa3d1bd26ca4bffc14d1439463103b09ef59d92d5"
+        }
+      ],
+      "skipped": {
+        "4984ba698693b169a9ecf797f28ef4c8c3e628ab": "unchanged inputs"
+      }
+    },
+    {
+      "config": "Watchdog.cfg",
+      "module": "Watchdog.tla",
+      "commits": 36,
+      "revisions": [
+        {
+          "commit": "3504ff61c5e39717b79436de802da1fecf93f668",
+          "module": "Watchdog/000-3504ff61c5/Watchdog.tla",
+          "config": "Watchdog/000-3504ff61c5/Watchdog.cfg",
+          "states": 1488,
+          "violations": 0,
+          "dependencies": [],
+          "fingerprint": "30b1516b7327fa902fdc7bd4967d258daaaea592a05b870aa09c6d8ed0106d64",
+          "module_sha256": "a7ee0aad3ec9a6b4170b6a192c7c83dff4b82f43c378f8ff30d07d4875424cef",
+          "config_sha256": "3a750df079d873da0d10c4174b8f0703de4401e2d8e660b1414dc7bdc65f7200"
+        }
+      ],
+      "skipped": {
+        "604ca05f83b6ca52468e2acc963af388b36fc011": "unchanged inputs",
+        "4984ba698693b169a9ecf797f28ef4c8c3e628ab": "unchanged inputs"
+      }
+    }
+  ],
+  "rejected": {}
+}

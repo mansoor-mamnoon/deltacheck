@@ -1,0 +1,173 @@
+{
+  "summary": {
+    "source": "vanlightly-kafka",
+    "repository": "https://github.com/Vanlightly/kafka-tlaplus.git",
+    "commit": "823615e8a0962d0160c11d9affb2576c56b7c054",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 9,
+    "sequences": 1,
+    "revisions": 3
+  },
+  "sequences": [
+    {
+      "config": "groupprotocol/consumer_group_protocol_kip_848_v2.cfg",
+      "module": "groupprotocol/consumer_group_protocol_kip_848_v2.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "e2f92c4fb677d888e65aefe3f283e6751ea1e10f": "***Parse Error***"
+      }
+    },
+    {
+      "config": "kafka_data_replication/kraft/kip-966/kafka_replication_kip_966.cfg",
+      "module": "kafka_data_replication/kraft/kip-966/kafka_replication_kip_966.tla",
+      "commits": 20,
+      "revisions": [],
+      "skipped": {
+        "4634334ef7143a0d1b4cc29ed44be867ec9d18f6": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "853bca9112f9d4de11307008da357d9c0e0197f8": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "74ea879c9792c0c761193beacc3d3bd8a0ea38d0": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "0f740c7795537ecba3e674a8561848f963e73a6b": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "30615452bda3cba2e3c66e0327de4f892dbfd60b": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "99964b3c038d3515bc12e05e3e7968c913b42b8d": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "10afe7ee48a4c5a62e9fe8955efbf30a8a56aae6": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "9631337c439d9adf71999cc0655c3a86501060d3": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "2cfb4f87c61a4f6776bfaf0d5b9931bcb6799324": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "e01cfd9ed1ae7b854d97963930f4365a6f57c0c5": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966",
+        "2ae3c24c91f63111d8abc22b4cab993860350c9a": "Fatal errors while parsing TLA+ spec in file kafka_replication_kip_966"
+      }
+    },
+    {
+      "config": "kafka_data_replication/kraft/v3.5/kafka_replication_v3_5.cfg",
+      "module": "kafka_data_replication/kraft/v3.5/kafka_replication_v3_5.tla",
+      "commits": 20,
+      "revisions": [],
+      "skipped": {
+        "fd581ec3e634289d65c69ffce5862d2456620c4a": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"tla2sany.semantic.SemanticNode.getKind()\" because \"<parameter1>\" is null",
+        "9d5b876dc6b0486f680e6af26ed2a9e3bf50a43e": "Semantic errors:",
+        "a459be288f2638be13c7f2b1e9b5670cfbf2e7b6": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"tla2sany.semantic.SemanticNode.getKind()\" because \"<parameter1>\" is null",
+        "9d3e20f4fec483804b17e188bd22cff345552f8f": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"tla2sany.semantic.SemanticNode.getKind()\" because \"<parameter1>\" is null",
+        "4634334ef7143a0d1b4cc29ed44be867ec9d18f6": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "853bca9112f9d4de11307008da357d9c0e0197f8": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "74ea879c9792c0c761193beacc3d3bd8a0ea38d0": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "0f740c7795537ecba3e674a8561848f963e73a6b": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "30615452bda3cba2e3c66e0327de4f892dbfd60b": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "99964b3c038d3515bc12e05e3e7968c913b42b8d": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "10afe7ee48a4c5a62e9fe8955efbf30a8a56aae6": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "9631337c439d9adf71999cc0655c3a86501060d3": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "2cfb4f87c61a4f6776bfaf0d5b9931bcb6799324": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "e01cfd9ed1ae7b854d97963930f4365a6f57c0c5": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5",
+        "2ae3c24c91f63111d8abc22b4cab993860350c9a": "Fatal errors while parsing TLA+ spec in file kafka_replication_v3_5"
+      }
+    },
+    {
+      "config": "kraft/kip_853/kraft_kip_853.cfg",
+      "module": "kraft/kip_853/kraft_kip_853.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "c9dba231988a1ec5c39d04efa1a4dcac1e479e9f": "Fatal errors while parsing TLA+ spec in file kraft_kip_853",
+        "c51682468179bb73de87be9c580dd0546edca041": "Fatal errors while parsing TLA+ spec in file kraft_kip_853",
+        "8110081a0988d4b524871107844658dd5c351e98": "Fatal errors while parsing TLA+ spec in file kraft_kip_853"
+      }
+    },
+    {
+      "config": "kraft/kip_996/kraft_kip_996.cfg",
+      "module": "kraft/kip_996/kraft_kip_996.tla",
+      "commits": 15,
+      "revisions": [],
+      "skipped": {
+        "b1c5f7413742388804ae0a3ea73762c3b087075d": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "bf692535262866000052697a459c1df82f577093": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "d44b6fcd683905f6e2dc835cef0c0ce663c5eba7": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "82dbf14177d0fc02d6300cf640dd65318e5af088": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "76d2e30dc2c9f1ea9b0d4370c07b3a0acb6ee31f": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "b0b4d418de56a7ad58a001358abbf742d95304c5": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "c51682468179bb73de87be9c580dd0546edca041": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "e043a65c31b5a7a47d801c972dc401a006b47526": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "9b2600d1cd5c65930d666b12792d47362b64c015": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "421f170ba4bd8c5eceb36b88b47901ee3d9c3d2a": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "42dd2f438d75b14108fc59ff60fd67b9ec9c8f4c": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "a2ba5f38921b8b2b4ca70fa7e73d7440a134662e": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "8110081a0988d4b524871107844658dd5c351e98": "Fatal errors while parsing TLA+ spec in file kraft_kip_996",
+        "823615e8a0962d0160c11d9affb2576c56b7c054": "Fatal errors while parsing TLA+ spec in file kraft_kip_996"
+      }
+    },
+    {
+      "config": "transactions/diary/01_InitPidRequest/tlaplus/kafka_transactions.cfg",
+      "module": "transactions/diary/01_InitPidRequest/tlaplus/kafka_transactions.tla",
+      "commits": 2,
+      "revisions": [],
+      "skipped": {
+        "9f1a1c88dbb2059419bee8028cc2cce193ce374c": "Fatal errors while parsing TLA+ spec in file kafka_transactions",
+        "c9a6d09f686c16686996cadb5144be9fae37211b": "Fatal errors while parsing TLA+ spec in file kafka_transactions"
+      }
+    },
+    {
+      "config": "transactions/diary/02_AddPartitionsToTxn/tlaplus/kafka_transactions.cfg",
+      "module": "transactions/diary/02_AddPartitionsToTxn/tlaplus/kafka_transactions.tla",
+      "commits": 6,
+      "revisions": [
+        {
+          "commit": "f3645f101b5008809548601f1774a49fbfb4c329",
+          "module": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/000-f3645f101b/kafka_transactions.tla",
+          "config": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/000-f3645f101b/kafka_transactions.cfg",
+          "states": 10897,
+          "violations": 0,
+          "dependencies": [
+            "FiniteSetsExt",
+            "Folds",
+            "Functions",
+            "network"
+          ],
+          "fingerprint": "ec7e94f8c37c1a38bcbbe8311cc322ce9b1795ebcd0cc87251dda330950083aa",
+          "module_sha256": "699d47637f22f075e5ec4b5863afbc2168516e2a3f8985d2ba1b9d55dbb8abe5",
+          "config_sha256": "ce572450c39ebf5602493558f71c7ec1e47b1870ea225bc10c2304c8ef761d19"
+        },
+        {
+          "commit": "b4c8a64dbb198dfe9c68d4748b4e81f1e95f13f2",
+          "module": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/001-b4c8a64dbb/kafka_transactions.tla",
+          "config": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/001-b4c8a64dbb/kafka_transactions.cfg",
+          "states": 10897,
+          "violations": 0,
+          "dependencies": [
+            "FiniteSetsExt",
+            "Folds",
+            "Functions",
+            "network"
+          ],
+          "fingerprint": "72258e0922f1995d04ea17ea79ef692e4c408409663cd28febc88f4e8790e19e",
+          "module_sha256": "f50fa1cdb16fb2d3799c2efe0816c09fde4accc9016db35ec4aabbf4fd8271e3",
+          "config_sha256": "ce572450c39ebf5602493558f71c7ec1e47b1870ea225bc10c2304c8ef761d19"
+        },
+        {
+          "commit": "4fdbf0f595a2f95ce8b6b9d600b0a7044ef19439",
+          "module": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/002-4fdbf0f595/kafka_transactions.tla",
+          "config": "transactions__diary__02_AddPartitionsToTxn__tlaplus__kafka_transactions/002-4fdbf0f595/kafka_transactions.cfg",
+          "states": 10897,
+          "violations": 0,
+          "dependencies": [
+            "FiniteSetsExt",
+            "Folds",
+            "Functions",
+            "network"
+          ],
+          "fingerprint": "9243e871ea71093cf2497007e49820014acbcacc989ed751923b5adfbfa98b4e",
+          "module_sha256": "f50fa1cdb16fb2d3799c2efe0816c09fde4accc9016db35ec4aabbf4fd8271e3",
+          "config_sha256": "ad3b23c89706392836e2357fbd519bf3279499cee689023a7479a4987da41d2b"
+        }
+      ],
+      "skipped": {
+        "9f1a1c88dbb2059419bee8028cc2cce193ce374c": "Fatal errors while parsing TLA+ spec in file kafka_transactions",
+        "c9a6d09f686c16686996cadb5144be9fae37211b": "Fatal errors while parsing TLA+ spec in file kafka_transactions",
+        "8fd5b10fccd573b835f6de6e10ee080757847660": "configuration absent at this commit"
+      }
+    }
+  ],
+  "rejected": {
+    "kraft/kip_853/model_liveness.cfg": "no module with the configuration's name",
+    "kraft/kip_996/model_liveness.cfg": "no module with the configuration's name"
+  }
+}

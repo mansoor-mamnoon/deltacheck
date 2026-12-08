@@ -1,0 +1,17 @@
+{
+  "summary": {
+    "source": "fpaxos",
+    "repository": "https://github.com/fpaxos/fpaxos-tlaplus.git",
+    "commit": "ca5e524b7942c8d5db2cb713e8c9b68ddd049e47",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 1,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [],
+  "rejected": {
+    "MCFPaxos.cfg": "no module with the configuration's name"
+  }
+}
