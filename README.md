@@ -109,6 +109,13 @@ includes a negative control that exposes stale filtered adjacency. See
   `-continue`, with one worker and with automatic workers.
 - **Library imports.** CommunityModules and TLAPS imports are resolved from pinned
   sources, so the checker and stock TLC evaluate the same TLA+ definitions.
+- **Certification coverage on real specs.** Diagnosing the mined corpus showed that only
+  2.4% of action groups were certified. Whole revisions fell back over tabs, quantified
+  `Next` disjuncts, configuration overrides, instances, or constants declared in other
+  modules. Every `Next` disjunct is now a group. Overrides (`C <- D`, `D = value`) are
+  part of certificates. Instance-derived definitions fall back per group, and lines with
+  tabs or non-ASCII text are sliced whole. `-Ddeltacheck.debug=true` prints a
+  `DC_FALLBACK` reason. A configuration series and two new mutants cover these cases.
 - **Soundness regression found and fixed.** The full differential suite caught an early
   version of the guard planner that omitted inline effect text from certificates. A
   dedicated witness series now reproduces that failure when the fix is reverted.
