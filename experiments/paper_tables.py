@@ -118,9 +118,20 @@ def large_table(records):
             if r["runner"] == "resident" and "revisions" not in r:
                 lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
                 continue
+            if "mode" not in r or r["runner"].startswith("stock"):
+                continue
+            label = r["mode"].replace("_", " ") + (" (interned)" if r.get("tables") == "interned" else "")
+            if r["runner"] == "cold-child" and "revisions" in r:
+                child = r["revisions"][0]
+                lines.append(f"{name} & DeltaCheck {label}, child only & {thousands(child['states'])} & -- & "
+                             f"{child['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
+                continue
+            if r["runner"] == "cold-child":
+                lines.append(f"{name} & DeltaCheck {label}, child only & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
+                continue
             if r["runner"] == "resident":
                 revs = r["revisions"]
-                lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & {thousands(revs[-1]['states'])} & "
+                lines.append(f"{name} & DeltaCheck {label} & {thousands(revs[-1]['states'])} & "
                              f"{revs[0]['total_ms']/1000:.0f} & {revs[1]['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
         if any(r["runner"] == "process-per-revision" and r.get("status") == "failed" for r in rows):
             lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{did not complete (exceeded 16\\,GiB RAM)}}\\\\")
@@ -253,6 +264,12 @@ def main():
                     tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
                     numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
                     numbers.append(macro(f"{prefix}States", thousands(r["states"] or 0)))
+                if r["runner"] == "cold-child" and "revisions" in r:
+                    tag = "".join(w.capitalize() for w in r["mode"].split("_"))
+                    child = r["revisions"][0]
+                    numbers.append(macro(f"{prefix}Cold{tag}Child", f"{child['total_ms'] / 1000:.0f}"))
+                    numbers.append(macro(f"{prefix}Cold{tag}ChildEvals", thousands(child["evaluations"])))
+                    numbers.append(macro(f"{prefix}Cold{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
                 if r["runner"] == "resident" and "revisions" in r:
                     tag = "".join(w.capitalize() for w in r["mode"].split("_"))
                     child = r["revisions"][1]
