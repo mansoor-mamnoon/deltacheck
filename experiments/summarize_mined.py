@@ -14,15 +14,19 @@ import statistics
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPARISONS = (
+    ("Commit workflow vs. stock TLC", "stock_tlc", "projected_commit"),
+    ("Commit workflow vs. cold DeltaCheck", "full_commit", "projected_commit"),
+    ("Graph reuse vs. full", "full", "graph"),
+    ("Adaptive vs. fresh projection", "fresh_projected", "auto"),
+    ("Adaptive vs. full", "full", "auto"),
+    ("Projected vs. graph reuse", "graph", "projected"),
     ("Projected vs. stock TLC", "stock_tlc", "projected"),
-    ("Combined vs. stock TLC", "stock_tlc", "combined"),
     ("Retention", "fresh_projected", "projected"),
     ("Projected vs. full", "full", "projected"),
-    ("Combined vs. full", "full", "combined"),
     ("Guard plans (retained)", "projected_no_guards", "projected"),
-    ("Guard plans (fresh)", "fresh_projected_no_guards", "fresh_projected"),
     ("Content addressing", "projected_by_name", "projected"),
     ("Whole-action table first", "projected_plan_only", "projected"),
+    ("Filtered rows", "projected_no_filtered", "projected"),
 )
 
 
@@ -39,7 +43,50 @@ def load(path):
 
 
 def warm(rows, field="total_ms"):
-    return statistics.median(sum(r[field] for r in row["revisions"][1:]) for row in rows)
+    """Median over repetitions of the time after the first revision. A process-per-revision run
+    counts each revision's whole process (JVM start-up, cache I/O), like stock TLC's rows."""
+    def cost(r):
+        return r.get("process_wall_ms", r[field])
+    return statistics.median(sum(cost(r) for r in row["revisions"][1:]) for row in rows)
+
+
+def edit_class(edit):
+    """One semantic class per re-check, from the certificate comparison of DC_EDIT."""
+    if edit.get("uncertified") and edit["uncertified"] == edit["groups"]:
+        return "outside certified fragment"
+    if edit.get("revert_of", -1) >= 0:
+        return "revert to an earlier revision"
+    if edit["added"] or edit["removed"]:
+        return "actions added or removed"
+    if edit["changed"]:
+        return "action edited"
+    if edit["guard_only"]:
+        return "guard-only edit"
+    if edit["restriction"] or edit["constraints_changed"]:
+        return "bound or constraint edit"
+    if edit["renamed"]:
+        return "rename only"
+    if edit["init_changed"]:
+        return "initial predicate edit"
+    if edit["invariants_changed"]:
+        return "invariant-only edit"
+    return "no semantic change to certified objects"
+
+
+def edit_breakdown(grouped):
+    """Classify every re-check once (edits are identical across modes and repetitions)."""
+    from collections import Counter
+    classes, zero = Counter(), Counter()
+    for name, variants in grouped.items():
+        rows = variants.get("projected")
+        if not rows or "edit" not in rows[0]["revisions"][0]:
+            continue
+        for revision in rows[0]["revisions"][1:]:
+            label = edit_class(revision["edit"])
+            classes[label] += 1
+            if revision["evaluations"] == 0:
+                zero[label] += 1
+    return {"recheck_classes": dict(classes), "zero_evaluation_by_class": dict(zero)}
 
 
 def summarize(grouped, correctness):
@@ -90,7 +137,9 @@ def summarize(grouped, correctness):
         "zero_evaluation_revisions": sum(s["zero_evaluation_revisions"] for s in per_sequence.values()),
         "stock_tlc_revisions": sum(s["stock_tlc_revisions"] for s in per_sequence.values()),
     }
-    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence}
+    repetitions = min((len(rows) for variants in grouped.values() for rows in variants.values()), default=0)
+    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence,
+            "edits": edit_breakdown(grouped), "repetitions": repetitions}
 
 
 def latex(summary):

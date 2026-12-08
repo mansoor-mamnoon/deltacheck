@@ -1,49 +1,65 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We evaluate four questions.
+We evaluate six questions.
 \begin{description}
   \item[RQ1] Is DeltaCheck sound in practice, and can its test oracle detect certificate faults?
-  \item[RQ2] On real specification histories, how much of each revision is covered by certified objects, and how much re-verification work does reuse avoid?
-  \item[RQ3] What does each object contribute? We ablate guard/effect plans, content addressing and target factoring.
-  \item[RQ4] On historical protocol fixes, where does the benefit come from, and what does it cost?
+  \item[RQ2] What do real specification edits look like through the lens of certificates?
+  \item[RQ3] How much re-verification work does reuse avoid on real histories, compared with the same checker run fresh, with a trivial graph-reuse baseline, and with stock TLC?
+  \item[RQ4] What does each mechanism contribute, and on which edits?
+  \item[RQ5] Does exact, certified reuse scale to committed industrial configurations with millions of states?
+  \item[RQ6] Where does the remaining time go?
 \end{description}
 
 \paragraph{Setup.}
-All measurements use one Apple M2 Pro (12 cores, 16\,GiB), macOS~26, OpenJDK~21.0.3 with \texttt{-Xmx2g} and the parallel collector, and TLC~1.8.0. Every timed job checks a whole revision sequence in one fresh JVM with graph export disabled; methods run in seeded random order and we report medians over repetitions: seven for MongoDB and FLASH, three for TiDB and two for each of the 53 mined sequences, every repetition timing all variants. \emph{Warm} time is the in-process time of every revision after the first, i.e.\ the work after each commit; ratios are baseline over candidate, so values above one mean that the candidate is faster. Fresh projection, which uses plans and projection within a revision but clears the store before each revision, isolates the benefit of \emph{retention} across revisions from within-run memoization.
+All measurements use one Apple M2 Pro (12 cores, 16\,GiB), macOS~26, OpenJDK~21.0.3 with the parallel collector, and TLC~1.8.0. The machine is a shared workstation; we could not guarantee that it was idle, and we state below where that matters. Every timed job checks a whole revision sequence in one fresh JVM with graph export disabled; methods run in seeded random order within each repetition, and we report medians over the repetitions stated with each result (\MinedRepeat{} per mined sequence; the historical cases use seven for MongoDB and FLASH and three for TiDB; the large configurations of RQ5 one). \emph{Warm} time is the time of every revision after the first, i.e.\ the work after each commit; ratios are baseline over candidate, so values above one mean that the candidate is faster. We distinguish two workflows. In the \emph{resident} workflow one process checks successive revisions, as an editor integration would. In the \emph{commit} workflow every revision is checked by a new JVM that loads and saves the persistent store (\cref{sec:implementation}), so its time includes JVM start-up and cache I/O exactly as stock TLC's per-revision runs do. \emph{Fresh projection} uses plans and projection within a revision but clears the store before each revision; comparing with it isolates the benefit of retaining work across revisions from within-run memoization.
 
 \subsection{RQ1: Soundness}
 \label{sec:eval-correctness}
 
 \paragraph{Differential testing.}
-For every revision of every workload, each of the ten modes must produce the same set of reachable states, the same edge set and the same verdict as full traversal, and full traversal must match a separate stock TLC process that dumps its complete state graph. When stock TLC stops at a violation, we re-run it without invariants to obtain the full graph and check that DeltaCheck's counterexample is a path in it. The controlled suite has \SuiteRevisions{} revisions in \SuiteSeries{} series: three public protocol families at two scales (30 revisions), the historical Chang--Roberts edit (2), 64 seeded random revisions with constant, helper and fallback edits, and eight targeted series (52 revisions) for initial-state, constant and schema edits, target bounds, guard/effect plans, key layouts, multi-module edits, TLC constraints, TLC operators, and configuration overrides with instances. All modes agree on all revisions. Every mined revision in RQ2 and every historical revision in RQ4 is validated in the same way before it is timed.
+For every revision of every workload, each mode must produce the same set of reachable states, the same edge set and the same verdict as full traversal, and full traversal must match a separate stock TLC process that dumps its complete state graph. When stock TLC stops at a violation, we re-run it without invariants to obtain the full graph and check that DeltaCheck's counterexample is a path in it. The controlled suite has \SuiteRevisions{} revisions in \SuiteSeries{} series: three public protocol families at two scales (30 revisions), the historical Chang--Roberts edit (2), 64 seeded random revisions with constant, helper and fallback edits, and targeted series for initial-state, constant and schema edits, target bounds, guard/effect plans, key layouts, primed dependencies, multi-module edits, TLC constraints, TLC operators, and configuration overrides with instances. All modes agree on all revisions. The same suite passes with the compact state store (the eight modes that run on it) and with every revision checked by its own JVM through the persistent store. Every mined revision in RQ2--RQ4 is validated against stock TLC before it is timed; the large workloads of RQ5 are checked against stock TLC by distinct-state counts and verdicts, because their graphs are too large to compare edge by edge.
 
-\paragraph{A bug found.}
-An early version of the planner certified an effect by the definitions it referenced but not by the text of inline effect conjuncts. In TwoPhase, \texttt{RMRcvCommitMsg} and \texttt{RMRcvAbortMsg} then received equal certificates and shared a table; the differential suite reported missing edges in exact mode on the first affected revision, and delta-debugging over the revision sequence reduced the input to a single revision. Certificates now contain every effect conjunct's text and a descriptor of every key position.
+\paragraph{Two bugs found.}
+Testing found the first: an early planner certified an effect by the definitions it referenced but not by the text of inline effect conjuncts, so two actions of TwoPhase shared a table; the suite reported missing edges, and delta-debugging reduced the failure to a single revision. Formalization found the second (\cref{sec:mechanization}): an action such as \verb|UNCHANGED y /\ x' = y'| reads the source value of $y$ through its copy, but the scanner treated a primed variable as no read, and projected modes reached 6 of the 10 states of a small model. The scanner now counts a variable that is both copied and primed as read, and a dedicated series covers copies through aliases, chains through assigned variables and planned actions.
 
 \paragraph{Fault injection.}
-To test whether the oracle would catch such faults, we implemented \MutantsTotal{} mutants, each weakening one obligation of the compiler or the store (\cref{tab:mutants}). The suite kills \MutantsKilled{}. Our first campaign left the key-descriptor mutant alive; we added a series in which two actions have identical effect text with quantifiers in opposite order, which kills it. The surviving mutant drops the module qualifier of source slices. We believe it is equivalent: a certificate contains the transitive text of every definition it reaches, and modules combined by \texttt{EXTENDS} share one namespace, so equal transitive text denotes the same operator. The qualifier is kept as defense in depth.
+To test whether the oracle would catch such faults, we implemented \MutantsTotal{} mutants, each weakening one obligation of the compiler, the store, the plans or the graph baseline (\cref{tab:mutants}). The suite kills \MutantsKilled{}. The surviving mutant drops the module qualifier of source slices. We believe it is equivalent: a certificate contains the transitive text of every definition it reaches, and modules combined by \texttt{EXTENDS} share one namespace, so equal transitive text denotes the same operator. The qualifier is kept as defense in depth.
 
 \begin{table}[t]
-\caption{Certificate and store mutants and the first series that detects each. $^\dagger$Believed equivalent (see text).}
+\caption{Mutants and the first series that detects each. $^\dagger$Believed equivalent (see text).}
 \label{tab:mutants}
 \small
 \input{generated/mutants-table}
 \end{table}
 
-\subsection{RQ2: Real Specification Histories}
-\label{sec:eval-mined}
+\subsection{RQ2: What Real Edits Look Like}
+\label{sec:eval-edits}
 
 \paragraph{Corpus.}
-We mined four pinned repositories: the TLA+ Examples collection, MongoDB's server repository (whose specifications moved directories during their history), PingCAP's TLA+ repository and etcd's Raft. For every TLC configuration at the pinned commit, the miner takes every commit that touched the specification's directory, following renames, materializes the module and every module it imports at that commit (resolving CommunityModules and TLAPS imports from pinned sources), normalizes the configuration to the supported fragment by selecting \texttt{INIT}/\texttt{NEXT} from \texttt{SPECIFICATION} and dropping temporal properties and symmetry, discards byte-identical inputs, and keeps revisions that full traversal finishes within 250,000 states and 60 seconds. This yields \MinedSequences{} sequences with \MinedRevisions{} revisions, of which \MinedWarmRevisions{} are re-checks after a commit. All of them come from the Examples collection and PingCAP's repository: MongoDB's committed configurations exceed our state budget (which is why \cref{sec:overview} uses a reduced configuration), and etcd's use \texttt{VIEW} or action constraints, which DeltaCheck does not support. The miner records the reason for every skipped revision; the most common are an unchanged input, a budget overrun, and a configuration outside the supported fragment. Every one of them is validated against stock TLC in eight modes before timing.
+We mined pinned repositories: the TLA+ Examples collection, MongoDB's server repository (whose specifications moved directories during their history), PingCAP's TLA+ repository, etcd's Raft, Vanlightly's Kafka, Raft, BookKeeper and VSR specifications, a Ceph consensus specification, FPaxos, and a personal collection of specifications. For every TLC configuration at the pinned commit, the miner takes every commit that touched the specification's directory, following renames, materializes the module and every module it imports at that commit (resolving CommunityModules and TLAPS imports from pinned sources), normalizes the configuration by selecting \texttt{INIT}/\texttt{NEXT} from \texttt{SPECIFICATION} and dropping temporal properties, \texttt{SYMMETRY}, \texttt{VIEW}, \texttt{ALIAS} and \texttt{POSTCONDITION}, and discards byte-identical inputs. Dropping \texttt{SYMMETRY} and \texttt{VIEW} means that DeltaCheck and stock TLC both check the unreduced graph. The miner records the reason for every skipped revision. Revisions that full traversal finishes within 250,000 states and 60 seconds form the \emph{mined corpus} (\MinedSequences{} sequences, \MinedRevisions{} revisions), used for timing in RQ3 and RQ4; no further selection is applied.
 
-\paragraph{Coverage.}
-Across warm revisions, \MinedCertified{} of action groups are certified (the rest fall back to native evaluation; on the last revision of each sequence, 22 groups fall back with their whole revision, because the configuration assigns a value to an undeclared name, overrides an operator of another module, or binds a constant that takes arguments, and 28 fall back individually because they use a construct the scanner rejects, such as an instantiated definition or an effectful TLC operator), and \MinedKept{} of certified groups find a table already in the store. \MinedZeroEval{} warm revisions are checked with no action evaluation at all.
+\paragraph{Edit classes.}
+Comparing the certificates of each revision with those of its predecessor assigns every re-check one class (\cref{tab:edits}). We classify both the mined corpus and, since classification needs no search, every materialized revision of every history, including those too large for the timing budget (\EditsAll{} re-checks of \EditsAllSequences{} sequences). The largest classes are commits that change nothing a certificate depends on (comments and text outside definitions, other files in the directory, configuration directives that normalization drops), edits to the actions themselves, and revisions outside the certified fragment. Invariant-only edits and reverts are common. Guard-only edits, the case plans are designed for, are rare: \EditsAllGuardOnly{} re-checks change only guards, and \EditsAllGuardGroups{} contain at least one group whose change is confined to its guards. We found \EditsAllRename{} pure renames.
 
-\paragraph{Re-verification cost.}
-\Cref{tab:mined} summarizes per-sequence warm-time ratios and \cref{fig:mined} shows every sequence. The comparisons that isolate reuse use the same evaluator, the same traversal and the same process on both sides. Retaining tables across commits is \MinedRetentionGeo$\times$ as fast as fresh projection by geometric mean (up to \MinedRetentionMax$\times$), faster on \MinedRetentionFaster{} sequences and slower on \MinedRetentionSlower{}, and performs \MinedRetentionEvalGeo$\times$ fewer action evaluations. Against full traversal, retained projection reaches \MinedProjectedVsFullGeo$\times$ and the combined mode \MinedCombinedVsFullGeo$\times$. The distribution is skewed: most public commits change little that is expensive, and a minority of sequences, those whose specification is large and whose edits are local, account for the large ratios.
+\begin{table}[t]
+\caption{Re-checks by edit class, from certificates. The mined corpus is the timed subset; ``all histories'' includes revisions too large for the timing budget.}
+\label{tab:edits}
+\small
+\input{generated/edits-table}
+\end{table}
 
-The first two rows of \cref{tab:mined} compare with what a developer runs today: stock TLC, started once per revision with one worker and \texttt{-continue} so that it explores the whole graph. That comparison is not apples to apples. Stock TLC's time includes JVM start-up and fingerprint-set initialization, which dominate on the many small mined models and which a DeltaCheck process that stays alive in an editor does not pay. We therefore read the resulting \MinedProjectedVsStockTlcGeo$\times$ geometric mean as the end-to-end benefit of a resident incremental checker for small and medium models, not as a speedup of the exploration algorithm; the same-evaluator ratios above, and the evaluation counts, are the measure of reuse.
+\paragraph{Why so many re-checks need no action evaluation.}
+\MinedZeroEval{} of the \MinedWarmRevisions{} timed re-checks evaluate no action at all. They are the re-checks in which no action certificate changed: commits that touch no certified object, invariant-only edits, and reverts to an earlier revision whose tables are still in the store. These are also what the trivial graph-reuse baseline targets, which is why we measure that baseline next.
+
+\subsection{RQ3: Re-Verification Cost}
+\label{sec:eval-cost}
+
+\paragraph{Same engine.}
+\Cref{tab:mined} summarizes per-sequence warm-time ratios and \cref{fig:mined} shows every sequence. Retaining tables across commits is \MinedRetentionGeo$\times$ as fast as fresh projection by geometric mean (up to \MinedRetentionMax$\times$), faster on \MinedRetentionFaster{} sequences and slower on \MinedRetentionSlower{}, and performs \MinedRetentionEvalGeo$\times$ fewer action evaluations. Against full traversal, retained projection reaches \MinedProjectedVsFullGeo$\times$. The trivial graph-reuse baseline reaches \MinedGraphReuseVsFullGeo$\times$ against full traversal, and retained projection is \MinedProjectedVsGraphReuseGeo$\times$ as fast as that baseline, because it also reuses work on re-checks that edit some actions. The adaptive mode, which takes the graph fast path when it applies and retained projection otherwise, reaches \MinedAdaptiveVsFreshProjectionGeo$\times$ against fresh projection and \MinedAdaptiveVsFullGeo$\times$ against full traversal. The distribution is skewed: most public commits change little that is expensive, and a minority of sequences account for the large ratios.
+
+\paragraph{Against stock TLC.}
+In the commit workflow, where both sides start a JVM per revision, DeltaCheck with its persistent store is \MinedCommitWorkflowVsStockTlcGeo$\times$ as fast as stock TLC with one worker by geometric mean, and \MinedCommitWorkflowVsColdDeltacheckGeo$\times$ as fast as a cold DeltaCheck process. The resident workflow compares less fairly, because stock TLC pays JVM start-up and fingerprint-set initialization on every revision; we report it (\MinedProjectedVsStockTlcGeo$\times$) only as the end-to-end benefit of a resident checker on small and medium models. Stock TLC with all workers remains the better tool for a single check of a large model, and on TiDB it is the fastest option overall.
 
 \begin{figure}[t]
 \IfFileExists{generated/mined.pdf}{\includegraphics[width=\linewidth]{generated/mined.pdf}}{\fbox{\textbf{?? figure pending data ??}}}
@@ -58,36 +74,58 @@ The first two rows of \cref{tab:mined} compare with what a developer runs today:
 \input{generated/mined-table}
 \end{table}
 
-\subsection{RQ3: Ablations}
+\subsection{RQ4: What Each Mechanism Contributes}
 
-The last rows of \cref{tab:mined} disable one design element at a time, and \cref{tab:history} does the same on the historical edits. On the mined corpus every ablation is close to neutral: guard/effect plans change retained projection by \MinedGuardPlansRetainedGeo$\times$ and fresh projection by \MinedGuardPlansFreshGeo$\times$, content addressing by \MinedContentAddressingGeo$\times$, and the whole-action table in front of plans by \MinedWholeActionTableFirstGeo$\times$. Public histories rarely edit only a guard, rename an action or revert a change, so these mechanisms seldom fire, and when they do not fire they cost little. Their value is concentrated on the edits they target: on MongoDB's guard fix, plans turn \MongoProjectedNoGuardsEvals{} evaluations into none, and the whole-action table is what makes plans profitable (plans alone run at \MongoPlanOnlyWarm$\times$ fresh projection, plans behind the whole-action table at \MongoProjectedWarm$\times$). Target factoring matters wherever a model is bounded by a primed predicate: on MongoDB, disabling it raises fresh projected evaluations on the revised model from \MongoFreshEvals{} to \MongoUnfactoredFreshEvals{}.
+\paragraph{On the mined corpus.}
+The ablation rows of \cref{tab:mined} disable one mechanism at a time. Guard/effect plans change retained projection by \MinedGuardPlansRetainedGeo$\times$, content addressing by \MinedContentAddressingGeo$\times$, the whole-action table in front of plans by \MinedWholeActionTableFirstGeo$\times$, and filtered rows by \MinedFilteredRowsGeo$\times$. These are near-neutral, and \cref{tab:edits} explains why: the edits they target, guard-only edits, renames and reverts, are rare in the corpus or occur in small models. We therefore present them as mechanisms for specific edits, not as sources of aggregate speedup.
 
-\subsection{RQ4: Historical Protocol Fixes}
-
-\Cref{tab:history} reports the MongoDB election fix of \cref{sec:overview}, TiDB's three-revision pessimistic-transaction series, and the FLASH cache-coherence edit, whose bounded graph is unchanged and which serves as a control.
+\paragraph{On the edits they target.}
+On MongoDB's SERVER-47430 guard fix at the reduced configuration (\cref{tab:history}), whole-action retention still evaluates actions \MongoProjectedNoGuardsEvals{} times because the edited \texttt{BecomeLeader} group must be recomputed at every state; with plans, retained projection evaluates no action (\MongoProjectedEvals{} evaluations, against \MongoFullEvals{} for full traversal), and its warm phase is \MongoProjectedWarm$\times$ as fast as fresh projection with plans. Plans alone run at \MongoPlanOnlyWarm$\times$: without the whole-action table, every unchanged group also pays for guard evaluation at every state. Target factoring matters wherever a model is bounded by a primed predicate: disabling it raises fresh projected evaluations on MongoDB's revised model from \MongoFreshEvals{} to \MongoUnfactoredFreshEvals{}. A targeted study runs every re-check with a guard-only group in the unfiltered classification (MongoDB and VSR); its selection rule and results are in the artifact (\texttt{results/targeted}).
 
 \begin{table}[t]
-\caption{Historical edits: action evaluations in the revised revisions and median warm-time ratio to fresh projection with plans.}
+\caption{Historical edits at reduced configurations: action evaluations in the revised revisions and median warm-time ratio to fresh projection with plans.}
 \label{tab:history}
 \small
 \input{generated/history-table}
 \end{table}
 
-On MongoDB, whole-action retention still evaluates actions \MongoProjectedNoGuardsEvals{} times on the revised model, because the edited \texttt{BecomeLeader} group must be recomputed at every state. With plans, retained projection evaluates no action at all (\MongoProjectedEvals{} evaluations, against \MongoFullEvals{} for full traversal): the whole-action table of \texttt{BecomeLeader} misses, and every miss is answered by the effect table after evaluating the guards. Its warm phase is \MongoProjectedWarm$\times$ as fast as fresh projection with plans, and the combined mode, which also retains witness paths and so avoids most of the traversal, is \MongoCombinedWarm$\times$ as fast. The row ``plans only'' shows why the whole-action table is needed: without it, every unchanged group also pays for guard evaluation at every state, which costs more than it saves.
+\paragraph{Where reuse does not pay.}
+TiDB's revisions rewrite the transaction actions and grow the bounded graph from 39,862 to 151,030 states before shrinking it to 63,014; almost no certified object survives an edit, so retained projection runs at \TidbProjectedWarm$\times$ fresh projection and the combined mode at \TidbCombinedWarm$\times$, paying for bookkeeping that is never reused. FLASH changes an action without changing its 414-state graph; reuse helps modestly (\FlashProjectedWarm$\times$), and on a model this small stock TLC's cost is dominated by JVM start-up.
 
-TiDB is the adverse case. Its revisions rewrite the transaction actions themselves and grow the bounded graph from 39,862 to 151,030 states before shrinking it to 63,014; almost no certified object survives an edit, so retained projection runs at \TidbProjectedWarm$\times$ fresh projection and the combined mode at \TidbCombinedWarm$\times$, paying for graph bookkeeping that is never reused. Stock TLC with all workers is the fastest option on this series. FLASH changes an action without changing its 414-state graph; reuse helps modestly (\FlashProjectedWarm$\times$ for retained projection), and on a model this small stock TLC's cost is dominated by JVM start-up.
+\subsection{RQ5: Scale}
+\label{sec:eval-scale}
+
+The compact store (\cref{sec:implementation}) removes the in-memory limit on reached states while keeping state identity exact. \Cref{tab:large} reports MongoDB specifications at the configurations committed upstream, without symmetry reduction. MoveRange at the current commit has \LargeMoveRangeStates{} states; DeltaCheck's full traversal checks it in \LargeMoveRangeSeconds\,s with \LargeMoveRangeRss\,GiB peak memory, and stock TLC agrees on the state count (\LargeMoveRangeTLCOne\,s with one worker, \LargeMoveRangeTLCEight\,s with eight). Exactness has a cost on a cold run: every repeated state is compared by bytes or values, which stock TLC avoids by trusting fingerprints, so a cold DeltaCheck run is about twice as slow as single-worker TLC.
+
+Two real edits at committed configurations show what reuse does at scale. SERVER-45853 enables two more invariants on RaftMongo (\LargeRaftStates{} states) without changing any action: stock TLC re-checks the child in \LargeRaftTLCOneChild\,s with one worker and \LargeRaftTLCEightChild\,s with eight, DeltaCheck's full traversal in \LargeRaftFullChild\,s, retained projection in \LargeRaftProjectedChild\,s, and the graph-reuse path in \LargeRaftGraphChild\,s; the adaptive mode takes that path (\LargeRaftAutoChild\,s), and the commit workflow's child process takes \LargeRaftCommitChild\,s including \LargeRaftCommitIo\,s of store I/O. Retained projection alone is no faster than eight-worker TLC here, because it still reconstructs every successor; only reusing the reachable graph turns an invariant-only edit into seconds. SERVER-47430 changes the election guard of MongoReplReconfig. At its committed configuration the parent has \LargeMongoParentStates{} states and the child \LargeMongoStates{}; stock TLC checks the child in \LargeMongoTLCOneChild\,s with one worker and \LargeMongoTLCEightChild\,s with eight. DeltaCheck did not complete this workload on our 16\,GiB machine: with projection enabled, the in-heap effect tables and the mapped state store exceeded physical memory, the run began swapping at about 7.5 million stored states, and we stopped it rather than report timings taken under swap thrashing. This is a real limit of the current implementation: effect tables live in the Java heap, and at tens of millions of states they would need the same off-heap treatment as reached states. The reduced SERVER-47430 configuration (\cref{tab:history}) shows the reuse behaviour of this edit. Each large configuration was run once per mode because a single cold check takes many minutes; their evaluation counts, which are deterministic, corroborate the timings.
+
+\begin{table}[t]
+\caption{MongoDB specifications at committed configurations, unreduced. Seconds per revision; the child is the re-check after the commit. One run per mode.}
+\label{tab:large}
+\small
+\input{generated/large-table}
+\end{table}
+
+\subsection{RQ6: Where the Time Goes}
+
+\Cref{tab:profile} breaks down the revised MongoDB check at the reduced configuration. Full traversal spends most of its time evaluating effects and guards. Retained projection removes effect evaluation entirely; what remains is memo lookup and state reconstruction, guard evaluation for groups whose whole-action table missed, target-restriction checks, witness enumeration and invariants. This is why eliminating all action evaluation yields a speedup of about $2\times$ rather than an order of magnitude, and it identifies lookup and reconstruction as the next bottleneck: a row stores residual values that are copied into a fresh state on every hit, and every projected key is hashed.
+
+\begin{table}[t]
+\caption{Time of the revised MongoDB check by component (median, milliseconds).}
+\label{tab:profile}
+\small
+\input{generated/profile-table}
+\end{table}
 
 \paragraph{Memory.}
-Retained tables cost memory only when they are larger than what full traversal allocates anyway. On MongoDB, retained projection peaks at \MongoProjectedRss{}\,MiB against \MongoFullRss{}\,MiB for full traversal: projected rows are short, and they spare the transient successor states that full traversal creates at every step. On TiDB, where almost nothing is reused, the tables are dead weight and retained projection peaks at \TidbProjectedRss{}\,MiB against \TidbFullRss{}\,MiB. The retired-table budget bounds the additional memory that reverts can use.
+Retained tables cost memory only when they are larger than what full traversal allocates anyway. On MongoDB's reduced configuration, retained projection peaks at \MongoProjectedRss{}\,MiB against \MongoFullRss{}\,MiB for full traversal; on TiDB, where almost nothing is reused, it peaks at \TidbProjectedRss{}\,MiB against \TidbFullRss{}\,MiB. At committed configurations the memo tables are the dominant memory cost (\cref{tab:large}); the persistent store bounds them on disk with an LRU budget.
 
 \subsection{Discussion: When Does Certified Reuse Pay?}
 
-The three historical edits and the mined corpus point to the same three conditions.
+\paragraph{The edit must leave most certified objects intact.} Reuse tracks the locality of an edit with respect to certified objects, not the size of its textual diff. Invariant-only edits and commits that touch no certified object are the common case, and the graph baseline already handles them; retained projection adds reuse on edits to some actions, and plans on the rare edits confined to guards.
 
-\paragraph{The edit must leave most certified objects intact.} MongoDB's fix changes one guard of one action, so every effect table and every other group's whole-action table survives. TiDB's revisions rewrite the transaction actions and add state, so the certificates of the expensive groups change and the store is mostly dead weight. Reuse therefore tracks the \emph{locality} of the edit with respect to certified objects, not the size of the textual diff: a one-line edit to a helper that every action calls invalidates everything, whereas a long edit confined to a guard invalidates nothing that is cached.
+\paragraph{Action evaluation must dominate the cost of a revision.} When TLC spends most of a run evaluating actions, avoided evaluations translate into time; once they are gone, lookup, reconstruction and invariants dominate (RQ6).
 
-\paragraph{Action evaluation must dominate the cost of a revision.} When TLC spends most of a run evaluating actions, avoided evaluations translate into time. When the model is small, parsing, certificate compilation and invariant checking dominate, as in FLASH; when the edit changes the reachable graph a lot, traversal itself dominates and only witness repair can help.
+\paragraph{The specification must be inside the certified fragment.} Revisions outside it, mostly because of operator overrides from other modules, operator-valued constants and modules outside the pinned library, are checked natively and gain nothing.
 
-\paragraph{The specification must be inside the certified fragment.} Coverage is the gate for everything else. Our first measurement on the mined corpus certified only a small fraction of groups because of mundane obstacles (tabs, quantified \texttt{Next} disjuncts, configuration overrides, instances); after addressing them, \MinedCertified{} of groups in warm revisions are certified. The remaining fallbacks are instantiated definitions, operator-valued constants and modules outside the pinned library, which are natural targets for future work.
-
-These conditions also suggest when \emph{not} to use DeltaCheck: for a one-off check of a large model, stock TLC with all workers is the right tool, and our multi-worker numbers make that explicit.
+These conditions also say when \emph{not} to use DeltaCheck: for a one-off check of a large model, stock TLC with all workers is the right tool.

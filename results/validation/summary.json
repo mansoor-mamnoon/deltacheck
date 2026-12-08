@@ -11,7 +11,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -54,7 +56,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -97,7 +101,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -140,7 +146,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -183,7 +191,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -226,7 +236,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -269,7 +281,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -297,7 +311,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -635,7 +651,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -688,7 +706,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -726,7 +746,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -804,7 +826,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -857,7 +881,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -910,7 +936,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -948,7 +976,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -986,7 +1016,9 @@
       "projected_bounded",
       "rows",
       "repair",
-      "combined"
+      "combined",
+      "graph",
+      "auto"
     ],
     "stock": [
       {
@@ -1026,5 +1058,45 @@
       }
     ],
     "max_states": 128
+  },
+  "primed": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 22,
+        "edges": 58,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      }
+    ],
+    "max_states": 22
   }
 }

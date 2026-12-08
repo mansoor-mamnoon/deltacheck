@@ -1,21 +1,35 @@
 #!/usr/bin/env bash
 # Regenerate every result in paper/oopsla.tex from pinned inputs.
-# Stages can be selected: ./scripts/reproduce-oopsla.sh proofs suite mutants mine mined history paper
+# Stages can be selected: ./scripts/reproduce-oopsla.sh proofs suite compact persist mutants mine edits
+#   mined history profile large targeted paper
 set -euo pipefail
 cd "$(dirname "$0")/.."
-stages=("${@:-proofs suite mutants mine mined history paper}")
+stages=("${@:-proofs suite compact persist mutants mine edits mined history profile large targeted paper}")
 stages=(${stages[@]})
 has() { [[ " ${stages[*]} " == *" $1 "* ]]; }
 
 ./scripts/build.sh
 
 if has proofs; then
-    if command -v lean >/dev/null; then lean theory/lean/DeltaCheck.lean; else
+    if command -v lean >/dev/null; then theory/lean/check.sh; else
         echo "lean not found; install elan and leanprover/lean4:v4.15.0 to check theory/lean" >&2; fi
 fi
 if has suite; then
     python3 tests/differential.py
     mkdir -p results/validation && cp .work/validation/summary.json results/validation/summary.json
+fi
+if has compact; then
+    # The compact exact state store, in the eight modes that run on it.
+    DELTACHECK_JAVA_OPTS="-Ddeltacheck.compact=true" \
+    DELTACHECK_MODES=full,fresh_exact,exact,fresh_projected,projected,projected_coarse,projected_bounded,graph \
+        python3 tests/differential.py --work .work/compact-suite
+fi
+if has persist; then
+    # Every revision in its own JVM through the persistent store.
+    DELTACHECK_PROCESS_PER_REVISION=1 python3 tests/differential.py --work .work/persist-suite \
+        --only witnesses --only keys --only configuration --only primed --only modules \
+        --only constraints --only bounds --only targeted --only tlc --only random --only interning
+    mkdir -p results/validation && cp .work/persist-suite/summary.json results/validation/persist-summary.json
 fi
 if has mutants; then python3 tests/mutants.py; fi
 if has mine; then
@@ -26,6 +40,13 @@ if has mine; then
         if [[ "${MINE_REPLAY:-0}" == 1 ]]; then replay=(--replay "results/mined/$source-manifest.json"); fi
         python3 benchmarks/mine_history.py --source "$source" --timeout 60 "${replay[@]}"
     done
+fi
+if has edits; then
+    for source in examples mongo tidb etcd vanlightly-kafka vanlightly-raft vanlightly-bookkeeper vanlightly-vsr ceph; do
+        python3 benchmarks/mine_history.py --source "$source" --no-run --output ".work/all-revisions/$source"
+    done
+    python3 experiments/classify_edits.py --mined .work/all-revisions --output results/mined/edit-classes-all.json
+    python3 experiments/classify_edits.py
 fi
 if has mined; then
     DELTACHECK_TIMEOUT=1800 python3 experiments/mined_eval.py --validate-only
@@ -48,6 +69,9 @@ if has history; then
             > "results/historical/$model/summary.json"
     done
 fi
+if has profile; then python3 experiments/profile.py --repeat "${PROFILE_REPEAT:-5}"; fi
+if has large; then python3 experiments/large.py --heap "${LARGE_HEAP:-10g}"; fi
+if has targeted; then python3 experiments/targeted.py; fi
 if has paper; then
     python3 experiments/paper_tables.py
     mkdir -p .work/render .deps/tex-cache

@@ -23,12 +23,14 @@ import static deltacheck.Model.State;
 final class Reuse {
     enum Mode {
         FULL, FRESH_EXACT, EXACT, FRESH_PROJECTED, PROJECTED, PROJECTED_COARSE, PROJECTED_BOUNDED,
-        ROWS, REPAIR, COMBINED
+        ROWS, REPAIR, COMBINED, GRAPH,
+        /** Adaptive: reuse the whole graph when no certificate changed, else retained projection. */
+        AUTO
     }
 
     private record Bucket(Version version, int[] slots, int[] residual, Map<Object, List<State>> entries) {}
     /** An effect key: the projected source (hash cached) plus the witness values. */
-    private record WitnessKey(State input, List<Value> witness) {}
+    record WitnessKey(State input, List<Value> witness) {}
     /** Tables are addressed by what determines their contents, not by the name of the group using them. */
     private record TableKey(Version version, List<Integer> slots, List<Integer> residual) {
         static TableKey of(Version version, int[] slots, int[] residual) {
@@ -46,11 +48,15 @@ final class Reuse {
     private Map<String, TableKey> named = Map.of();
     /** Tables unused by the latest revision, oldest first, kept within an entry budget for reverts. */
     private final LinkedHashMap<TableKey, Bucket> retired = new LinkedHashMap<>(16, 0.75f, true);
+    /** Tables persisted across processes (-Ddeltacheck.cacheDir), or null. */
+    PersistentTables persistence;
+    private final IdentityHashMap<Bucket, Integer> savedSize = new IdentityHashMap<>();
+    long persistedTables;
     private long retiredEntries;
 
     Reuse(Mode mode) {
         this.mode = mode;
-        capacity = mode == Mode.PROJECTED_BOUNDED ? 1_024 : 300_000;
+        capacity = mode == Mode.PROJECTED_BOUNDED ? 1_024 : Long.getLong("deltacheck.memoCapacity", 300_000L).intValue();
     }
 
     final class Revision implements Explore.Successors {
@@ -58,6 +64,7 @@ final class Reuse {
         private final Group[] groups;
         private final Bucket[] tables;
         private final Bucket[] wholeTables;
+        private final Bucket[] filteredTables;
         long hits;
         long misses;
         long evaluations;
@@ -75,6 +82,7 @@ final class Reuse {
             this.groups = groups.toArray(Group[]::new);
             tables = new Bucket[groups.size()];
             wholeTables = new Bucket[groups.size()];
+            filteredTables = new Bucket[groups.size()];
             var nextBuckets = new HashMap<TableKey, Bucket>();
             var nextNamed = new HashMap<String, TableKey>();
             for (int i = 0; i < tables.length; i++) {
@@ -83,11 +91,16 @@ final class Reuse {
                     continue;
                 }
                 certifiedGroups++;
-                if (mode == Mode.FULL || mode == Mode.REPAIR || mode == Mode.ROWS) {
+                if (mode == Mode.FULL || mode == Mode.REPAIR || mode == Mode.ROWS || mode == Mode.GRAPH) {
                     continue;
                 }
                 tables[i] = attach(group.name(), group.version(), select(group.reads(), group.residual(), true),
                     group.residual(), nextBuckets, nextNamed);
+                if (group.filteredVersion() != null) {
+                    filteredTables[i] = attach("filtered:" + group.name(), group.filteredVersion(),
+                        select(group.filteredReads(), group.filteredResidual(), false), group.filteredResidual(),
+                        nextBuckets, nextNamed);
+                }
                 if (group.wholeVersion() != null) {
                     wholeTables[i] = attach("whole:" + group.name(), group.wholeVersion(),
                         select(group.wholeReads(), group.wholeResidual(), false), group.wholeResidual(),
@@ -116,7 +129,7 @@ final class Reuse {
 
         private int[] select(int[] reads, int[] residual, boolean count) {
             int[] read = switch (mode) {
-                case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED -> reads;
+                case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED, AUTO -> reads;
                 case PROJECTED_COARSE -> java.util.stream.IntStream.concat(Arrays.stream(residual), Arrays.stream(reads))
                     .distinct().sorted().toArray();
                 default -> null;
@@ -152,13 +165,21 @@ final class Reuse {
                     previous = buckets.get(named.get(name));
                 }
             }
+            if (previous == null && !fresh() && persistence != null) {
+                var stored = persistence.load(key.toString(), 0, 0);
+                if (stored != null) {
+                    previous = new Bucket(version, read, residual, new HashMap<>(stored));
+                    savedSize.put(previous, stored.size());
+                    persistedTables++;
+                }
+            }
             Bucket table;
             if (previous != null) {
                 table = previous;
                 if (!nextBuckets.containsKey(key)) {
                     entries += previous.entries.size();
                 }
-                if (!name.startsWith("whole:")) {
+                if (!name.startsWith("whole:") && !name.startsWith("filtered:")) {
                     keptGroups++;
                 }
             } else {
@@ -174,14 +195,42 @@ final class Reuse {
         }
 
         @Override public List<State> get(State state, TLCState bound) {
+            long started = Profile.now();
             var targets = new ArrayList<State>();
             for (int i = 0; i < groups.length; i++) {
                 targets.addAll(getGroup(i, state, bound));
+            }
+            if (Profile.ON) {
+                Profile.group += System.nanoTime() - started;
             }
             return targets;
         }
 
         List<State> getGroup(int i, State state, TLCState bound) {
+            Bucket filtered = filteredTables[i];
+            Object filteredKey = null;
+            if (filtered != null) {
+                long looked = Profile.now();
+                filteredKey = filtered.slots == null ? state : project(state, filtered.slots);
+                var stored = filtered.entries.get(filteredKey);
+                if (Profile.ON) {
+                    Profile.lookup += System.nanoTime() - looked;
+                }
+                if (stored != null) {
+                    hits++;
+                    return filtered.slots == null ? stored : restore(state, filtered.residual, stored);
+                }
+            }
+            var admitted = unfiltered(i, state, bound);
+            if (filtered != null && entries < capacity) {
+                filtered.entries.put(filteredKey, filtered.slots == null ? List.copyOf(admitted)
+                    : admitted.stream().map(target -> project(target, filtered.residual)).toList());
+                entries++;
+            }
+            return admitted;
+        }
+
+        private List<State> unfiltered(int i, State state, TLCState bound) {
             var witnesses = groups[i].witnesses();
             List<State> targets;
             if (witnesses == null) {
@@ -191,11 +240,15 @@ final class Reuse {
                 Object wholeKey = null;
                 targets = null;
                 if (whole != null) {
+                    long looked = Profile.now();
                     wholeKey = whole.slots == null ? state : project(state, whole.slots);
                     var stored = whole.entries.get(wholeKey);
                     if (stored != null) {
                         hits++;
                         targets = whole.slots == null ? stored : restore(state, whole.residual, stored);
+                    }
+                    if (Profile.ON) {
+                        Profile.lookup += System.nanoTime() - looked;
                     }
                 }
                 if (targets == null) {
@@ -213,20 +266,32 @@ final class Reuse {
             if (predicate == null || targets.isEmpty()) {
                 return targets;
             }
-            return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+            long restricted = Profile.now();
+            var admitted = targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+            if (Profile.ON) {
+                Profile.restrict += System.nanoTime() - restricted;
+            }
+            return admitted;
         }
 
         private void enumerate(int i, State state, State input, TLCState bound, Certificates.Witnesses plan,
                                int depth, Context context, List<Value> key, List<State> targets) {
             if (depth == plan.steps().size()) {
+                long guarded = Profile.now();
                 for (var guard : Certificates.MUTANT.equals("skip-last-guard")
                         ? plan.guards().subList(0, plan.guards().size() - 1) : plan.guards()) {
                     if (!(model.tool.eval(guard, context, bound) instanceof BoolValue condition)) {
                         throw new IllegalArgumentException("Expected a Boolean source guard");
                     }
                     if (!condition.val) {
+                        if (Profile.ON) {
+                            Profile.guard += System.nanoTime() - guarded;
+                        }
                         return;
                     }
+                }
+                if (Profile.ON) {
+                    Profile.guard += System.nanoTime() - guarded;
                 }
                 targets.addAll(generate(i, state, input, bound, key, context));
                 return;
@@ -277,22 +342,39 @@ final class Reuse {
             Bucket table = tables[i];
             if (table == null) {
                 evaluations++;
-                return model.successors(groups[i].action(), bound, context);
+                return evaluate(i, bound, context);
             }
+            long looked = Profile.now();
             Object key = witness == null || witness.isEmpty() ? input : new WitnessKey(input, witness);
             List<State> targets = table.entries.get(key);
             if (targets != null) {
                 hits++;
-                return table.slots == null ? targets : restore(state, table.residual, targets);
+                var restored = table.slots == null ? targets : restore(state, table.residual, targets);
+                if (Profile.ON) {
+                    Profile.lookup += System.nanoTime() - looked;
+                }
+                return restored;
+            }
+            if (Profile.ON) {
+                Profile.lookup += System.nanoTime() - looked;
             }
             misses++;
             evaluations++;
-            targets = model.successors(groups[i].action(), bound, context);
+            targets = evaluate(i, bound, context);
             if (entries < capacity) {
                 List<State> retained = table.slots == null ? targets
                     : targets.stream().map(target -> project(target, table.residual)).toList();
                 table.entries.put(key, retained);
                 entries++;
+            }
+            return targets;
+        }
+
+        private List<State> evaluate(int i, TLCState bound, Context context) {
+            long started = Profile.now();
+            var targets = model.successors(groups[i].action(), bound, context);
+            if (Profile.ON) {
+                Profile.effect += System.nanoTime() - started;
             }
             return targets;
         }
@@ -304,6 +386,26 @@ final class Reuse {
         Group group(int i) {
             return groups[i];
         }
+    }
+
+    /** Save every live table that changed since it was loaded or last saved. */
+    void persist() {
+        if (persistence == null || fresh()) {
+            return;
+        }
+        for (var entry : buckets.entrySet()) {
+            Bucket bucket = entry.getValue();
+            Integer saved = savedSize.get(bucket);
+            if (saved == null || saved != bucket.entries.size()) {
+                persistence.save(entry.getKey().toString(), bucket.entries);
+                savedSize.put(bucket, bucket.entries.size());
+            }
+        }
+    }
+
+    private boolean fresh() {
+        return mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo
+            || mode == Mode.FULL || mode == Mode.GRAPH || mode == Mode.ROWS || mode == Mode.REPAIR;
     }
 
     private static State project(State state, int[] slots) {

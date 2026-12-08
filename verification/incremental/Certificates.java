@@ -90,10 +90,28 @@ final class Certificates {
      */
     record Group(String name, Action action, Version version, RowVersion rowVersion,
                  Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual,
-                 Version wholeVersion, int[] wholeReads, int[] wholeResidual) {
+                 Version wholeVersion, int[] wholeReads, int[] wholeResidual,
+                 Version filteredVersion, int[] filteredReads, int[] filteredResidual) {
         Group(String name, Action action, Version version, RowVersion rowVersion,
               Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual) {
             this(name, action, version, rowVersion, targetPredicate, witnesses, reads, residual, null, null, null);
+        }
+
+        Group(String name, Action action, Version version, RowVersion rowVersion,
+              Action targetPredicate, Witnesses witnesses, int[] reads, int[] residual,
+              Version wholeVersion, int[] wholeReads, int[] wholeResidual) {
+            this(name, action, version, rowVersion, targetPredicate, witnesses, reads, residual,
+                wholeVersion, wholeReads, wholeResidual, null, null, null);
+        }
+
+        /**
+         * A table of successors already filtered by the target restriction, certified by both the
+         * action and the restriction. Its key covers the action's reads and every slot the
+         * restriction reads that the action copies from the source.
+         */
+        Group withFilter(Version version, int[] reads, int[] residual) {
+            return new Group(name, action, this.version, rowVersion, targetPredicate, witnesses, this.reads,
+                this.residual, wholeVersion, wholeReads, wholeResidual, version, reads, residual);
         }
     }
 
@@ -223,7 +241,22 @@ final class Certificates {
      * An unconstrained model has an empty list.
      */
     List<Version> constraints() {
-        var names = model.tool.getModelConfig().getConstraints();
+        return certify(model.tool.getModelConfig().getConstraints());
+    }
+
+    /** Certificates of the configured invariants, or null if one cannot be certified. */
+    List<Version> invariants() {
+        return certify(model.tool.getModelConfig().getInvariants());
+    }
+
+    /** Certificate of the initial predicate, or null. */
+    List<Version> init() {
+        var names = new Vect<String>();
+        names.addElement(model.tool.getModelConfig().getInit());
+        return certify(names);
+    }
+
+    private List<Version> certify(Vect<?> names) {
         var result = new ArrayList<Version>();
         for (int i = 0; i < names.size(); i++) {
             var def = names.elementAt(i) instanceof String name ? root.getOpDef(name) : null;
@@ -307,8 +340,9 @@ final class Certificates {
                 var transitionScan = new Scan();
                 var predicateScan = new Scan();
                 if (transitionScan.definition(action, true) && predicateScan.definition(predicate, false)) {
-                    return executableGroup(def.getName().toString(), action, transitionScan,
+                    var group = executableGroup(def.getName().toString(), action, transitionScan,
                         predicateScan.version(), executable(predicate));
+                    return filtered(group, transitionScan, predicateScan);
                 }
             }
         }
@@ -337,6 +371,32 @@ final class Certificates {
                 scan.reads.stream().toArray(), residual(scan));
         }
         return executableGroup(def.getName().toString(), def, scan, null, null);
+    }
+
+    private Group filtered(Group group, Scan action, Scan predicate) {
+        if (Boolean.getBoolean("deltacheck.noFilteredRows")) {
+            return group;
+        }
+        var bindings = new TreeSet<String>(action.constants);
+        bindings.addAll(predicate.constants);
+        var definitions = new ArrayList<>(action.sources);
+        definitions.add("restricted-by:");
+        definitions.addAll(predicate.sources);
+        var version = new Version(root.getName().toString(), model.schema,
+            bindings.stream().map(name -> new Binding(name, configuration.get(name))).toList(), List.copyOf(definitions));
+        int[] residual = residual(action);
+        var keyed = (BitSet) action.reads.clone();
+        if (!MUTANT.equals("filtered-without-predicate-reads")) {
+            var predicateReads = (BitSet) predicate.reads.clone();
+            for (int slot : residual) {
+                predicateReads.clear(slot);
+            }
+            keyed.or(predicateReads);
+        }
+        var viaCopy = (BitSet) action.primed.clone();
+        viaCopy.and(action.copies);
+        keyed.or(viaCopy);
+        return group.withFilter(version, keyed.stream().toArray(), residual);
     }
 
     private Group executableGroup(String name, OpDefNode definition, Scan whole,
@@ -500,6 +560,11 @@ final class Certificates {
 
     private static int[] reads(Scan scan) {
         var reads = (BitSet) scan.reads.clone();
+        if (!MUTANT.equals("primed-copy-not-read")) {
+            var viaCopy = (BitSet) scan.primed.clone();
+            viaCopy.and(scan.copies);
+            reads.or(viaCopy);
+        }
         if (MUTANT.equals("drop-read") && reads.cardinality() > 1) {
             reads.clear(reads.length() - 1);
         }
@@ -545,6 +610,8 @@ final class Certificates {
         final Set<Visit> visited = new HashSet<>();
         final BitSet reads = new BitSet();
         final BitSet copies = new BitSet();
+        /** Variables that occur primed outside an UNCHANGED copy constraint. */
+        final BitSet primed = new BitSet();
         final Set<String> constants = new TreeSet<>();
 
         Version version() {
@@ -627,7 +694,14 @@ final class Certificates {
             }
             if (opcode == OPCODE_prime && call.getArgs()[0] instanceof OpApplNode referenced
                     && referenced.getOperator().getKind() == VariableDeclKind) {
-                return model.schema.contains(referenced.getOperator().getName().toString());
+                int index = model.schema.indexOf(referenced.getOperator().getName().toString());
+                if (index < 0) {
+                    return false;
+                }
+                // A primed occurrence reads nothing by itself, but if the same action copies the
+                // variable (UNCHANGED v), then v' denotes the source value of v: x' = v' reads v.
+                primed.set(index);
+                return true;
             }
             switch (call.getOperator().getKind()) {
                 case VariableDeclKind -> {

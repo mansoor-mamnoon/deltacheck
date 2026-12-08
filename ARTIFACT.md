@@ -16,7 +16,7 @@ This artifact supports every claim in the paper. Every number in the paper is re
 ## Kick the tires (about 10 minutes)
 
     ./scripts/smoke.sh                                   # build, one stock-TLC comparison
-    lean theory/lean/DeltaCheck.lean                     # all mechanized theorems (seconds)
+    theory/lean/check.sh                                 # all mechanized theorems and their axioms (seconds)
     python3 tests/differential.py --only witnesses --only configuration
     ./scripts/reproduce-oopsla.sh paper                  # rebuild tables, figure and PDF from results/
 
@@ -24,11 +24,18 @@ This artifact supports every claim in the paper. Every number in the paper is re
 
 | Claim (paper section) | Command | Time | Archived result |
 | --- | --- | --- | --- |
-| Reuse theorems hold under the stated hypotheses (§3, §7) | `lean theory/lean/DeltaCheck.lean` | seconds | `theory/lean/README.md` |
+| Reuse theorems hold under the stated hypotheses (§3, §7) | `theory/lean/check.sh` | seconds | `theory/lean/README.md` |
 | 148 controlled revisions × 10 modes agree with stock TLC (§6.1) | `./scripts/reproduce-oopsla.sh suite` | ~15 min | `results/validation/summary.json` |
 | 12 of 13 certificate/store mutants are killed (§6.1, Table 1) | `./scripts/reproduce-oopsla.sh mutants` | ~30 min | `results/mutants.json` |
 | Mined corpus: 53 sequences, 221 revisions, validated against stock TLC (§6.2) | `./scripts/reproduce-oopsla.sh mine mined` | hours | `results/mined/` |
 | Historical MongoDB, FLASH, TiDB timings (§6.4, Table 3) | `./scripts/reproduce-oopsla.sh history` | hours | `results/historical/` |
+| Core analysis and certificates sound for a TLA+ core (§7) | `theory/lean/check.sh` | seconds | `theory/lean/Core.lean` |
+| Compact store agrees with stock TLC (§6.1) | `./scripts/reproduce-oopsla.sh compact` | ~15 min | `.work/compact-suite` |
+| One JVM per revision with the persistent store agrees with stock TLC (§6.1) | `./scripts/reproduce-oopsla.sh persist` | ~30 min | `.work/persist-suite` |
+| Edit classes of all mined histories (§6.2, Table 2) | `./scripts/reproduce-oopsla.sh edits` | ~20 min | `results/mined/edit-classes*.json` |
+| Component profile (§6.6) | `./scripts/reproduce-oopsla.sh profile` | ~1 h | `results/profile.json` |
+| Committed-configuration MongoDB workloads (§6.5) | `./scripts/reproduce-oopsla.sh large` | many hours, 16 GiB | `results/large/` |
+| Targeted guard-only cases (§6.4) | `./scripts/reproduce-oopsla.sh targeted` | hours | `results/targeted/` |
 | Every number, table and figure in the paper | `./scripts/reproduce-oopsla.sh paper` | ~1 min | `paper/generated/` |
 
 Timings depend on the machine; the paper's numbers come from one Apple M2 Pro

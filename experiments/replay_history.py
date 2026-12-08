@@ -11,12 +11,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from benchmarks.historical import flash, mongo_vote, tidb
 from differential import validate
-from experiments.run import performance, stock_tlc
+from experiments.run import commit_workflow, performance, stock_tlc
 
 VARIANTS = (
     ("stock_tlc", "stock_tlc", ("1",)),
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
+    ("graph", "graph", ()),
+    ("auto", "auto", ()),
+    ("full_commit", "full_commit", ()),
+    ("projected_commit", "projected_commit", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
     ("repair", "repair", ()),
@@ -81,8 +85,13 @@ def main():
                 if (label, repetition) in complete:
                     continue
                 destination = folder / "timings" / str(repetition) / label
-                row = (stock_tlc(revisions, destination, options[0]) if mode == "stock_tlc"
-                       else performance(mode, revisions, destination, options))
+                if mode == "stock_tlc":
+                    row = stock_tlc(revisions, destination, options[0])
+                elif mode.endswith("_commit"):
+                    row = commit_workflow(mode.removesuffix("_commit"), revisions, destination, options,
+                                          persistent=mode == "projected_commit")
+                else:
+                    row = performance(mode, revisions, destination, options)
                 if row["status"] != "ok":
                     raise RuntimeError(f"Incomplete run: {label}, repetition {repetition}")
                 for result, oracle in zip(row["revisions"], evidence["stock"], strict=True):

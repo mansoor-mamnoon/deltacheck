@@ -34,14 +34,30 @@ SOURCES = {
                "a8357c9c0a8d0ed710c68a64bc3a9ed0dc860a8a", "."),
     "etcd": ("https://github.com/etcd-io/raft.git",
              "ae830f4a15a0bdb5f59bb7988e50663e92cc028f", "tla"),
+    "vanlightly-kafka": ("https://github.com/Vanlightly/kafka-tlaplus.git",
+                         "823615e8a0962d0160c11d9affb2576c56b7c054", "."),
+    "vanlightly-raft": ("https://github.com/Vanlightly/raft-tlaplus.git",
+                        "69ad9d6092f1ff32536726e4dd945e306bc1b73d", "."),
+    "vanlightly-bookkeeper": ("https://github.com/Vanlightly/bookkeeper-tlaplus.git",
+                              "fe199dc717b5723f5308aca74eda6ab3b03917e5", "."),
+    "vanlightly-vsr": ("https://github.com/Vanlightly/vsr-tlaplus.git",
+                       "7566e8af7bb4f5e323bb5601340c7d8192a1fab8", "."),
+    "ceph": ("https://github.com/afonsonf/ceph-consensus-spec.git",
+             "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741", "."),
+    "fpaxos": ("https://github.com/fpaxos/fpaxos-tlaplus.git",
+               "ca5e524b7942c8d5db2cb713e8c9b68ddd049e47", "."),
+    "mryndzionek": ("https://github.com/mryndzionek/tlaplus_specs.git",
+                    "4984ba698693b169a9ecf797f28ef4c8c3e628ab", "."),
 }
 STANDARD = {"Naturals", "Integers", "Sequences", "FiniteSets", "TLC", "Bags", "Reals",
             "RealTime", "TLCExt", "Randomization", "Json", "Toolbox", "Apalache"}
 TLC_OPERATORS = re.compile(r"\b(Print|PrintT|Assert|JavaTime|TLCGet|TLCSet|Permutations|SortSeq|"
                            r"RandomElement|Any|ToString|TLCEval)\b|:>|@@")
-# VIEW changes state identity and ACTION_CONSTRAINT the explored relation; both are rejected.
+# ACTION_CONSTRAINT changes the explored relation and is rejected. VIEW, like SYMMETRY, makes TLC
+# explore a quotient; both are dropped, so DeltaCheck and the stock TLC baseline check the same,
+# unreduced graph (a graph that becomes too large is then excluded by the state budget).
 # ALIAS (trace rendering) and POSTCONDITION (a check after the run) are dropped.
-REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW)\b", re.M)
+REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?)\b", re.M)
 SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
                      r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
                      r"CHECK_DEADLOCK)\b(.*)$")
@@ -57,6 +73,10 @@ LIBRARIES = (
      "290e5f01c849f285b2ef9d6e119545dec750b76f", "library"),
 )
 _library_cache = {}
+# Large workloads: the compact store and a bigger heap (set from the command line).
+COMPACT = False
+HEAP = "2g"
+NO_RUN = False
 _library_lock = __import__("threading").Lock()
 
 
@@ -231,7 +251,8 @@ def normalize(module, cfg, dependencies=()):
 def reference_run(module_path, cfg_path, budget, timeout):
     """Check one revision with the full-traversal mode; return its state count or None."""
     classpath = f"{ROOT / '.build'}:{ROOT / '.deps' / 'tla2tools.jar'}"
-    command = ["java", "-Xmx2g", f"-Ddeltacheck.stateLimit={budget}", "-cp", classpath,
+    extra = ["-Ddeltacheck.compact=true"] if COMPACT else []
+    command = ["java", f"-Xmx{HEAP}", *extra, f"-Ddeltacheck.stateLimit={budget}", "-cp", classpath,
                "deltacheck.Sequence", "full", "-", str(module_path), str(cfg_path)]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
@@ -307,8 +328,9 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states, replay=N
                 raise RuntimeError(f"{cfg} at {commit}: inputs differ from the replayed manifest")
             row, reason = {"states": archived["states"], "violations": archived["violations"]}, None
         else:
-            row, reason = reference_run(module_path, cfg_path, budget, timeout)
-        if not row or row["states"] < min_states:
+            row, reason = ({"states": -1, "violations": -1}, None) if NO_RUN else reference_run(
+            module_path, cfg_path, budget, timeout)
+        if not row or (row["states"] < min_states and not NO_RUN):
             reasons[commit] = reason or f"fewer than {min_states} states"
             for path in folder.iterdir():
                 path.unlink()
@@ -350,12 +372,18 @@ def main():
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--min-states", type=int, default=2)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--compact", action="store_true", help="Use the compact exact state store")
+    parser.add_argument("--heap", default="2g", help="JVM heap for each reference run")
+    parser.add_argument("--no-run", action="store_true",
+                        help="Materialize every normalized revision without checking it (for edit classification)")
     parser.add_argument("--replay", type=Path,
                         help="Archived manifest: materialize exactly its revisions, skipping reference "
                              "runs (whose time limit makes acceptance machine-dependent)")
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
+    global COMPACT, HEAP, NO_RUN
+    COMPACT, HEAP, NO_RUN = args.compact, args.heap, args.no_run
     repository, pinned, subtree = SOURCES[args.source]
     repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
     output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()

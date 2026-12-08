@@ -1,0 +1,842 @@
+{
+  "witnesses": {
+    "revisions": 12,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 54,
+        "edges": 408,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 354,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 594,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 348,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": false
+      }
+    ],
+    "max_states": 54
+  },
+  "keys": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      }
+    ],
+    "max_states": 7
+  },
+  "configuration": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      },
+      {
+        "states": 128,
+        "edges": 304,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 40,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 44,
+        "safe": true
+      },
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      }
+    ],
+    "max_states": 128
+  },
+  "primed": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 22,
+        "edges": 58,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      }
+    ],
+    "max_states": 22
+  },
+  "modules": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": false
+      },
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      }
+    ],
+    "max_states": 12
+  },
+  "constraints": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 10,
+        "edges": 15,
+        "safe": true
+      },
+      {
+        "states": 25,
+        "edges": 47,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": false
+      },
+      {
+        "states": 40,
+        "edges": 78,
+        "safe": false
+      },
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      }
+    ],
+    "max_states": 40
+  },
+  "bounds": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      },
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      }
+    ],
+    "max_states": 5
+  },
+  "targeted": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      }
+    ],
+    "max_states": 8
+  },
+  "tlc": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": false
+      },
+      {
+        "states": 48,
+        "edges": 104,
+        "safe": false
+      },
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      }
+    ],
+    "max_states": 64
+  },
+  "random": {
+    "revisions": 64,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 22,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 42,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 6,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 32,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 26,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      }
+    ],
+    "max_states": 8
+  },
+  "interning": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "stock": [
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      }
+    ],
+    "max_states": 6
+  }
+}

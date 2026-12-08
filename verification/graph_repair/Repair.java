@@ -21,9 +21,21 @@ final class Repair {
                             List<Certificates.Version> constraints) {}
     private Snapshot old;
     private final boolean seedWitnesses;
+    /**
+     * The trivial graph-reuse baseline: reuse the previous graph only when roots, every group's
+     * row certificate and the constraint certificates are unchanged; otherwise traverse afresh
+     * with no witness seeding and no row reuse.
+     */
+    private final boolean graphOnly;
+    boolean reusedGraph;
 
     Repair(boolean seedWitnesses) {
+        this(seedWitnesses, false);
+    }
+
+    Repair(boolean seedWitnesses, boolean graphOnly) {
         this.seedWitnesses = seedWitnesses;
+        this.graphOnly = graphOnly;
     }
     long retained;
     long reusedRows;
@@ -42,13 +54,21 @@ final class Repair {
         int[] matching = matchingGroups(model.schema, groups, revision.constraints);
         retained = 0L;
         reusedRows = 0L;
+        reusedGraph = false;
         Map<State, State> parents;
         Map<State, List<List<State>>> rows;
         var constraints = revision.constraints;
         // Original rows are reused only when the group's row certificate matches below.
-        if (seedWitnesses && old != null && old.initial.equals(roots) && groups.size() == old.groups.size()
+        boolean wholeGraph = old != null
+                && (old.initial.equals(roots) || Certificates.MUTANT.equals("graph-ignores-init"))
+                && groups.size() == old.groups.size()
                 && Arrays.stream(matching).allMatch(i -> i >= 0)
-                && constraints != null && constraints.equals(old.constraints)) {
+                && constraints != null && constraints.equals(old.constraints);
+        if (graphOnly && !wholeGraph) {
+            Arrays.fill(matching, -1);
+        }
+        if ((seedWitnesses || graphOnly) && wholeGraph) {
+            reusedGraph = true;
             parents = old.parents;
             rows = old.rows;
             // Keep the old column order, or permute once if the source reordered disjuncts.
@@ -74,7 +94,7 @@ final class Repair {
             for (State root : roots) {
                 parents.put(root, null);
             }
-            if (seedWitnesses && old != null && Arrays.stream(matching).anyMatch(i -> i >= 0)) {
+            if (seedWitnesses && !graphOnly && old != null && Arrays.stream(matching).anyMatch(i -> i >= 0)) {
                 for (var previous : old.parents.entrySet()) {
                     State parent = previous.getValue();
                     State state = previous.getKey();

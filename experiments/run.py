@@ -51,10 +51,38 @@ def performance(mode, paths, destination, java_options=()):
         rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", log)
         peak = int(rss[1]) * 1024 if rss else None
     revisions = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
+    edits = [json.loads(row) for row in re.findall(r"^DC_EDIT (.*)$", log, re.M)]
+    for revision, edit in zip(revisions, edits):
+        revision["edit"] = edit
     if status == "ok" and (peak is None or len(revisions) != len(paths)):
         raise RuntimeError(f"Incomplete successful run in {destination}")
     return {"status": status, "wall_ms": wall, "rss_bytes": peak, "revisions": revisions,
             "runner": "single-JVM-per-sequence", "started_order_seed": SEED}
+
+
+def commit_workflow(mode, paths, destination, java_options=(), persistent=True):
+    """Check each revision in its own JVM, as after each commit, optionally sharing an on-disk
+    memo cache. Wall times include JVM start-up and cache loading and writing."""
+    import shutil
+    destination.mkdir(parents=True, exist_ok=True)
+    cache = destination / "cache"
+    shutil.rmtree(cache, ignore_errors=True)
+    revisions, total = [], 0.0
+    for index, pair in enumerate(paths):
+        options = [*java_options] + ([f"-Ddeltacheck.cacheDir={cache}"] if persistent else [])
+        row = performance(mode, [pair], destination / f"process-{index}", options)
+        if row["status"] != "ok":
+            return {"status": row["status"], "revisions": revisions}
+        revision = dict(row["revisions"][0])
+        revision["revision"] = index
+        revision["process_wall_ms"] = row["wall_ms"]
+        log = (destination / f"process-{index}" / "timing.log").read_text()
+        persisted = re.findall(r"^DC_PERSIST (.*)$", log, re.M)
+        revision["persist"] = json.loads(persisted[-1]) if persisted else None
+        revisions.append(revision)
+        total += row["wall_ms"]
+    return {"status": "ok", "wall_ms": total, "rss_bytes": None, "revisions": revisions,
+            "runner": "process-per-revision" + ("-persistent" if persistent else "")}
 
 
 def stock_tlc(paths, destination, workers="1"):

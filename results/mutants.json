@@ -3,42 +3,42 @@
     "description": "effect certificate omits the text of inline effect conjuncts",
     "killed": true,
     "series": "witnesses",
-    "seconds": 12.1,
+    "seconds": 7.5,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-effect-text/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-effect-text/witnesses/disagreement.json"
   },
   "no-key-descriptors": {
     "description": "effect certificate omits how witness key positions are bound",
     "killed": true,
     "series": "keys",
-    "seconds": 3.5,
+    "seconds": 3.0,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-key-descriptors/keys-input/0/Keys.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-key-descriptors/keys/disagreement.json"
   },
   "drop-read": {
     "description": "read set loses its highest slot",
     "killed": true,
     "series": "witnesses",
-    "seconds": 13.2,
+    "seconds": 10.5,
     "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/drop-read/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/drop-read/witnesses/disagreement.json"
   },
   "extra-copy": {
     "description": "copy set gains a slot the action may write",
     "killed": true,
     "series": "witnesses",
-    "seconds": 16.1,
+    "seconds": 10.5,
     "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/extra-copy/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/extra-copy/witnesses/disagreement.json"
   },
   "no-constants": {
     "description": "certificates omit configured constant values",
     "killed": true,
     "series": "configuration",
-    "seconds": 12.1,
+    "seconds": 9.7,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-constants/configuration-input/5/MCConfigured.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/no-constants/configuration/disagreement.json"
   },
   "names-only": {
     "description": "certificates keep definition names but not their text",
     "killed": true,
     "series": "witnesses",
-    "seconds": 14.4,
+    "seconds": 9.7,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/names-only/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/names-only/witnesses/disagreement.json"
   },
   "no-module-qualifier": {
@@ -50,42 +50,63 @@
     "description": "adjacency certificate omits the target predicate",
     "killed": true,
     "series": "witnesses",
-    "seconds": 20.2,
+    "seconds": 18.8,
     "evidence": "AssertionError: rows disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-rows/witnesses-input/8/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-rows/witnesses/disagreement.json"
   },
   "revive-by-name": {
     "description": "a group reuses its previous table by name despite a new certificate",
     "killed": true,
     "series": "witnesses",
-    "seconds": 11.9,
+    "seconds": 11.5,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/revive-by-name/witnesses-input/1/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/revive-by-name/witnesses/disagreement.json"
   },
   "skip-last-guard": {
     "description": "the last guard of a plan is not evaluated",
     "killed": true,
     "series": "witnesses",
-    "seconds": 11.9,
+    "seconds": 11.8,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/skip-last-guard/witnesses-input/1/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/skip-last-guard/witnesses/disagreement.json"
   },
   "whole-without-guards": {
     "description": "the whole-action table of a planned group is certified without its guards",
     "killed": true,
     "series": "witnesses",
-    "seconds": 12.1,
+    "seconds": 11.5,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/whole-without-guards/witnesses-input/1/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/whole-without-guards/witnesses/disagreement.json"
   },
   "ignore-overrides": {
     "description": "a constant or definition overridden in the configuration is certified without its replacement",
     "killed": true,
     "series": "configuration",
-    "seconds": 7.8,
+    "seconds": 7.4,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-overrides/configuration-input/1/MCConfigured.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-overrides/configuration/disagreement.json"
+  },
+  "graph-ignores-init": {
+    "description": "the graph-reuse baseline reuses the old graph although the initial states changed",
+    "killed": true,
+    "series": "ring-4",
+    "seconds": 17.3,
+    "evidence": "AssertionError: repair disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/corpus/ring-4/1-single-initiator/ChangRoberts.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/graph-ignores-init/ring-4/disagreement.json"
+  },
+  "filtered-without-predicate-reads": {
+    "description": "the filtered-row key omits slots the target restriction reads from the source",
+    "killed": true,
+    "series": "witnesses",
+    "seconds": 15.3,
+    "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-without-predicate-reads/witnesses-input/7/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/filtered-without-predicate-reads/witn"
+  },
+  "primed-copy-not-read": {
+    "description": "a copied variable read only through its prime (x' = y' with UNCHANGED y) is left out of the read set",
+    "killed": true,
+    "series": "primed",
+    "seconds": 4.1,
+    "evidence": "AssertionError: fresh_projected disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/primed-copy-not-read/primed-input/0/Primed.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/primed-copy-not-read/primed/disagreement.json"
   },
   "ignore-value-overrides": {
     "description": "a definition replaced by a configured value is certified by its text instead of the value",
     "killed": true,
     "series": "configuration",
-    "seconds": 10.2,
+    "seconds": 8.6,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-value-overrides/configuration-input/2/MCConfigured.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-value-overrides/configuration/disagreemen"
   }
 }

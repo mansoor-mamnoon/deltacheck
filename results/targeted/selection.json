@@ -1,0 +1,194 @@
+{
+  "rule": "every re-check with at least one guard-only group in edit-classes-all.json",
+  "selected": [
+    {
+      "sequence": "mongo/src/mongo/tla_plus/Replication/MongoReplReconfig/MCMongoReplReconfig",
+      "commit": "6018c34bd232d565d18ba8ee5b97509b374ac3ed",
+      "class": "action edited",
+      "edit": {
+        "revision": 2,
+        "groups": 9,
+        "same": 0,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 6,
+        "restriction": 0,
+        "changed": 3,
+        "uncertified": 0,
+        "init_changed": true,
+        "invariants_changed": true,
+        "constraints_changed": true,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "mongo/src/mongo/tla_plus/Replication/MongoReplReconfig/MCMongoReplReconfig",
+      "commit": "6e182b5c907f2965516b852311c9be6da05932d8",
+      "class": "guard-only edit",
+      "edit": {
+        "revision": 3,
+        "groups": 9,
+        "same": 8,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 1,
+        "restriction": 0,
+        "changed": 0,
+        "uncertified": 0,
+        "init_changed": false,
+        "invariants_changed": false,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "mongo/src/mongo/tla_plus/Replication/RaftMongoReplTimestamp/MCRaftMongoReplTimestamp",
+      "commit": "14b79116e41bf9686bf3d3c6e3b77cbff44b2388",
+      "class": "action edited",
+      "edit": {
+        "revision": 1,
+        "groups": 12,
+        "same": 0,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 9,
+        "restriction": 0,
+        "changed": 3,
+        "uncertified": 0,
+        "init_changed": true,
+        "invariants_changed": true,
+        "constraints_changed": true,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+      "commit": "0c1b8d8abf6ef564e88e1f5380b894bbb8cdb5ba",
+      "class": "action edited",
+      "edit": {
+        "revision": 1,
+        "groups": 16,
+        "same": 8,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 3,
+        "restriction": 0,
+        "changed": 2,
+        "uncertified": 3,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+      "commit": "45fe3f08a1659bf396253c25cfedb573ec263a63",
+      "class": "guard-only edit",
+      "edit": {
+        "revision": 3,
+        "groups": 16,
+        "same": 12,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 1,
+        "restriction": 0,
+        "changed": 0,
+        "uncertified": 3,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+      "commit": "04108cff95bf12d7d3700d094b2945a412b725c4",
+      "class": "action edited",
+      "edit": {
+        "revision": 4,
+        "groups": 16,
+        "same": 7,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 2,
+        "restriction": 0,
+        "changed": 4,
+        "uncertified": 3,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+      "commit": "80be4d557e649af4bb8a29372e8c63e906813ce6",
+      "class": "guard-only edit",
+      "edit": {
+        "revision": 5,
+        "groups": 16,
+        "same": 12,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 1,
+        "restriction": 0,
+        "changed": 0,
+        "uncertified": 3,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+      "commit": "8bf5e40fc0378b994dace73a0f2ad485dff00234",
+      "class": "guard-only edit",
+      "edit": {
+        "revision": 6,
+        "groups": 16,
+        "same": 12,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 1,
+        "restriction": 0,
+        "changed": 0,
+        "uncertified": 3,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    },
+    {
+      "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/04-application-state/VR_APP_STATE",
+      "commit": "daff913fbae627ce2d5f33c2436e1440c73cad4e",
+      "class": "action edited",
+      "edit": {
+        "revision": 2,
+        "groups": 16,
+        "same": 6,
+        "renamed": 0,
+        "added": 0,
+        "removed": 0,
+        "guard_only": 1,
+        "restriction": 0,
+        "changed": 3,
+        "uncertified": 6,
+        "init_changed": false,
+        "invariants_changed": true,
+        "constraints_changed": false,
+        "revert_of": -1
+      }
+    }
+  ]
+}

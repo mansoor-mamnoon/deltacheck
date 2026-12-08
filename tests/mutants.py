@@ -28,9 +28,12 @@ MUTANTS = {
     "skip-last-guard": "the last guard of a plan is not evaluated",
     "whole-without-guards": "the whole-action table of a planned group is certified without its guards",
     "ignore-overrides": "a constant or definition overridden in the configuration is certified without its replacement",
+    "graph-ignores-init": "the graph-reuse baseline reuses the old graph although the initial states changed",
+    "filtered-without-predicate-reads": "the filtered-row key omits slots the target restriction reads from the source",
+    "primed-copy-not-read": "a copied variable read only through its prime (x' = y' with UNCHANGED y) is left out of the read set",
     "ignore-value-overrides": "a definition replaced by a configured value is certified by its text instead of the value",
 }
-SERIES = ["witnesses", "keys", "configuration", "modules", "constraints", "bounds", "targeted", "random",
+SERIES = ["witnesses", "primed", "keys", "configuration", "modules", "constraints", "bounds", "targeted", "random",
           "twophase-4", "ring-4", "ab-3", "ring-history"]
 
 

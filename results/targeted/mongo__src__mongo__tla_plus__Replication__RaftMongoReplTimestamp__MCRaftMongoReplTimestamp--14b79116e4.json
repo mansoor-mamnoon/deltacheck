@@ -1,0 +1,26 @@
+{
+  "sequence": "mongo/src/mongo/tla_plus/Replication/RaftMongoReplTimestamp/MCRaftMongoReplTimestamp",
+  "commit": "14b79116e41bf9686bf3d3c6e3b77cbff44b2388",
+  "edit": {
+    "revision": 1,
+    "groups": 12,
+    "same": 0,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 9,
+    "restriction": 0,
+    "changed": 3,
+    "uncertified": 0,
+    "init_changed": true,
+    "invariants_changed": true,
+    "constraints_changed": true,
+    "revert_of": -1
+  },
+  "runs": {
+    "fresh_projected": {
+      "status": "timeout",
+      "wall_s": 1800.2749607090373
+    }
+  }
+}

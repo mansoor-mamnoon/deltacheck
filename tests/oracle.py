@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / ".deps" / "tla2tools.jar"
-CLASSPATH = f"{ROOT / '.build'}:{JAR}"
+CLASSPATH = f"{os.environ.get('DELTACHECK_CLASSES', ROOT / '.build')}:{JAR}"
 NODE = re.compile(r'^(-?\d+) \[label="((?:[^"\\]|\\.)*)"')
 EDGE = re.compile(r"^(-?\d+) -> (-?\d+) ")
 TOTAL = re.compile(r"([\d,]+) distinct states found, 0 states left on queue")

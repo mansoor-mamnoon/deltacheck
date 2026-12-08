@@ -159,6 +159,27 @@ theorem raw_row_survives_bound (U : St Slot Val → St Slot Val → Prop)
     (row t ∧ B t) ↔ Filtered U B s t := by
   simp [Filtered, valid]
 
+/-- Filtered rows: if the action is projectable along reads `R` and copies `C`, and the target
+restriction `B` depends only on slots `RB`, then the filtered action is projectable along
+`R ∪ (RB ∩ C)` — a copied slot the restriction reads must be part of the key, because the
+target's value there is the source's. This is the key of DeltaCheck's filtered-row tables. -/
+theorem filtered_projectable {A : St Slot Val → St Slot Val → Prop} {R C RB : Slot → Prop}
+    [DecidablePred C] (hA : Projectable A R C) {B : St Slot Val → Prop}
+    (hB : ∀ t t', AgreeOn RB t t' → (B t ↔ B t')) :
+    Projectable (fun s t => A s t ∧ B t) (fun x => R x ∨ (RB x ∧ C x)) C where
+  copies := fun s t h c hc => hA.copies s t h.1 c hc
+  local_ := by
+    intro s s' t agree h
+    refine ⟨hA.local_ s s' t (fun r hr => agree r (Or.inl hr)) h.1, ?_⟩
+    apply (hB t (restore C s' t) ?_).1 h.2
+    intro x hx
+    unfold restore
+    by_cases hc : C x
+    · simp [hc]
+      rw [hA.copies s t h.1 x hc]
+      exact agree x (Or.inr ⟨hx, hc⟩)
+    · simp [hc]
+
 end Projection
 
 /-- An adjacency row filtered under one bound need not be valid under a relaxed bound:

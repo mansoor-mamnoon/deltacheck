@@ -9,7 +9,7 @@ A \emph{revision} $v$ is a TLA+ module, the modules it extends, and a TLC config
 \[
   \reach_v \;=\; \mu Y.\; I_v \,\cup\, \textstyle\bigcup_{a} \{\, t \mid s \in Y,\ T_{v,a}(s,t) \,\}
 \]
-together with every edge $(s,t)$ with $s \in \reach_v$ and $T_{v,a}(s,t)$ for some $a$, and the verdict $\forall s \in \reach_v.\ P_v(s)$. DeltaCheck's contract is to return exactly this graph and verdict, and a replayable counterexample when the verdict is false. It does not treat temporal properties, symmetry reduction, \texttt{CONSTRAINT} directives or fingerprint-based state identity.
+together with every edge $(s,t)$ with $s \in \reach_v$ and $T_{v,a}(s,t)$ for some $a$, and the verdict $\forall s \in \reach_v.\ P_v(s)$. DeltaCheck's contract is to return exactly this graph and verdict, and a replayable counterexample when the verdict is false. It does not check temporal properties, does not apply symmetry reduction, does not support \texttt{ACTION\_CONSTRAINT} (state \texttt{CONSTRAINT}s are supported, \cref{sec:objects}), and never identifies states by fingerprint alone.
 
 \subsection{Projected successor rows}
 
@@ -41,7 +41,7 @@ Let $M$ be a memo in which every stored result for key $k$ equals $E(s,w)$ for e
 \end{theorem}
 
 \paragraph{Two levels.}
-Evaluating guards at every source is not free: a guard such as \verb|\A v \in voteQuorum : CanVoteFor(v, i, newTerm)| is itself a quantified formula, and a plan evaluates it once per witness. When neither guards nor effect changed, a whole-action table, keyed by the projected reads of the entire action, answers with one lookup per state. DeltaCheck therefore keeps both: each planned group first consults a whole-action table certified by its full certificate, and takes the plan path only on a miss, filling the whole-action table on the way out. Both tables are valid memos in the sense of \cref{thm:plan}, so the combination is correct; the whole-action table is invalidated by any guard edit, and the effect table by any effect edit.
+Evaluating guards at every source is not free: the election guard of \cref{fig:mongo}, a quantification over the voting quorum, is itself a quantified formula, and a plan evaluates it once per witness. When neither guards nor effect changed, a whole-action table, keyed by the projected reads of the entire action, answers with one lookup per state. DeltaCheck therefore keeps both: each planned group first consults a whole-action table certified by its full certificate, and takes the plan path only on a miss, filling the whole-action table on the way out. Both tables are valid memos in the sense of \cref{thm:plan}, so the combination is correct; the whole-action table is invalidated by any guard edit, and the effect table by any effect edit.
 
 The certificate of the effect table covers the effect's text and transitive definitions and the binding structure of $w$, but neither $\mathit{Dom}$ nor $G$. An edit confined to guards, domains or the surrounding disjunction therefore preserves every effect row. Since the guard is never cached, its change is sound by construction: a newly enabled witness misses and is computed; a newly disabled one is never looked up.
 
@@ -55,7 +55,7 @@ A raw row for $U$, filtered at lookup by any predicate $B$, equals the successor
 
 TLC's \texttt{CONSTRAINT} directive is the same object in another syntax: TLC discards an initial state or a successor that violates the constraint, so a constraint $C$ restricts the initial predicate to $I \wedge C$ and every action to $T \wedge C'$ (\texttt{constraint\_is\_restriction}). DeltaCheck therefore treats constraints exactly like primed bounds.
 
-Raw rows therefore survive bound and constraint edits, while \emph{adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. The artifact also contains an exhaustive bounded TLA+ model of this situation (16,384 cases) whose negative control exhibits the failure concretely: reusing filtered rows across a relaxed bound loses newly admitted states.
+Raw rows therefore survive bound and constraint edits. Within a revision, and across revisions that leave both the action and the restriction unchanged, DeltaCheck also keeps \emph{filtered rows}, which spare re-evaluating the restriction on every successor; their key must include every slot the restriction reads that the action copies from the source (\texttt{filtered\_projectable}). Raw and filtered rows are kept in separate tables. \emph{Adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. The artifact also contains an exhaustive bounded TLA+ model of this situation (16,384 cases) whose negative control exhibits the failure concretely: reusing filtered rows across a relaxed bound loses newly admitted states.
 
 \subsection{A content-addressed store across revisions}
 

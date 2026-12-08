@@ -46,7 +46,12 @@ final class Explore {
         while (!queue.isEmpty()) {
             State state = queue.remove();
             TLCState bound = model.bind(state);
-            if (!model.safe(bound)) {
+            long checked = Profile.now();
+            boolean safe = model.safe(bound);
+            if (Profile.ON) {
+                Profile.invariant += System.nanoTime() - checked;
+            }
+            if (!safe) {
                 violations++;
                 if (bad == null) {
                     bad = state;

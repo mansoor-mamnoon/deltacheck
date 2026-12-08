@@ -14,12 +14,17 @@ sys.path.insert(0, str(ROOT))
 from benchmarks.corpus import prepare
 
 MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
-         "projected_coarse", "projected_bounded", "rows", "repair", "combined")
-MAX_STATES = 250_000
+         "projected_coarse", "projected_bounded", "rows", "repair", "combined", "graph", "auto")
+MAX_STATES = int(os.environ.get("DELTACHECK_MAX_STATES", "250000"))
+# DELTACHECK_MODES restricts the modes, e.g. for the compact store, which has no rows/repair/combined.
+if os.environ.get("DELTACHECK_MODES"):
+    MODES = tuple(os.environ["DELTACHECK_MODES"].split(","))
 
 
 def sequence(mode, revisions, work, export=True):
     work.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("DELTACHECK_PROCESS_PER_REVISION"):
+        return separate_processes(mode, revisions, work, export)
     cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
            "-cp", CLASSPATH, "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
     cmd.extend(str(path.resolve()) for pair in revisions for path in pair)
@@ -29,6 +34,32 @@ def sequence(mode, revisions, work, export=True):
     rows = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
     assert len(rows) == len(revisions)
     assert all(row["states"] <= MAX_STATES for row in rows)
+    return rows
+
+
+def separate_processes(mode, revisions, work, export):
+    """Check each revision in its own JVM, sharing an on-disk memo cache, as after each commit."""
+    import shutil
+    cache = work / "cache"
+    rows, log_text = [], []
+    for index, pair in enumerate(revisions):
+        folder = work / f"process-{index}"
+        cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
+               f"-Ddeltacheck.cacheDir={cache}", "-cp", CLASSPATH, "deltacheck.Sequence", mode,
+               str(folder / "graphs") if export else "-", *(str(p.resolve()) for p in pair)]
+        folder.mkdir(parents=True, exist_ok=True)
+        code, log = run(cmd, folder, folder / "run.log")
+        if code != 0:
+            raise RuntimeError(f"{mode} failed in {folder}: {log[-5000:]}")
+        found = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
+        assert len(found) == 1
+        found[0]["revision"] = index
+        rows.append(found[0])
+        log_text.append(log)
+        if export:
+            (work / "graphs").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / "graphs" / "0.tsv", work / "graphs" / f"{index}.tsv")
+    (work / "run.log").write_text("\n".join(log_text))
     return rows
 
 
@@ -89,7 +120,8 @@ def minimize_revision_failure(mode, paths, work, budget_seconds=60):
             granularity *= 2
     return [{"source": str(paths[i][0]), "config": str(paths[i][1])} for i in selected]
 
-def validate(paths, work, stock=True, modes=MODES):
+def validate(paths, work, stock=True, modes=None):
+    modes = modes or MODES
     work.mkdir(parents=True, exist_ok=True)
     baseline = sequence("full", paths, work / "full")
     checked = []
@@ -231,6 +263,8 @@ def check_bound_reuse(work):
     assert [row["states"] for row in warm] == [3, 5, 3]
     assert all(row["projected_groups"] == row["kept_groups"] == 2 for row in warm)
     assert all(row["evaluations"] == 0 for row in warm)
+    if not (work / "repair" / "run.log").exists():
+        return  # repair is not among the modes being validated (e.g. the compact store)
     repair_log = (work / "repair" / "run.log").read_text()
     rows = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", repair_log, re.M)]
     # Previously filtered adjacency is a different cache and must be dropped.
@@ -415,6 +449,53 @@ def key_revisions(output):
     return revisions
 
 
+# CigaretteSmokers from the pinned tlaplus/Examples history (MIT licence), comments removed.
+# Upstream commit 92cf6dd1d1 only named the ASSUME, which shifts TLC's intern indices.
+INTERNING = r"""---- MODULE CigaretteSmokers ----
+EXTENDS Integers, FiniteSets
+CONSTANT Ingredients, Offers
+VARIABLE smokers, dealer
+ASSUME PREFIX
+       /\ Offers \subseteq (SUBSET Ingredients)
+       /\ \A n \in Offers : Cardinality(n) = Cardinality(Ingredients) - 1
+TypeOK == /\ smokers \in [Ingredients -> [smoking: BOOLEAN]]
+          /\ dealer  \in Offers \/ dealer = {}
+ChooseOne(S, P(_)) == CHOOSE x \in S : P(x) /\ \A y \in S : P(y) => y = x
+Init == /\ smokers = [r \in Ingredients |-> [smoking |-> FALSE]]
+        /\ dealer \in Offers
+startSmoking == /\ dealer /= {}
+                /\ smokers' = [r \in Ingredients |-> [smoking |-> {r} \cup dealer = Ingredients]]
+                /\ dealer' = {}
+stopSmoking == /\ dealer = {}
+               /\ LET r == ChooseOne(Ingredients, LAMBDA x : smokers[x].smoking)
+                  IN smokers' = [smokers EXCEPT ![r].smoking = FALSE]
+               /\ dealer' \in Offers
+Next == startSmoking \/ stopSmoking
+AtMostOne == Cardinality({r \in Ingredients : smokers[r].smoking}) <= 1
+====
+"""
+
+
+def interning_revisions(output):
+    """Persisted tables across revisions that intern identifiers in a different order.
+
+    Naming the ASSUME interns a new identifier before the record field, so TLC's intern
+    indices differ between the JVMs that write and read a persisted table. stopSmoking is
+    never certified (LAMBDA), so it is evaluated on states restored from startSmoking's
+    persisted rows, as are both invariants (run with DELTACHECK_PROCESS_PER_REVISION=1)."""
+    revisions = []
+    for index, prefix in enumerate(["", "OffersAssumption ==", "", "OffersAssumption =="]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "CigaretteSmokers.tla", folder / "CigaretteSmokers.cfg"
+        module.write_text(INTERNING.replace("PREFIX", prefix))
+        cfg.write_text("INIT Init\nNEXT Next\nCONSTANTS\n  Ingredients = {matches, paper, tobacco}\n"
+                       "  Offers = {{matches, paper}, {matches, tobacco}, {paper, tobacco}}\n"
+                       "INVARIANT TypeOK\nINVARIANT AtMostOne\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 USES_TLC = r"""---- MODULE UsesTLC ----
 EXTENDS Naturals, TLC
 VARIABLE f, n
@@ -498,6 +579,43 @@ def configuration_revisions(output):
     return revisions
 
 
+PRIMED = r"""---- MODULE Primed ----
+EXTENDS Naturals
+VARIABLE x, y, z, w
+Init == x = 0 /\ y \in {0, 1, 2} /\ z = 0 /\ w \in {0, 1}
+Frame == <<y, z>>
+\* x' reads the source y only through the copy of y.
+CopyVia == /\ UNCHANGED Frame
+           /\ x' = y' + OFFSET
+           /\ UNCHANGED w
+\* A chain through an assigned variable: w' is computed from z, x' from w'.
+Chain == /\ z' = (z + 1) % 2
+         /\ w' = z'
+         /\ UNCHANGED y
+         /\ x' = w' + y'
+\* A planned action whose effect reads a copied variable through its prime.
+Planned == \E i \in {0, 1} : /\ i # w
+                             /\ UNCHANGED <<y, z, w>>
+                             /\ x' = (y' + i) % 4
+Next == CopyVia \/ Chain \/ Planned
+Safe == x < 9
+====
+"""
+
+
+def primed_revisions(output):
+    """Dependencies that reach the source state only through primed copied variables."""
+    revisions = []
+    for index, offset in enumerate(["0", "0", "1", "0"]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Primed.tla", folder / "Primed.cfg"
+        module.write_text(PRIMED.replace("OFFSET", offset))
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -516,7 +634,9 @@ def main():
     batches["keys"] = key_revisions(root / "keys-input")
     batches["tlc"] = tlc_revisions(root / "tlc-input")
     batches["configuration"] = configuration_revisions(root / "configuration-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration"] if args.smoke else list(batches))
+    batches["primed"] = primed_revisions(root / "primed-input")
+    batches["interning"] = interning_revisions(root / "interning-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration", "primed", "interning"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
