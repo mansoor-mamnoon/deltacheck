@@ -96,5 +96,29 @@ The planner peels, from the body of an action definition, any sequence of bounde
 \paragraph{Reads and copies.}
 The read set of an effect contains every variable occurring unprimed in it or in a definition it reaches, including inside quantifier domains and operator arguments. A bare primed variable contributes no read. \texttt{UNCHANGED} conjuncts at conjunction positions contribute copies, including through nullary aliases of variable tuples. Operators that inspect behaviors (\texttt{ENABLED}, $\cdot$, $\Box$, $\Diamond$) cause rejection.
 
+\begin{figure}[t]
+\begin{lstlisting}[mathescape,basicstyle=\footnotesize\ttfamily,columns=fullflexible,keywordstyle=\bfseries,morekeywords={for,each,if,then,else,return,on,miss,hit,do,let,and,in}]
+check(revision v, store S):
+  for each action group g of v:
+    (plan, $c_{whole}$, $c_{eff}$, $R$, $C$, B) := compile(g)        -- or native(g) if uncertifiable
+    $W_g$ := S[$c_{whole}$, $R_{whole}$, $C_{whole}$]  ;  $E_g$ := S[$c_{eff}$, $R$, $C$]   -- attach or create
+  explore from {s $\in$ Init$_v$ | Constraint$_v$(s)}, seeded by repair if adjacency certificates match:
+    succ(s, g):
+      if $W_g$[s|$_{R_{whole}}$] = rows then T := restore(s, rows)               -- one lookup per state
+      else
+        T := $\emptyset$
+        for each witness w of plan (existentials, calls, LETs):
+          if all guards hold at (s, w) then                      -- never cached
+            if $E_g$[(s|$_R$, w)] = rows then T := T $\cup$ restore(s, rows)
+            else T' := TLC(effect, s, w); $E_g$[(s|$_R$, w)] := T'|$_{\neg C}$; T := T $\cup$ T'
+        $W_g$[s|$_{R_{whole}}$] := T|$_{\neg C_{whole}}$
+      return {t $\in$ T | B(t) and Constraint$_v$(t)}                    -- restrictions applied last
+  check invariants on every reached state; replay any counterexample freshly
+  retire tables of S not attached by v (LRU, bounded rows)
+\end{lstlisting}
+\caption{Checking one revision. Tables are found by certificate, so a table may come from any earlier revision or from a group with another name. Raw rows exclude target restrictions, which are applied after reconstruction.}
+\label{fig:algorithm}
+\end{figure}
+
 \paragraph{What is checked rather than proved.}
 The compiler's two obligations, projectability of each effect along its computed $(R,C)$ and certificate soundness, are not mechanized; they depend on SANY's resolution and TLC's evaluator. \Cref{sec:eval-correctness} describes how we test them: every mode's complete graph and verdict is compared to an independent stock TLC traversal on every revision of every workload, and seeded mutations of the compiler are required to be caught.
