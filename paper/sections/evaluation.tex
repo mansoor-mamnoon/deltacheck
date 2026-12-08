@@ -44,7 +44,7 @@ Across warm revisions, \MinedCertified{} of action groups are certified (the res
 \Cref{tab:mined} summarizes per-sequence warm-time ratios and \cref{fig:mined} shows every sequence. The first two rows compare with what a developer runs today: stock TLC, started once per revision with one worker and \texttt{-continue} so that it explores the whole graph. Its time includes JVM start-up, which is part of rerunning TLC but which an editor-resident DeltaCheck process does not pay; DeltaCheck's time includes parsing, certificate compilation, exploration and invariant checking. Retained projection is \MinedProjectedVsStockTlcGeo$\times$ faster than stock TLC by geometric mean and the combined mode \MinedCombinedVsStockTlcGeo$\times$. Retention across commits is faster than fresh projection with a geometric mean of \MinedRetentionGeo$\times$ (up to \MinedRetentionMax$\times$; faster on \MinedRetentionFaster{} sequences and slower on \MinedRetentionSlower), and reduces action evaluations by \MinedRetentionEvalGeo$\times$. Against full traversal, retained projection reaches \MinedProjectedVsFullGeo$\times$ and the combined mode \MinedCombinedVsFullGeo$\times$.
 
 \begin{figure}[t]
-\includegraphics[width=\linewidth]{generated/mined.pdf}
+\IfFileExists{generated/mined.pdf}{\includegraphics[width=\linewidth]{generated/mined.pdf}}{\fbox{\textbf{?? figure pending data ??}}}
 \caption{Per-sequence warm-time ratios on the mined corpus, against stock TLC (circles) and against fresh projection, i.e.\ the benefit of retention across commits (triangles). Points above the dashed line are faster with DeltaCheck.}
 \label{fig:mined}
 \end{figure}
