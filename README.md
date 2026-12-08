@@ -1,18 +1,34 @@
 # DeltaCheck
 
-> **Research status (7 December 2026):** active OOPSLA-oriented research on branch
-`oopsla/submission`. See [Current research work](#current-research-work-branch-oopslasubmission)
-for what changed since the technical report.
+DeltaCheck re-verifies evolving TLA+ specifications. It reuses TLC's successor
+computations across revisions when a certificate, computed from the resolved source
+text, proves that the reused object is unchanged. Five objects are reused separately:
+projected effect rows keyed by witness values, guards (always re-evaluated), target
+restrictions (primed bounds and TLC `CONSTRAINT`s), filtered adjacency rows, and
+reachability witnesses. Tables are stored by certificate, so they survive renames and
+reverts.
 
-DeltaCheck checks successive finite TLA+ safety models with TLC's evaluator. It supports exact and projected successor reuse, retained adjacency rows, and reachability repair based on surviving paths. The artifact compares each method with fresh traversal and uses a separate stock TLC process to check complete reachable-state sets, edge sets, and safety verdicts.
+**OOPSLA manuscript:** [paper/oopsla.tex](paper/oopsla.tex) (build with
+`./scripts/reproduce-oopsla.sh paper`). Status and limits: [STATUS.md](STATUS.md).
 
-In 630 local timing runs, retained projection delivered up to 1.88× the speed of full traversal. On that workload, retaining projections across edits improved on fresh projection by 1.05×. Stock TLC agreed on all 103 tested revisions.
+| Evidence | Result |
+| --- | --- |
+| Lean 4 proofs | Memo restoration, bound and constraint factoring, guard/effect plans, store validity across revisions, witness-repair exactness ([theory/lean](theory/lean/README.md)) |
+| Differential suite | 148 revisions in 16 series × 10 modes agree with stock TLC on states, edges and verdicts |
+| Fault injection | 12 of 13 certificate and store mutants killed; the survivor is believed equivalent |
+| Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC; timings in [results/mined](results/mined/) |
+| MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
+| TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
 
-- [Research paper PDF](paper/paper.pdf) and [LaTeX sources](paper/)
-- [Final report](FINAL_REPORT.md), [status](STATUS.md), and [research log](RESEARCH_LOG.md)
+Acceptance at any venue is decided by peer review. Submission still requires an
+independent human review of the proofs, code and measurements.
+
+Earlier technical-report material (630 timing runs on controlled sequences) remains
+available:
+- [Technical report PDF](paper/paper.pdf), [final report](FINAL_REPORT.md), [research log](RESEARCH_LOG.md)
 - [Specification provenance](specs/README.md), [soundness argument](theory/correctness.md), and [literature audit](literature/related_work.md)
-- [Graduate presentation PDF](presentation/slides.pdf), [speaker notes](presentation/notes.md), and [technical defense](presentation/technical-defense.md)
-- [Raw measurements and correctness evidence](results/raw/) and [processed results](results/processed/)
+- [Presentation PDF](presentation/slides.pdf), [speaker notes](presentation/notes.md), and [technical defense](presentation/technical-defense.md)
+- [Raw measurements](results/raw/) and [processed results](results/processed/)
 
 ## Architecture
 
