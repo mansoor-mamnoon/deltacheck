@@ -1,0 +1,23 @@
+{
+  "workload": "mongo-moverange-head",
+  "commit": "4470277840d5a1336b8021b3e485f61f83e844a7",
+  "config": "src/mongo/tla_plus/Sharding/MoveRange/MCMoveRange.cfg (normalized: no symmetry)",
+  "deltacheck_full": {
+    "wall_s": 1418.61,
+    "rss_bytes": 6187450368,
+    "states": 8497872,
+    "evaluations": 20379312,
+    "violations": 0,
+    "jvm": "-Xmx10g -Ddeltacheck.compact=true"
+  },
+  "stock_tlc_1": {
+    "states": 8497872,
+    "tlc_reported_s": 717,
+    "rss_bytes": 4928487424
+  },
+  "stock_tlc_8": {
+    "states": 8497872,
+    "tlc_reported_s": 142,
+    "rss_bytes": 4866785280
+  }
+}
