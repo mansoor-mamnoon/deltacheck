@@ -1,0 +1,26 @@
+{
+  "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/04-application-state/VR_APP_STATE",
+  "commit": "daff913fbae627ce2d5f33c2436e1440c73cad4e",
+  "edit": {
+    "revision": 2,
+    "groups": 16,
+    "same": 6,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 1,
+    "restriction": 0,
+    "changed": 3,
+    "uncertified": 6,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "runs": {
+    "fresh_projected": {
+      "status": "timeout",
+      "wall_s": 1800.6243490839843
+    }
+  }
+}

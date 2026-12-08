@@ -1,0 +1,27 @@
+{
+  "sequence": "mongo/src/mongo/tla_plus/Replication/MongoReplReconfig/MCMongoReplReconfig",
+  "commit": "6e182b5c907f2965516b852311c9be6da05932d8",
+  "edit": {
+    "revision": 3,
+    "groups": 9,
+    "same": 8,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 1,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 0,
+    "init_changed": false,
+    "invariants_changed": false,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "runs": {
+    "fresh_projected": {
+      "status": "failed",
+      "reason": "Exception in thread \"main\" java.lang.OutOfMemoryError: GC overhead limit exceeded",
+      "wall_s": 546.5272268330446
+    }
+  }
+}

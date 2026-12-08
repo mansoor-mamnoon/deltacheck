@@ -1,0 +1,26 @@
+{
+  "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+  "commit": "04108cff95bf12d7d3700d094b2945a412b725c4",
+  "edit": {
+    "revision": 4,
+    "groups": 16,
+    "same": 7,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 2,
+    "restriction": 0,
+    "changed": 4,
+    "uncertified": 3,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "runs": {
+    "fresh_projected": {
+      "status": "timeout",
+      "wall_s": 1800.1854615410557
+    }
+  }
+}

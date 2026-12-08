@@ -1,0 +1,27 @@
+{
+  "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+  "commit": "8bf5e40fc0378b994dace73a0f2ad485dff00234",
+  "edit": {
+    "revision": 6,
+    "groups": 16,
+    "same": 12,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 1,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 3,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "runs": {
+    "fresh_projected": {
+      "status": "failed",
+      "reason": "Exception in thread \"main\" java.lang.OutOfMemoryError: GC overhead limit exceeded",
+      "wall_s": 476.60868266702164
+    }
+  }
+}
