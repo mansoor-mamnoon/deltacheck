@@ -15,6 +15,7 @@ Mathlib). The script also prints the axioms each main theorem depends on (only `
 | `memo_insert` | Recording a computed effect keeps the memo valid when the key determines the effect. |
 | `run_valid`, `hit_correct` | Any sequence of lookups, records, retirements and evictions keeps a content-addressed store valid, and a hit is the current revision's result under certificate soundness. |
 | `repair_correct`, `repair_verdict` | Closure from retained witness seeds equals revised reachability and gives the same safety verdict. |
+| `filtered_projectable` | A filtered action (action ∧ target restriction on slots `RB`) is projectable along `R ∪ (RB ∩ C)`, the key of the filtered-row tables. |
 | `constraint_is_restriction` | TLC's `CONSTRAINT` semantics equals reachability under the target-restricted initial predicate and relation. |
 
 ### `Core.lean`: discharging the hypotheses for a TLA+ core

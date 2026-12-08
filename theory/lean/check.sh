@@ -14,6 +14,7 @@ import Core
 #print axioms DeltaCheck.run_valid
 #print axioms DeltaCheck.repair_correct
 #print axioms DeltaCheck.constraint_is_restriction
+#print axioms DeltaCheck.filtered_projectable
 LEAN
 LEAN_PATH="$PWD" "$lean" .axioms.lean
 rm -f .axioms.lean

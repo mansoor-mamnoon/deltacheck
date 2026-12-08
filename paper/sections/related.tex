@@ -19,6 +19,7 @@ Theorem & Statement \\
 \midrule
 \texttt{memo\_restore} & A projected row computed at $s$ and restored at $s'$ agreeing on reads is the successor set of $s'$. \\
 \texttt{raw\_row\_survives\_bound} & Raw rows filtered at lookup give the successors under any target bound. \\
+\texttt{filtered\_projectable} & An action filtered by a restriction reading $R_B$ is projectable along $R \cup (R_B \cap C)$, the key of filtered-row tables. \\
 \texttt{filtered\_row\_unsound} & Filtered rows are not valid across a bound change in general. \\
 \texttt{plan\_correct}, \texttt{memo\_insert} & Fresh guards plus valid effect memo equal the guarded action; recording preserves validity. \\
 \texttt{run\_valid}, \texttt{hit\_correct} & Any sequence of lookups, records and evictions keeps a content-addressed store valid; hits are current results under \texttt{CertSound}. \\
