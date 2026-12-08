@@ -1,0 +1,18 @@
+{
+  "inputs": 428,
+  "export_timeouts": [],
+  "distinct_actions_checked": 317,
+  "passed": 314,
+  "failed": 3,
+  "failures": [
+    "FAIL suite/primed-input/0/Primed::CopyVia missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/primed-input/0/Primed::Chain missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/primed-input/0/Primed::Planned missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]"
+  ],
+  "skipped_outside_core": {
+    "$SquareAct": 1
+  },
+  "mutant": "primed-copy-not-read",
+  "keys_changed_by_mutant": 3,
+  "theorem": "DeltaCheck.Core.projectable_of_check"
+}

@@ -34,7 +34,7 @@ def mutants_table(mutants):
     for name, result in mutants.items():
         outcome = f"killed ({result['series']})" if result["killed"] else "survived$^\\dagger$"
         rows.append(f"\\texttt{{{name}}} & {result['description']} & {outcome}\\\\")
-    return "\n".join([r"\begin{tabular}{@{}lp{0.5\linewidth}l@{}}", r"\toprule",
+    return "\n".join([r"\begin{tabular}{@{}lp{0.36\linewidth}l@{}}", r"\toprule",
                       r"Mutant & Weakened obligation & Outcome\\", r"\midrule", *rows,
                       r"\bottomrule", r"\end{tabular}", ""])
 
@@ -118,12 +118,23 @@ def large_table(records):
             if r["runner"] == "resident" and "revisions" not in r:
                 lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
                 continue
+            if "mode" not in r or r["runner"].startswith("stock"):
+                continue
+            label = r["mode"].replace("_", " ") + ("$^\\ast$" if r.get("tables") == "interned" else "")
+            if r["runner"] == "cold-child" and "revisions" in r:
+                child = r["revisions"][0]
+                lines.append(f"{name} & DeltaCheck {label}, cold & {thousands(child['states'])} & -- & "
+                             f"{child['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
+                continue
+            if r["runner"] == "cold-child":
+                lines.append(f"{name} & DeltaCheck {label}, cold & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
+                continue
             if r["runner"] == "resident":
                 revs = r["revisions"]
-                lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & {thousands(revs[-1]['states'])} & "
+                lines.append(f"{name} & DeltaCheck {label} & {thousands(revs[-1]['states'])} & "
                              f"{revs[0]['total_ms']/1000:.0f} & {revs[1]['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
         if any(r["runner"] == "process-per-revision" and r.get("status") == "failed" for r in rows):
-            lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{did not complete (exceeded 16\\,GiB RAM)}}\\\\")
+            lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{exceeded 16\\,GiB RAM}}\\\\")
         commit = {r["revision"]: r for r in rows if r["runner"] == "process-per-revision" and "revisions" in r}
         if 0 in commit and 1 in commit:
             lines.append(f"{name} & DeltaCheck commit workflow & {thousands(commit[1]['revisions'][0]['states'])} & "
@@ -249,16 +260,26 @@ def main():
             for r in rows:
                 if r["runner"].startswith("stock") and r["revision"] == 0:
                     numbers.append(macro(f"{prefix}ParentStates", thousands(r["states"] or 0)))
+                    tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
+                    numbers.append(macro(f"{prefix}{tag}Parent", f"{r['wall_s']:.0f}"))
                 if r["runner"].startswith("stock") and r["revision"] == 1:
                     tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
                     numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
                     numbers.append(macro(f"{prefix}States", thousands(r["states"] or 0)))
+                if r["runner"] == "cold-child" and "revisions" in r:
+                    tag = "".join(w.capitalize() for w in r["mode"].split("_"))
+                    child = r["revisions"][0]
+                    numbers.append(macro(f"{prefix}Cold{tag}Child", f"{child['total_ms'] / 1000:.0f}"))
+                    numbers.append(macro(f"{prefix}Cold{tag}ChildEvals", thousands(child["evaluations"])))
+                    numbers.append(macro(f"{prefix}Cold{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
                 if r["runner"] == "resident" and "revisions" in r:
                     tag = "".join(w.capitalize() for w in r["mode"].split("_"))
                     child = r["revisions"][1]
                     numbers.append(macro(f"{prefix}{tag}Child", f"{child['total_ms'] / 1000:.1f}"))
                     numbers.append(macro(f"{prefix}{tag}ChildEvals", thousands(child["evaluations"])))
                     numbers.append(macro(f"{prefix}{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
+                    numbers.append(macro(f"{prefix}{tag}Parent", f"{r['revisions'][0]['total_ms'] / 1000:.0f}"))
+                    numbers.append(macro(f"{prefix}{tag}ParentEvals", thousands(r["revisions"][0]["evaluations"])))
                 if r["runner"] == "process-per-revision" and r["revision"] == 1 and "revisions" in r:
                     numbers.append(macro(f"{prefix}CommitChild", f"{r['wall_s']:.1f}"))
                     persist = r["revisions"][0].get("persist") or {}
@@ -270,6 +291,15 @@ def main():
         numbers.append(macro("LargeMoveRangeRss", f"{moverange['deltacheck_full']['rss_bytes'] / 2**30:.1f}"))
         numbers.append(macro("LargeMoveRangeTLCOne", f"{moverange['stock_tlc_1']['tlc_reported_s']}"))
         numbers.append(macro("LargeMoveRangeTLCEight", f"{moverange['stock_tlc_8']['tlc_reported_s']}"))
+    selection = load(RESULTS / "targeted" / "selection.json")
+    if selection:
+        runs = [json.loads(f.read_text()) for f in sorted((RESULTS / "targeted").glob("*.json")) if f.name != "selection.json"]
+        statuses = [v["status"] for r in runs for v in r["runs"].values()]
+        numbers.append(macro("TargetedSelected", len(selection["selected"])))
+        numbers.append(macro("TargetedSpecs", len({s["sequence"] for s in selection["selected"]})))
+        numbers.append(macro("TargetedTimeouts", statuses.count("timeout")))
+        numbers.append(macro("TargetedFailed", statuses.count("failed")))
+        numbers.append(macro("TargetedCompleted", statuses.count("ok")))
     translation = load(RESULTS / "validation" / "translation.json")
     if translation:
         numbers.append(macro("TranslationInputs", translation["inputs"]))
@@ -281,6 +311,8 @@ def main():
             result = load(RESULTS / "validation" / f"translation-{mutant}.json")
             if result:
                 numbers.append(macro(f"Translation{tag}Failed", result["failed"]))
+                if result.get("keys_changed_by_mutant") is not None:
+                    numbers.append(macro(f"Translation{tag}Changed", result["keys_changed_by_mutant"]))
     profile = load(RESULTS / "profile.json")
     if profile:
         (OUT / "profile-table.tex").write_text(profile_table(profile))
@@ -297,7 +329,7 @@ def main():
     used = set()
     for tex in (ROOT / "paper").rglob("*.tex"):
         if "generated" not in tex.parts:
-            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large|Translation)\w*)", tex.read_text()))
+            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large|Translation|Targeted)\w*)", tex.read_text()))
     missing = sorted(used - defined)
     numbers += [macro(name, r"\textbf{??}") for name in missing]
     for table in ("mutants-table", "history-table", "mined-table", "edits-table", "large-table", "profile-table"):

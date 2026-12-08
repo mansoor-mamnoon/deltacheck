@@ -81,6 +81,14 @@ def main():
                 # Identical actions recur across revisions; each distinct one is checked once.
                 seen.add(line)
                 lines.append(f"{line.split(' ', 2)[0]} {label}::{line.split(' ', 2)[1]} {line.split(' ', 2)[2]}")
+    keys_file = ROOT / ".work" / f"translation-keys-{args.mutant or 'base'}.txt"
+    keys_file.parent.mkdir(parents=True, exist_ok=True)
+    keys_file.write_text("\n".join(lines) + "\n")
+    baseline = ROOT / ".work" / "translation-keys-base.txt"
+    changed = None
+    if args.mutant and baseline.exists():
+        # Keys the mutant changed relative to the unmutated checker (same action, other sets).
+        changed = len(set(lines) - set(baseline.read_text().splitlines()))
     subprocess.run([lean(), "-o", str(LEAN_DIR / "Validate.olean"), str(LEAN_DIR / "Validate.lean")],
                    env=dict(os.environ, LEAN_PATH=str(LEAN_DIR)), check=True, capture_output=True)
     checked = subprocess.run([lean(), "--run", str(LEAN_DIR / "Validate.lean")], input="\n".join(lines) + "\n",
@@ -96,6 +104,7 @@ def main():
         "failures": failures[:50],
         "skipped_outside_core": dict(skipped.most_common()),
         "mutant": args.mutant,
+        "keys_changed_by_mutant": changed,
         "theorem": "DeltaCheck.Core.projectable_of_check",
     }
     output = args.output if not args.mutant else args.output.with_name(f"translation-{args.mutant}.json")
