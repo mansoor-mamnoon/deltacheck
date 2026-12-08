@@ -4,6 +4,14 @@ Workload & Runner & States & Parent (s) & Child (s) & Peak RSS (GiB)\\
 \midrule
 SERVER-45853 & Stock TLC, 1 worker & 371,368 & 47 & 108 & 3.5\\
 SERVER-45853 & Stock TLC, 8 workers & 371,368 & 9 & 37 & 3.6\\
+SERVER-45853 & DeltaCheck full & 371,368 & 73 & 79.0 & 1.1\\
+SERVER-45853 & DeltaCheck fresh projected & 371,368 & 37 & 41.5 & 4.6\\
+SERVER-45853 & DeltaCheck projected & 371,368 & 38 & 33.2 & 4.5\\
+SERVER-45853 & DeltaCheck graph & 371,368 & 74 & 5.4 & 0.8\\
+SERVER-45853 & DeltaCheck auto & 371,368 & 38 & 5.5 & 4.4\\
+SERVER-45853 & DeltaCheck commit workflow & 371,368 & 40 & 37.3 & 4.4\\
 \midrule
+SERVER-47430 & Stock TLC, 1 worker & 14,429,059 & 2780 & 2065 & 2.9\\
+SERVER-47430 & Stock TLC, 8 workers & 14,429,059 & 640 & 512 & 4.9\\
 \bottomrule
 \end{tabular}
