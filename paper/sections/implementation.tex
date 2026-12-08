@@ -1,7 +1,7 @@
 \section{Implementation}
 \label{sec:implementation}
 
-DeltaCheck is about 1,700 lines of Java on top of the unmodified TLC~1.8.0 JAR (pinned by SHA-256). It uses SANY for parsing and resolution and TLC's \texttt{FastTool} for initial states, per-action successor enumeration under an explicit evaluation context, invariant and constraint evaluation. A revision sequence is checked in one JVM, so that the store lives in memory; in an editor integration, the same process would stay alive across saves.
+DeltaCheck is about 2,600 lines of Java on top of the unmodified TLC~1.8.0 JAR (pinned by SHA-256). It uses SANY for parsing and resolution and TLC's \texttt{FastTool} for initial states, per-action successor enumeration under an explicit evaluation context, invariant and constraint evaluation. A revision sequence is checked in one JVM, so that the store lives in memory; in an editor integration, the same process would stay alive across saves.
 
 \paragraph{Modes.}
 To separate the objects of \cref{sec:objects} experimentally, the checker exposes ten modes over one traversal engine: \emph{full} (no reuse), \emph{fresh} and \emph{retained} variants of exact and projected rows (fresh variants clear the store before each revision and thus measure within-run memoization only), a coarse-projection ablation that keys on every potentially written slot, a bounded-capacity table, adjacency-row reuse (\emph{rows}), witness \emph{repair}, and \emph{combined} (retained projection with repair). Guard/effect plans, the whole-action table in front of them, target factoring and content addressing are on by default and can each be disabled.
@@ -11,6 +11,18 @@ Exploration is breadth-first over exact TLC values; states are arrays of normali
 
 \paragraph{Plans at run time.}
 A planned group first looks up its whole-action table. On a miss it walks its peeled steps: an existential enumerates contexts with TLC's own context enumerator, a call binds formal parameters to evaluated arguments, and a \texttt{LET} binds lazy values exactly as TLC does. At the innermost conjunction the guards are evaluated in order, stopping at the first false one. If all hold, the effect row is looked up under the key formed by the effect's projected reads and the frozen witness values. On a miss, TLC evaluates the conjunction in the accumulated context (its guards are known to hold) and the non-copied part of each successor is stored.
+
+\paragraph{Baselines and adaptive reuse.}
+Two further modes complete the comparison. \emph{Graph} is the trivial baseline a reviewer would build first: it reuses the previous reachable graph whenever the initial states, every action group's certificate (including its target restrictions) and the constraint certificates are unchanged, and then only re-checks the revised invariants; otherwise it traverses afresh. \emph{Auto} takes that fast path when it applies and retained projection otherwise.
+
+\paragraph{Compact state store.}
+For large state spaces the set of reached states is kept as TLC serializations in 64\,MiB chunks, optionally memory-mapped from files so that the operating system pages them to disk, with an open-addressing index keyed by TLC's 64-bit fingerprint. A fingerprint match is never trusted: a candidate is compared with the stored state by its bytes and, if those differ, by deserializing the stored state and comparing TLC values, so two distinct states with equal fingerprints are both kept. Breadth-first order is the order of state ids, so the frontier needs no separate queue, and parents are stored as ids for counterexample traces. The full, projected, graph and adaptive modes run on this store; modes that keep per-state adjacency (rows, repair, combined) do not.
+
+\paragraph{Persistent store.}
+For the commit workflow, memo tables are saved between processes. A table is filed under the SHA-256 of its full key (certificate, read slots, residual slots); the file records a format version, the identity of the toolchain (the TLC distribution and DeltaCheck's own compiled classes), the complete key, and a CRC32 of its contents, and is used only if all of them match exactly. Files are written to a temporary name and renamed atomically, corrupt or foreign files are discarded, and the directory is kept within a byte budget by evicting least recently used tables.
+
+\paragraph{Profiling.}
+An opt-in mode records, per revision, the time spent evaluating effects and guards, looking up and reconstructing memoized rows, applying target restrictions, enumerating witnesses, checking invariants and storing states, together with garbage-collection time.
 
 \paragraph{Store.}
 Tables are Java hash maps keyed by projected states. The store maps a table key (certificate, read slots, residual slots) to a table. Tables not attached to the current revision move to an access-ordered retired map whose total row count is bounded (300,000 by default); the oldest tables are evicted first.
