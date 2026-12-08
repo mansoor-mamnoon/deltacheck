@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Regenerate every result in paper/oopsla.tex from pinned inputs.
-# Stages can be selected: ./scripts/reproduce-oopsla.sh proofs suite compact persist mutants mine edits
+# Stages can be selected: ./scripts/reproduce-oopsla.sh proofs translation suite compact persist mutants mine edits
 #   mined history profile large targeted paper
 set -euo pipefail
 cd "$(dirname "$0")/.."
-stages=("${@:-proofs suite compact persist mutants mine edits mined history profile large targeted paper}")
+stages=("${@:-proofs translation suite compact persist mutants mine edits mined history profile large targeted paper}")
 stages=(${stages[@]})
 has() { [[ " ${stages[*]} " == *" $1 "* ]]; }
 
@@ -13,6 +13,14 @@ has() { [[ " ${stages[*]} " == *" $1 "* ]]; }
 if has proofs; then
     if command -v lean >/dev/null; then theory/lean/check.sh; else
         echo "lean not found; install elan and leanprover/lean4:v4.15.0 to check theory/lean" >&2; fi
+fi
+if has translation; then
+    # Java's whole-action keys against the Lean core, on the suite and mined inputs.
+    [[ -d .work/validation ]] || python3 tests/differential.py
+    python3 tests/translation_validate.py --suite .work/validation
+    for mutant in drop-read extra-copy primed-copy-not-read ignore-overrides; do
+        python3 tests/translation_validate.py --suite .work/validation --mutant "$mutant" || true
+    done
 fi
 if has suite; then
     python3 tests/differential.py
