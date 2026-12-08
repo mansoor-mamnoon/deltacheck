@@ -23,7 +23,9 @@ import static deltacheck.Model.State;
 final class Reuse {
     enum Mode {
         FULL, FRESH_EXACT, EXACT, FRESH_PROJECTED, PROJECTED, PROJECTED_COARSE, PROJECTED_BOUNDED,
-        ROWS, REPAIR, COMBINED, GRAPH
+        ROWS, REPAIR, COMBINED, GRAPH,
+        /** Adaptive: reuse the whole graph when no certificate changed, else retained projection. */
+        AUTO
     }
 
     private record Bucket(Version version, int[] slots, int[] residual, Map<Object, List<State>> entries) {}
@@ -120,7 +122,7 @@ final class Reuse {
 
         private int[] select(int[] reads, int[] residual, boolean count) {
             int[] read = switch (mode) {
-                case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED -> reads;
+                case PROJECTED, FRESH_PROJECTED, PROJECTED_BOUNDED, COMBINED, AUTO -> reads;
                 case PROJECTED_COARSE -> java.util.stream.IntStream.concat(Arrays.stream(residual), Arrays.stream(reads))
                     .distinct().sorted().toArray();
                 default -> null;

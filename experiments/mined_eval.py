@@ -19,12 +19,13 @@ from differential import validate
 from experiments.run import commit_workflow, performance, stock_tlc
 
 CORRECTNESS_MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
-                     "rows", "repair", "combined", "graph")
+                     "rows", "repair", "combined", "graph", "auto")
 VARIANTS = (
     ("stock_tlc", "stock_tlc", ("1",)),
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
     ("graph", "graph", ()),
+    ("auto", "auto", ()),
     ("full_commit", "full_commit", ()),
     ("projected_commit", "projected_commit", ()),
     ("fresh_projected", "fresh_projected", ()),

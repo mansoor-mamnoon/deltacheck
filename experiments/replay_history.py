@@ -18,6 +18,7 @@ VARIANTS = (
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
     ("graph", "graph", ()),
+    ("auto", "auto", ()),
     ("full_commit", "full_commit", ()),
     ("projected_commit", "projected_commit", ()),
     ("fresh_projected", "fresh_projected", ()),

@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from benchmarks.corpus import prepare
 
 MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
-         "projected_coarse", "projected_bounded", "rows", "repair", "combined", "graph")
+         "projected_coarse", "projected_bounded", "rows", "repair", "combined", "graph", "auto")
 MAX_STATES = int(os.environ.get("DELTACHECK_MAX_STATES", "250000"))
 # DELTACHECK_MODES restricts the modes, e.g. for the compact store, which has no rows/repair/combined.
 if os.environ.get("DELTACHECK_MODES"):

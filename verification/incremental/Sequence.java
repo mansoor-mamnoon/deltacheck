@@ -28,7 +28,7 @@ public final class Sequence {
         var repair = switch (mode) {
             case ROWS -> new Repair(false);
             case REPAIR, COMBINED -> new Repair(true);
-            case GRAPH -> new Repair(false, true);
+            case GRAPH, AUTO -> new Repair(false, true);
             default -> null;
         };
         Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
@@ -36,11 +36,12 @@ public final class Sequence {
         // Large state spaces: exact states stored serialized (optionally in memory-mapped files).
         CompactSearch compact = null;
         if (Boolean.getBoolean("deltacheck.compact")) {
-            if (repair != null && mode != Reuse.Mode.GRAPH) {
+            if (repair != null && mode != Reuse.Mode.GRAPH && mode != Reuse.Mode.AUTO) {
                 throw new IllegalArgumentException("Mode " + mode + " keeps per-state adjacency and has no compact form");
             }
             String directory = System.getProperty("deltacheck.storeDir");
-            compact = new CompactSearch(directory == null ? null : Path.of(directory), mode == Reuse.Mode.GRAPH);
+            compact = new CompactSearch(directory == null ? null : Path.of(directory),
+                mode == Reuse.Mode.GRAPH || mode == Reuse.Mode.AUTO);
         }
         for (int i = 2; i < args.length; i += 2) {
             long started = System.nanoTime();

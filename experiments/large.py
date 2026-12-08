@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "benchmarks"))
 import mine_history as mh
 
 JAR = ROOT / ".deps" / "tla2tools.jar"
-MODES = ("full", "fresh_projected", "projected", "graph")
+MODES = ("full", "fresh_projected", "projected", "graph", "auto")
 WORKLOADS = {
     # SERVER-47430: the election guard fix, at the configuration committed with it.
     "mongo-server47430": ("mongo", "src/mongo/db/repl/tla_plus/MongoReplReconfig", "MCMongoReplReconfig",

@@ -17,6 +17,8 @@ COMPARISONS = (
     ("Commit workflow vs. stock TLC", "stock_tlc", "projected_commit"),
     ("Commit workflow vs. cold DeltaCheck", "full_commit", "projected_commit"),
     ("Graph reuse vs. full", "full", "graph"),
+    ("Adaptive vs. fresh projection", "fresh_projected", "auto"),
+    ("Adaptive vs. full", "full", "auto"),
     ("Projected vs. graph reuse", "graph", "projected"),
     ("Projected vs. stock TLC", "stock_tlc", "projected"),
     ("Combined vs. stock TLC", "stock_tlc", "combined"),
