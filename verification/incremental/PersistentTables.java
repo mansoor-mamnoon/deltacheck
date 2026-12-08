@@ -104,7 +104,7 @@ final class PersistentTables {
                     int witnesses = values.readInt();
                     var witness = new ArrayList<Value>(witnesses);
                     for (int w = 0; w < witnesses; w++) {
-                        witness.add((Value) values.read());
+                        witness.add((Value) values.readExternal());
                     }
                     entryKey = new Reuse.WitnessKey(input, witness);
                 } else {
@@ -137,10 +137,13 @@ final class PersistentTables {
         return null;
     }
 
+    // Values are read by name (readExternal): TLC's plain read() restores each interned string
+    // with the writing JVM's intern index, which differs whenever another revision interns
+    // identifiers in a different order, and record fields are selected by that index.
     private static State readState(ValueInputStream values, int slots) throws IOException {
         var array = new Value[slots];
         for (int i = 0; i < slots; i++) {
-            array[i] = (Value) values.read();
+            array[i] = (Value) values.readExternal();
         }
         return new State(array);
     }

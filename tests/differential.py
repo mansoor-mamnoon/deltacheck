@@ -449,6 +449,53 @@ def key_revisions(output):
     return revisions
 
 
+# CigaretteSmokers from the pinned tlaplus/Examples history (MIT licence), comments removed.
+# Upstream commit 92cf6dd1d1 only named the ASSUME, which shifts TLC's intern indices.
+INTERNING = r"""---- MODULE CigaretteSmokers ----
+EXTENDS Integers, FiniteSets
+CONSTANT Ingredients, Offers
+VARIABLE smokers, dealer
+ASSUME PREFIX
+       /\ Offers \subseteq (SUBSET Ingredients)
+       /\ \A n \in Offers : Cardinality(n) = Cardinality(Ingredients) - 1
+TypeOK == /\ smokers \in [Ingredients -> [smoking: BOOLEAN]]
+          /\ dealer  \in Offers \/ dealer = {}
+ChooseOne(S, P(_)) == CHOOSE x \in S : P(x) /\ \A y \in S : P(y) => y = x
+Init == /\ smokers = [r \in Ingredients |-> [smoking |-> FALSE]]
+        /\ dealer \in Offers
+startSmoking == /\ dealer /= {}
+                /\ smokers' = [r \in Ingredients |-> [smoking |-> {r} \cup dealer = Ingredients]]
+                /\ dealer' = {}
+stopSmoking == /\ dealer = {}
+               /\ LET r == ChooseOne(Ingredients, LAMBDA x : smokers[x].smoking)
+                  IN smokers' = [smokers EXCEPT ![r].smoking = FALSE]
+               /\ dealer' \in Offers
+Next == startSmoking \/ stopSmoking
+AtMostOne == Cardinality({r \in Ingredients : smokers[r].smoking}) <= 1
+====
+"""
+
+
+def interning_revisions(output):
+    """Persisted tables across revisions that intern identifiers in a different order.
+
+    Naming the ASSUME interns a new identifier before the record field, so TLC's intern
+    indices differ between the JVMs that write and read a persisted table. stopSmoking is
+    never certified (LAMBDA), so it is evaluated on states restored from startSmoking's
+    persisted rows, as are both invariants (run with DELTACHECK_PROCESS_PER_REVISION=1)."""
+    revisions = []
+    for index, prefix in enumerate(["", "OffersAssumption ==", "", "OffersAssumption =="]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "CigaretteSmokers.tla", folder / "CigaretteSmokers.cfg"
+        module.write_text(INTERNING.replace("PREFIX", prefix))
+        cfg.write_text("INIT Init\nNEXT Next\nCONSTANTS\n  Ingredients = {matches, paper, tobacco}\n"
+                       "  Offers = {{matches, paper}, {matches, tobacco}, {paper, tobacco}}\n"
+                       "INVARIANT TypeOK\nINVARIANT AtMostOne\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 USES_TLC = r"""---- MODULE UsesTLC ----
 EXTENDS Naturals, TLC
 VARIABLE f, n
@@ -588,7 +635,8 @@ def main():
     batches["tlc"] = tlc_revisions(root / "tlc-input")
     batches["configuration"] = configuration_revisions(root / "configuration-input")
     batches["primed"] = primed_revisions(root / "primed-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration", "primed"] if args.smoke else list(batches))
+    batches["interning"] = interning_revisions(root / "interning-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration", "primed", "interning"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
