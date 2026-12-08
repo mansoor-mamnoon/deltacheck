@@ -34,7 +34,7 @@ def mutants_table(mutants):
     for name, result in mutants.items():
         outcome = f"killed ({result['series']})" if result["killed"] else "survived$^\\dagger$"
         rows.append(f"\\texttt{{{name}}} & {result['description']} & {outcome}\\\\")
-    return "\n".join([r"\begin{tabular}{@{}lp{0.5\linewidth}l@{}}", r"\toprule",
+    return "\n".join([r"\begin{tabular}{@{}lp{0.36\linewidth}l@{}}", r"\toprule",
                       r"Mutant & Weakened obligation & Outcome\\", r"\midrule", *rows,
                       r"\bottomrule", r"\end{tabular}", ""])
 
@@ -120,21 +120,21 @@ def large_table(records):
                 continue
             if "mode" not in r or r["runner"].startswith("stock"):
                 continue
-            label = r["mode"].replace("_", " ") + (" (interned)" if r.get("tables") == "interned" else "")
+            label = r["mode"].replace("_", " ") + ("$^\\ast$" if r.get("tables") == "interned" else "")
             if r["runner"] == "cold-child" and "revisions" in r:
                 child = r["revisions"][0]
-                lines.append(f"{name} & DeltaCheck {label}, child only & {thousands(child['states'])} & -- & "
+                lines.append(f"{name} & DeltaCheck {label}, cold & {thousands(child['states'])} & -- & "
                              f"{child['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
                 continue
             if r["runner"] == "cold-child":
-                lines.append(f"{name} & DeltaCheck {label}, child only & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
+                lines.append(f"{name} & DeltaCheck {label}, cold & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
                 continue
             if r["runner"] == "resident":
                 revs = r["revisions"]
                 lines.append(f"{name} & DeltaCheck {label} & {thousands(revs[-1]['states'])} & "
                              f"{revs[0]['total_ms']/1000:.0f} & {revs[1]['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
         if any(r["runner"] == "process-per-revision" and r.get("status") == "failed" for r in rows):
-            lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{did not complete (exceeded 16\\,GiB RAM)}}\\\\")
+            lines.append(f"{name} & DeltaCheck projected & \\multicolumn{{4}}{{l}}{{exceeded 16\\,GiB RAM}}\\\\")
         commit = {r["revision"]: r for r in rows if r["runner"] == "process-per-revision" and "revisions" in r}
         if 0 in commit and 1 in commit:
             lines.append(f"{name} & DeltaCheck commit workflow & {thousands(commit[1]['revisions'][0]['states'])} & "
