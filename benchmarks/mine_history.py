@@ -34,14 +34,30 @@ SOURCES = {
                "a8357c9c0a8d0ed710c68a64bc3a9ed0dc860a8a", "."),
     "etcd": ("https://github.com/etcd-io/raft.git",
              "ae830f4a15a0bdb5f59bb7988e50663e92cc028f", "tla"),
+    "vanlightly-kafka": ("https://github.com/Vanlightly/kafka-tlaplus.git",
+                         "823615e8a0962d0160c11d9affb2576c56b7c054", "."),
+    "vanlightly-raft": ("https://github.com/Vanlightly/raft-tlaplus.git",
+                        "69ad9d6092f1ff32536726e4dd945e306bc1b73d", "."),
+    "vanlightly-bookkeeper": ("https://github.com/Vanlightly/bookkeeper-tlaplus.git",
+                              "fe199dc717b5723f5308aca74eda6ab3b03917e5", "."),
+    "vanlightly-vsr": ("https://github.com/Vanlightly/vsr-tlaplus.git",
+                       "7566e8af7bb4f5e323bb5601340c7d8192a1fab8", "."),
+    "ceph": ("https://github.com/afonsonf/ceph-consensus-spec.git",
+             "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741", "."),
+    "fpaxos": ("https://github.com/fpaxos/fpaxos-tlaplus.git",
+               "ca5e524b7942c8d5db2cb713e8c9b68ddd049e47", "."),
+    "mryndzionek": ("https://github.com/mryndzionek/tlaplus_specs.git",
+                    "4984ba698693b169a9ecf797f28ef4c8c3e628ab", "."),
 }
 STANDARD = {"Naturals", "Integers", "Sequences", "FiniteSets", "TLC", "Bags", "Reals",
             "RealTime", "TLCExt", "Randomization", "Json", "Toolbox", "Apalache"}
 TLC_OPERATORS = re.compile(r"\b(Print|PrintT|Assert|JavaTime|TLCGet|TLCSet|Permutations|SortSeq|"
                            r"RandomElement|Any|ToString|TLCEval)\b|:>|@@")
-# VIEW changes state identity and ACTION_CONSTRAINT the explored relation; both are rejected.
+# ACTION_CONSTRAINT changes the explored relation and is rejected. VIEW, like SYMMETRY, makes TLC
+# explore a quotient; both are dropped, so DeltaCheck and the stock TLC baseline check the same,
+# unreduced graph (a graph that becomes too large is then excluded by the state budget).
 # ALIAS (trace rendering) and POSTCONDITION (a check after the run) are dropped.
-REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?|VIEW)\b", re.M)
+REJECTED_CFG = re.compile(r"^\s*(ACTION_CONSTRAINTS?)\b", re.M)
 SECTION = re.compile(r"^\s*(CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES|"
                      r"SYMMETRY|CONSTRAINTS?|ACTION_CONSTRAINTS?|VIEW|ALIAS|POSTCONDITION|"
                      r"CHECK_DEADLOCK)\b(.*)$")

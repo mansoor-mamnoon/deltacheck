@@ -28,7 +28,7 @@ final class Reuse {
 
     private record Bucket(Version version, int[] slots, int[] residual, Map<Object, List<State>> entries) {}
     /** An effect key: the projected source (hash cached) plus the witness values. */
-    private record WitnessKey(State input, List<Value> witness) {}
+    record WitnessKey(State input, List<Value> witness) {}
     /** Tables are addressed by what determines their contents, not by the name of the group using them. */
     private record TableKey(Version version, List<Integer> slots, List<Integer> residual) {
         static TableKey of(Version version, int[] slots, int[] residual) {
@@ -46,6 +46,10 @@ final class Reuse {
     private Map<String, TableKey> named = Map.of();
     /** Tables unused by the latest revision, oldest first, kept within an entry budget for reverts. */
     private final LinkedHashMap<TableKey, Bucket> retired = new LinkedHashMap<>(16, 0.75f, true);
+    /** Tables persisted across processes (-Ddeltacheck.cacheDir), or null. */
+    PersistentTables persistence;
+    private final IdentityHashMap<Bucket, Integer> savedSize = new IdentityHashMap<>();
+    long persistedTables;
     private long retiredEntries;
 
     Reuse(Mode mode) {
@@ -150,6 +154,14 @@ final class Reuse {
                 }
                 if (previous == null && Certificates.MUTANT.equals("revive-by-name") && named.containsKey(name)) {
                     previous = buckets.get(named.get(name));
+                }
+            }
+            if (previous == null && !fresh() && persistence != null) {
+                var stored = persistence.load(key.toString(), 0, 0);
+                if (stored != null) {
+                    previous = new Bucket(version, read, residual, new HashMap<>(stored));
+                    savedSize.put(previous, stored.size());
+                    persistedTables++;
                 }
             }
             Bucket table;
@@ -304,6 +316,26 @@ final class Reuse {
         Group group(int i) {
             return groups[i];
         }
+    }
+
+    /** Save every live table that changed since it was loaded or last saved. */
+    void persist() {
+        if (persistence == null || fresh()) {
+            return;
+        }
+        for (var entry : buckets.entrySet()) {
+            Bucket bucket = entry.getValue();
+            Integer saved = savedSize.get(bucket);
+            if (saved == null || saved != bucket.entries.size()) {
+                persistence.save(entry.getKey().toString(), bucket.entries);
+                savedSize.put(bucket, bucket.entries.size());
+            }
+        }
+    }
+
+    private boolean fresh() {
+        return mode == Mode.FRESH_EXACT || mode == Mode.FRESH_PROJECTED || resetMemo
+            || mode == Mode.FULL || mode == Mode.GRAPH || mode == Mode.ROWS || mode == Mode.REPAIR;
     }
 
     private static State project(State state, int[] slots) {

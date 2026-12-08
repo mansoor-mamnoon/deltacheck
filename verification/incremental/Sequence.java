@@ -21,6 +21,10 @@ public final class Sequence {
         FP64.Init();
         var mode = Reuse.Mode.valueOf(args[0].toUpperCase(Locale.ROOT));
         var cache = new Reuse(mode);
+        if (System.getProperty("deltacheck.cacheDir") != null) {
+            cache.persistence = new PersistentTables(Path.of(System.getProperty("deltacheck.cacheDir")),
+                Toolchain.identity(), Long.getLong("deltacheck.cacheBytes", 4L << 30));
+        }
         var repair = switch (mode) {
             case ROWS -> new Repair(false);
             case REPAIR, COMBINED -> new Repair(true);
@@ -79,6 +83,8 @@ public final class Sequence {
                     reuse.evaluations, reuse.hits, reuse.misses, reuse.count(), reuse.certifiedGroups,
                     reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
                     outcome.reusedGraph(), outcome.edges(), outcome.collisions(), outcome.footprint());
+                cache.persist();
+                printPersistence(cache);
                 System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
                 continue;
             }
@@ -104,7 +110,20 @@ public final class Sequence {
                 reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
                 repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows,
                 repair != null && repair.reusedGraph);
+            cache.persist();
+            printPersistence(cache);
             System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
         }
+    }
+
+    private static void printPersistence(Reuse cache) {
+        var p = cache.persistence;
+        if (p == null) {
+            return;
+        }
+        System.out.printf(Locale.ROOT,
+            "DC_PERSIST {\"tables_loaded\":%d,\"files_loaded\":%d,\"files_rejected\":%d,\"files_written\":%d,"
+            + "\"bytes_read\":%d,\"bytes_written\":%d,\"io_ms\":%s}%n",
+            cache.persistedTables, p.loaded, p.rejected, p.written, p.bytesRead, p.bytesWritten, time(p.nanos));
     }
 }
