@@ -1,15 +1,20 @@
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{MongoDB} & \multicolumn{2}{c}{FLASH}\\
-Method & Evals & Warm & Evals & Warm\\
+ & \multicolumn{2}{c}{MongoDB} & \multicolumn{2}{c}{TiDB} & \multicolumn{2}{c}{FLASH}\\
+Method & Evals & Warm & Evals & Warm & Evals & Warm\\
 \midrule
-Full traversal & 306,216 & 0.51$\times$ & 828 & 1.02$\times$\\
-Fresh projection, whole actions & -- & -- & -- & --\\
-Fresh projection, plans & 81,657 & 1.00$\times$ & 828 & 1.00$\times$\\
-Retained projection, whole actions & -- & -- & -- & --\\
-Retained projection, name-keyed & -- & -- & -- & --\\
-Retained projection, plans & 20,251 & 1.56$\times$ & 414 & 1.14$\times$\\
-Witness repair & 34,024 & 2.03$\times$ & 414 & 1.39$\times$\\
-Combined & 20,251 & 2.95$\times$ & 414 & 1.31$\times$\\
+Stock TLC, 1 worker & 0 & 0.34$\times$ & 0 & 0.82$\times$ & 0 & 0.29$\times$\\
+Stock TLC, all workers & 0 & 0.64$\times$ & 0 & 2.42$\times$ & 0 & 0.29$\times$\\
+Full traversal & 224,203 & 0.43$\times$ & 642,132 & 0.91$\times$ & 828 & 0.98$\times$\\
+Fresh projection, whole actions & 81,657 & 0.80$\times$ & 431,168 & 0.98$\times$ & 828 & 1.11$\times$\\
+Fresh projection, plans & 8,614 & 1.00$\times$ & 431,168 & 1.00$\times$ & 828 & 1.00$\times$\\
+Retained projection, whole actions & 20,251 & 1.26$\times$ & 389,774 & 0.95$\times$ & 414 & 1.21$\times$\\
+Retained projection, name-keyed & 0 & 1.35$\times$ & 389,774 & 1.03$\times$ & 414 & 1.19$\times$\\
+Retained projection, plans only & 0 & 0.75$\times$ & 389,774 & 0.96$\times$ & 414 & 1.18$\times$\\
+Fresh projection, no target factoring & 168,042 & 0.58$\times$ & 431,168 & 0.84$\times$ & -- & --\\
+Retained projection, no target factoring & 34,024 & 1.28$\times$ & 389,774 & 0.98$\times$ & -- & --\\
+Retained projection, plans & 0 & 1.37$\times$ & 389,774 & 1.01$\times$ & 414 & 1.16$\times$\\
+Witness repair & 27,690 & 1.70$\times$ & 562,408 & 0.86$\times$ & 414 & 1.30$\times$\\
+Combined & 0 & 2.44$\times$ & 389,774 & 0.86$\times$ & 414 & 1.30$\times$\\
 \bottomrule
 \end{tabular}

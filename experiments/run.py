@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from differential import CLASSPATH, MODES, prepare
 
 SEED = 842162
-TIMEOUT_SECONDS = 120
+TIMEOUT_SECONDS = int(os.environ.get("DELTACHECK_TIMEOUT", "900"))
 LOG_LIMIT = 8 * 1024 * 1024
 DISK_BUDGET = 2 * 1024**3
 
@@ -84,7 +84,9 @@ def stock_tlc(paths, destination, workers="1"):
             return {"status": f"exit-{result.returncode}", "revisions": revisions}
         revisions.append({"revision": index, "total_ms": elapsed, "evaluations": 0,
                           "states": int(found[-1].replace(",", "")),
-                          "violations": int(result.returncode == 12)})
+                          # With -continue TLC exits 0 after reporting violations.
+                          "violations": int(result.returncode == 12
+                                            or bool(re.search(r"Invariant \w+ is violated", result.stdout)))})
     return {"status": "ok", "wall_ms": (time.perf_counter() - start) * 1000, "rss_bytes": None,
             "revisions": revisions, "runner": f"stock-TLC-process-per-revision-workers-{workers}"}
 
