@@ -9,7 +9,9 @@ resumable JSONL file bound to a manifest of the binaries and inputs.
 import argparse
 from hashlib import sha256
 import json
+import os
 import platform
+import re
 import subprocess
 from pathlib import Path
 import random
@@ -76,9 +78,18 @@ def machine_info(label):
             return None
     java = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    return {"label": label, "model": sysctl("hw.model"), "cpu": sysctl("machdep.cpu.brand_string"),
+    info = {"label": label, "model": sysctl("hw.model"), "cpu": sysctl("machdep.cpu.brand_string"),
             "cores": sysctl("hw.ncpu"), "memory_bytes": sysctl("hw.memsize"),
             "os": platform.platform(), "java": java[0] if java else None, "commit": commit or None}
+    if platform.system() == "Linux":  # sysctl has no hw.* keys there
+        cpuinfo = Path("/proc/cpuinfo").read_text()
+        name = re.search(r"^model name\s*:\s*(.+)$", cpuinfo, re.M)
+        meminfo = re.search(r"^MemTotal:\s*(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
+        product = Path("/sys/class/dmi/id/product_name")
+        info.update({"model": product.read_text().strip() if product.exists() else None,
+                     "cpu": name[1].strip() if name else None, "cores": str(os.cpu_count()),
+                     "memory_bytes": str(int(meminfo[1]) * 1024) if meminfo else None})
+    return info
 
 
 def main():
