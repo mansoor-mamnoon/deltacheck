@@ -84,7 +84,12 @@ final class CompactSearch implements AutoCloseable {
                 }
                 State state = store.get(id, slots);
                 TLCState bound = model.bind(state);
-                if (!model.safe(bound)) {
+                long checked = Profile.now();
+                boolean safe = model.safe(bound);
+                if (Profile.ON) {
+                    Profile.invariant += System.nanoTime() - checked;
+                }
+                if (!safe) {
                     violations++;
                     if (bad < 0) {
                         bad = id;
@@ -92,6 +97,7 @@ final class CompactSearch implements AutoCloseable {
                 }
                 for (State target : next.get(state, bound)) {
                     long added;
+                    long stored = Profile.now();
                     Explore.checkStateBudget(store.size());
                     if (model.constrained) {
                         int known = store.find(target);
@@ -100,10 +106,16 @@ final class CompactSearch implements AutoCloseable {
                         } else if (model.admit(target)) {
                             added = store.add(target, id);
                         } else {
+                            if (Profile.ON) {
+                                Profile.store += System.nanoTime() - stored;
+                            }
                             continue;
                         }
                     } else {
                         added = store.add(target, id);
+                    }
+                    if (Profile.ON) {
+                        Profile.store += System.nanoTime() - stored;
                     }
                     edges++;
                     if (writer != null) {

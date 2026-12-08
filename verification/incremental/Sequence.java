@@ -85,6 +85,7 @@ public final class Sequence {
                     outcome.reusedGraph(), outcome.edges(), outcome.collisions(), outcome.footprint());
                 cache.persist();
                 printPersistence(cache);
+                printProfile();
                 System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
                 continue;
             }
@@ -112,7 +113,14 @@ public final class Sequence {
                 repair != null && repair.reusedGraph);
             cache.persist();
             printPersistence(cache);
+            printProfile();
             System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
+        }
+    }
+
+    private static void printProfile() {
+        if (Profile.ON) {
+            System.out.println(Profile.report());
         }
     }
 

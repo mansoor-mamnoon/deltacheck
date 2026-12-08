@@ -186,9 +186,13 @@ final class Reuse {
         }
 
         @Override public List<State> get(State state, TLCState bound) {
+            long started = Profile.now();
             var targets = new ArrayList<State>();
             for (int i = 0; i < groups.length; i++) {
                 targets.addAll(getGroup(i, state, bound));
+            }
+            if (Profile.ON) {
+                Profile.group += System.nanoTime() - started;
             }
             return targets;
         }
@@ -203,11 +207,15 @@ final class Reuse {
                 Object wholeKey = null;
                 targets = null;
                 if (whole != null) {
+                    long looked = Profile.now();
                     wholeKey = whole.slots == null ? state : project(state, whole.slots);
                     var stored = whole.entries.get(wholeKey);
                     if (stored != null) {
                         hits++;
                         targets = whole.slots == null ? stored : restore(state, whole.residual, stored);
+                    }
+                    if (Profile.ON) {
+                        Profile.lookup += System.nanoTime() - looked;
                     }
                 }
                 if (targets == null) {
@@ -225,20 +233,32 @@ final class Reuse {
             if (predicate == null || targets.isEmpty()) {
                 return targets;
             }
-            return targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+            long restricted = Profile.now();
+            var admitted = targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+            if (Profile.ON) {
+                Profile.restrict += System.nanoTime() - restricted;
+            }
+            return admitted;
         }
 
         private void enumerate(int i, State state, State input, TLCState bound, Certificates.Witnesses plan,
                                int depth, Context context, List<Value> key, List<State> targets) {
             if (depth == plan.steps().size()) {
+                long guarded = Profile.now();
                 for (var guard : Certificates.MUTANT.equals("skip-last-guard")
                         ? plan.guards().subList(0, plan.guards().size() - 1) : plan.guards()) {
                     if (!(model.tool.eval(guard, context, bound) instanceof BoolValue condition)) {
                         throw new IllegalArgumentException("Expected a Boolean source guard");
                     }
                     if (!condition.val) {
+                        if (Profile.ON) {
+                            Profile.guard += System.nanoTime() - guarded;
+                        }
                         return;
                     }
+                }
+                if (Profile.ON) {
+                    Profile.guard += System.nanoTime() - guarded;
                 }
                 targets.addAll(generate(i, state, input, bound, key, context));
                 return;
@@ -289,22 +309,39 @@ final class Reuse {
             Bucket table = tables[i];
             if (table == null) {
                 evaluations++;
-                return model.successors(groups[i].action(), bound, context);
+                return evaluate(i, bound, context);
             }
+            long looked = Profile.now();
             Object key = witness == null || witness.isEmpty() ? input : new WitnessKey(input, witness);
             List<State> targets = table.entries.get(key);
             if (targets != null) {
                 hits++;
-                return table.slots == null ? targets : restore(state, table.residual, targets);
+                var restored = table.slots == null ? targets : restore(state, table.residual, targets);
+                if (Profile.ON) {
+                    Profile.lookup += System.nanoTime() - looked;
+                }
+                return restored;
+            }
+            if (Profile.ON) {
+                Profile.lookup += System.nanoTime() - looked;
             }
             misses++;
             evaluations++;
-            targets = model.successors(groups[i].action(), bound, context);
+            targets = evaluate(i, bound, context);
             if (entries < capacity) {
                 List<State> retained = table.slots == null ? targets
                     : targets.stream().map(target -> project(target, table.residual)).toList();
                 table.entries.put(key, retained);
                 entries++;
+            }
+            return targets;
+        }
+
+        private List<State> evaluate(int i, TLCState bound, Context context) {
+            long started = Profile.now();
+            var targets = model.successors(groups[i].action(), bound, context);
+            if (Profile.ON) {
+                Profile.effect += System.nanoTime() - started;
             }
             return targets;
         }
