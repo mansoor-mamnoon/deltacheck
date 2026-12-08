@@ -80,6 +80,73 @@ def history_table(histories):
     return "\n".join(lines)
 
 
+EDIT_ORDER = ("no semantic change to certified objects", "invariant-only edit", "initial predicate edit",
+              "bound or constraint edit", "guard-only edit", "rename only", "revert to an earlier revision",
+              "action edited", "actions added or removed", "outside certified fragment")
+
+
+def edits_table(corpus, everything):
+    from collections import Counter
+    c1 = Counter(e["class"] for e in corpus)
+    z1 = Counter(e["class"] for e in corpus if e.get("zero_evaluation"))
+    c2 = Counter(e["class"] for e in everything)
+    lines = [r"\begin{tabular}{@{}lrr@{}}", r"\toprule",
+             r"Edit class (certificate comparison) & Mined corpus & All histories\\", r"\midrule"]
+    for label in EDIT_ORDER:
+        lines.append(f"{label[0].upper() + label[1:]} & {c1.get(label, 0)} & {c2.get(label, 0)}\\\\")
+    lines += [r"\midrule", f"Total re-checks & {len(corpus)} & {len(everything)}\\\\",
+              r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
+def large_table(records):
+    """One row per workload/runner: cold and warm seconds and peak memory."""
+    lines = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
+             r"Workload & Runner & States & Parent (s) & Child (s) & Peak RSS (GiB)\\", r"\midrule"]
+    for workload, rows in records.items():
+        name = {"mongo-server47430": "SERVER-47430", "mongo-server45853": "SERVER-45853"}.get(workload, workload)
+        stock = {}
+        for r in rows:
+            if r["runner"].startswith("stock"):
+                stock.setdefault(r["runner"], {})[r["revision"]] = r
+        for runner, label in (("stock-tlc-1", "Stock TLC, 1 worker"), ("stock-tlc-8", "Stock TLC, 8 workers")):
+            if runner in stock and 0 in stock[runner] and 1 in stock[runner]:
+                a, b = stock[runner][0], stock[runner][1]
+                rss = max(a["rss_bytes"] or 0, b["rss_bytes"] or 0) / 2**30
+                lines.append(f"{name} & {label} & {thousands(b['states'] or 0)} & {a['wall_s']:.0f} & {b['wall_s']:.0f} & {rss:.1f}\\\\")
+        for r in rows:
+            if r["runner"] == "resident":
+                revs = r["revisions"]
+                lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & {thousands(revs[-1]['states'])} & "
+                             f"{revs[0]['total_ms']/1000:.0f} & {revs[1]['total_ms']/1000:.1f} & {(r['rss_bytes'] or 0)/2**30:.1f}\\\\")
+        commit = {r["revision"]: r for r in rows if r["runner"] == "process-per-revision"}
+        if 0 in commit and 1 in commit:
+            lines.append(f"{name} & DeltaCheck commit workflow & {thousands(commit[1]['revisions'][0]['states'])} & "
+                         f"{commit[0]['wall_s']:.0f} & {commit[1]['wall_s']:.1f} & {max(commit[0]['rss_bytes'] or 0, commit[1]['rss_bytes'] or 0)/2**30:.1f}\\\\")
+        lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
+    lines += [r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
+PROFILE_FIELDS = (("effect_ms", "Effects"), ("guard_ms", "Guards"), ("lookup_ms", "Lookup and reconstruction"),
+                  ("restrict_ms", "Target restriction"), ("witness_other_ms", "Witnesses and other"),
+                  ("invariant_ms", "Invariants"), ("gc_ms", "GC"))
+
+
+def profile_table(profile, workload="mongo"):
+    data = profile.get(workload, {})
+    modes = [m for m in ("full", "fresh_projected", "projected", "graph", "auto") if m in data]
+    lines = [r"\begin{tabular}{@{}l" + "r" * len(modes) + "@{}}", r"\toprule",
+             "Component (ms) & " + " & ".join(m.replace("_", " ") for m in modes) + r"\\", r"\midrule"]
+    for field, label in PROFILE_FIELDS:
+        lines.append(label + " & " + " & ".join(f"{data[m].get(field, 0):.0f}" for m in modes) + r"\\")
+    lines.append(r"\midrule")
+    lines.append("Warm revision total & " + " & ".join(f"{data[m]['total_ms']:.0f}" for m in modes) + r"\\")
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     numbers = []
@@ -140,15 +207,43 @@ def main():
             if comparison["evaluation_geomean"] is not None:
                 numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
+    corpus_edits = load(RESULTS / "mined" / "edit-classes.json")
+    all_edits = load(RESULTS / "mined" / "edit-classes-all.json")
+    if corpus_edits and all_edits:
+        (OUT / "edits-table.tex").write_text(edits_table(corpus_edits, all_edits))
+        from collections import Counter
+        numbers.append(macro("EditsCorpus", len(corpus_edits)))
+        numbers.append(macro("EditsAll", len(all_edits)))
+        numbers.append(macro("EditsAllSequences", len({e["sequence"] for e in all_edits})))
+        counts = Counter(e["class"] for e in all_edits)
+        numbers.append(macro("EditsAllGuardOnly", counts.get("guard-only edit", 0)))
+        numbers.append(macro("EditsAllGuardGroups", sum(1 for e in all_edits if e["edit"]["guard_only"])))
+        numbers.append(macro("EditsAllBound", counts.get("bound or constraint edit", 0)))
+        numbers.append(macro("EditsAllRevert", counts.get("revert to an earlier revision", 0)))
+        numbers.append(macro("EditsAllRename", counts.get("rename only", 0)))
+        corpus_counts = Counter(e["class"] for e in corpus_edits)
+        numbers.append(macro("EditsCorpusNoChange", corpus_counts.get("no semantic change to certified objects", 0)))
+        numbers.append(macro("EditsCorpusAction", corpus_counts.get("action edited", 0)))
+        numbers.append(macro("EditsCorpusRevert", corpus_counts.get("revert to an earlier revision", 0)))
+        numbers.append(macro("EditsCorpusInvariant", corpus_counts.get("invariant-only edit", 0)))
+        numbers.append(macro("EditsCorpusOutside", corpus_counts.get("outside certified fragment", 0)))
+    large = {}
+    for path in sorted((RESULTS / "large").glob("*.jsonl")):
+        large[path.stem] = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    if large:
+        (OUT / "large-table.tex").write_text(large_table(large))
+    profile = load(RESULTS / "profile.json")
+    if profile:
+        (OUT / "profile-table.tex").write_text(profile_table(profile))
     # Any macro the manuscript uses without data yet renders as a visible placeholder.
     defined = {re.search(r"newcommand\{\\(\w+)\}", line)[1] for line in numbers}
     used = set()
     for tex in (ROOT / "paper").rglob("*.tex"):
         if "generated" not in tex.parts:
-            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite)\w*)", tex.read_text()))
+            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large)\w*)", tex.read_text()))
     missing = sorted(used - defined)
     numbers += [macro(name, r"\textbf{??}") for name in missing]
-    for table in ("mutants-table", "history-table", "mined-table"):
+    for table in ("mutants-table", "history-table", "mined-table", "edits-table", "large-table", "profile-table"):
         if not (OUT / f"{table}.tex").exists():
             (OUT / f"{table}.tex").write_text(r"\textbf{?? table pending data ??}" + "\n")
     (OUT / "numbers.tex").write_text("".join(numbers))
