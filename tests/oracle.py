@@ -23,7 +23,7 @@ class _Parser:
     TLC normalizes records, sets and function domains by its string-intern order, which can
     differ between a JVM that parsed earlier revisions and a fresh stock TLC process. The
     canonical form sorts record fields, set elements and function pairs; sequences keep order."""
-    TOKEN = re.compile(r'\s*(<<|>>|\|->|:>|@@|"(?:[^"\\]|\\.)*"|-?\d+|[A-Za-z_][\w]*|[\[\](){},])')
+    TOKEN = re.compile(r'\s*(<<|>>|\|->|:>|@@|\.\.|"(?:[^"\\]|\\.)*"|-?\d+|[A-Za-z_][\w]*|[\[\](){},])')
 
     def __init__(self, text):
         self.tokens, position = [], 0
@@ -78,6 +78,9 @@ class _Parser:
                     continue
                 self.take(")")
                 return "(" + " @@ ".join(sorted(pairs)) + ")"
+        if self.peek() == "..":
+            self.take("..")
+            return f"{token}..{self.take()}"
         return token
 
 
@@ -87,11 +90,15 @@ def canonical(label):
     if len(parts) < 3:
         return label.strip()
     assignments = []
-    for name, value in zip(parts[1::2], parts[2::2]):
-        parser = _Parser(value)
-        assignments.append(f"{name} = {parser.value()}")
-        if parser.peek() is not None:
-            raise ValueError(f"Trailing value text in {label!r}")
+    try:
+        for name, value in zip(parts[1::2], parts[2::2]):
+            parser = _Parser(value)
+            assignments.append(f"{name} = {parser.value()}")
+            if parser.peek() is not None:
+                raise ValueError(f"Trailing value text in {label!r}")
+    except (ValueError, IndexError):
+        # Unknown syntax: compare raw text. This can only report a spurious difference.
+        return label.strip()
     return "\n".join(sorted(assignments))
 
 

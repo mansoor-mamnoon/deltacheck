@@ -442,6 +442,62 @@ def tlc_revisions(output):
     return revisions
 
 
+CONFIGURED = """---- MODULE Configured ----
+EXTENDS Naturals, Bags
+CONSTANT Procs, Limit
+VARIABLE x, y
+Inner == INSTANCE Helper WITH v <- y
+Default == 7
+Init == x = [p \\in Procs |-> 0] /\\ y = 0
+\\* Quantified disjuncts of Next, a tab-indented action and a non-ASCII comment.
+Step(p) == /\\ x[p] < Limit
+\tSTEPBODY
+Bump == /\\ y < Default \\* défaut
+        /\\ y' = y + 1 /\\ UNCHANGED x
+Via == Inner!Double < 4 /\\ y' = Inner!Double /\\ UNCHANGED x
+Next == (\\E p \\in Procs : Step(p)) \\/ Bump \\/ Via
+Safe == BagCardinality(SetToBag({y})) = 1
+====
+"""
+HELPER = """---- MODULE Helper ----
+EXTENDS Naturals
+CONSTANT v
+Double == v + HELPERADD
+====
+"""
+MC_CONFIGURED = """---- MODULE MCConfigured ----
+EXTENDS Configured
+MCLimit == LIMITDEF
+====
+"""
+
+
+def configuration_revisions(output):
+    """Overrides by definition and by value, quantified disjuncts, an INSTANCE, tabs and Unicode."""
+    steps = [
+        ({}, "2", "2", "/\\ x' = [x EXCEPT ![p] = x[p] + 1] /\\ UNCHANGED y", "1"),
+        ({}, "3", "2", "/\\ x' = [x EXCEPT ![p] = x[p] + 1] /\\ UNCHANGED y", "1"),  # override target edit
+        ({"Default": "2"}, "3", "2", "/\\ x' = [x EXCEPT ![p] = x[p] + 1] /\\ UNCHANGED y", "1"),  # value override
+        ({"Default": "3"}, "3", "2", "/\\ x' = [x EXCEPT ![p] = x[p] + 1] /\\ UNCHANGED y", "1"),  # changed value
+        ({"Default": "3"}, "3", "2", "/\\ x' = [x EXCEPT ![p] = 2] /\\ UNCHANGED y", "1"),  # tab-line effect edit
+        ({"Default": "3"}, "3", "2", "/\\ x' = [x EXCEPT ![p] = 2] /\\ UNCHANGED y", "0"),  # instance module edit
+        ({}, "2", "2", "/\\ x' = [x EXCEPT ![p] = x[p] + 1] /\\ UNCHANGED y", "1"),  # revert
+    ]
+    revisions = []
+    for index, (values, limit, procs, body, add) in enumerate(steps):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "Configured.tla").write_text(CONFIGURED.replace("STEPBODY", body), encoding="utf-8")
+        (folder / "Helper.tla").write_text(HELPER.replace("HELPERADD", add))
+        module, cfg = folder / "MCConfigured.tla", folder / "MCConfigured.cfg"
+        module.write_text(MC_CONFIGURED.replace("LIMITDEF", limit))
+        assigned = "".join(f"  {name} = {value}\n" for name, value in values.items())
+        cfg.write_text("INIT Init\nNEXT Next\nCONSTANTS\n  Procs = {p1, p2}\n  Limit <- MCLimit\n" + assigned
+                       + "INVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -459,7 +515,8 @@ def main():
     batches["constraints"] = constraint_revisions(root / "constraints-input")
     batches["keys"] = key_revisions(root / "keys-input")
     batches["tlc"] = tlc_revisions(root / "tlc-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc"] if args.smoke else list(batches))
+    batches["configuration"] = configuration_revisions(root / "configuration-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)

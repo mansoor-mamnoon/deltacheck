@@ -43,7 +43,7 @@ final class Certificates {
      * scripts/mutants.sh requires the differential suite to catch every one of them.
      */
     static final String MUTANT = System.getProperty("deltacheck.mutant", "");
-    private static final Set<String> PURE_MODULES = Set.of("Naturals", "Integers", "Sequences", "FiniteSets", "TLC");
+    private static final Set<String> PURE_MODULES = Set.of("Naturals", "Integers", "Sequences", "FiniteSets", "Bags", "TLC", "TLCExt", "Json");
     /**
      * TLC's module mixes pure operators with effectful or run-dependent ones (Print, Assert,
      * TLCGet/TLCSet, RandomElement, JavaTime, ...). Importing it is allowed; only these pure,
@@ -56,10 +56,14 @@ final class Certificates {
     private final Map<String, List<String>> texts = new HashMap<>();
     private final Set<ModuleNode> userModules = new HashSet<>();
     private final Map<String, ConfigValue> configuration;
+    private final Map<String, String> overrides;
+    private String configurationProblem = "";
     private final boolean factorTargets;
     private final boolean factorGuards = Boolean.parseBoolean(
         System.getProperty("deltacheck.factorGuards", "true"));
     private final boolean certifiedEnvironment;
+    /** Why the revision falls back to native evaluation, or null. */
+    final String environmentReason;
 
     record ConfigValue(String tag, Object value) {}
     record Binding(String name, ConfigValue value) {}
@@ -99,34 +103,57 @@ final class Certificates {
         texts.put(root.getName().toString(), Files.readAllLines(file));
         userModules.add(root);
         var cfg = model.tool.getModelConfig();
+        overrides = Map.copyOf(cfg.getOverrides());
         configuration = readConfiguration(cfg.getConstants());
         factorTargets = Boolean.parseBoolean(System.getProperty("deltacheck.factorTargets", "true"));
         var modules = model.tool.getSpecProcessor().getModuleTbl().getModuleNodes();
-        certifiedEnvironment = configuration != null && root.getInstances().length == 0 && root.getInnerModules().length == 0
-            && cfg.getOverrides().isEmpty() && cfg.getModOverrides().isEmpty() && cfg.getModConstants().isEmpty()
-            && Arrays.stream(modules).allMatch(module -> module == root || officialModule(module)
-                || userModule(module, file))
-            && texts.values().stream().flatMap(List::stream)
-                .allMatch(line -> line.chars().allMatch(c -> c >= 32 && c < 127));
+        String reason = null;
+        if (configuration == null) {
+            reason = "configuration: " + configurationProblem;
+        } else if (!cfg.getModOverrides().isEmpty() || !cfg.getModConstants().isEmpty()) {
+            reason = "configuration overrides an operator of another module";
+        } else if (cfg.getOverrides().values().stream().anyMatch(target -> root.getOpDef(target) == null)) {
+            reason = "configuration overrides with an unknown definition";
+        } else {
+            for (var module : modules) {
+                if (module != root && !officialModule(module) && !userModule(module, file)) {
+                    reason = "module " + module.getName() + " is neither standard nor certifiable";
+                    break;
+                }
+            }
+        }
+        environmentReason = reason;
+        certifiedEnvironment = reason == null;
     }
 
     private Map<String, ConfigValue> readConfiguration(Vect<?> assignments) {
         var declared = new HashSet<String>();
-        for (var constant : root.getConstantDecls()) {
-            if (constant.getArity() != 0) {
+        var overridden = model.tool.getModelConfig().getOverrides().keySet();
+        // Constants may be declared in any module the root extends or instantiates.
+        var all = new ArrayList<>(Arrays.asList(root.getConstantDecls()));
+        for (var module : model.tool.getSpecProcessor().getModuleTbl().getModuleNodes()) {
+            all.addAll(Arrays.asList(module.getConstantDecls()));
+        }
+        for (var constant : all) {
+            if (constant.getArity() != 0 && !overridden.contains(constant.getName().toString())) {
+                configurationProblem = "constant " + constant.getName() + " takes arguments";
                 return null;
             }
             declared.add(constant.getName().toString());
         }
         var bindings = new HashMap<String, ConfigValue>();
         for (int i = 0; i < assignments.size(); i++) {
+            // TLC also lets a configuration replace a nullary definition with a value.
             if (!(assignments.elementAt(i) instanceof Vect<?> fields) || fields.size() != 2
-                    || !(fields.elementAt(0) instanceof String name) || !declared.contains(name)
+                    || !(fields.elementAt(0) instanceof String name)
+                    || !(declared.contains(name) || (root.getOpDef(name) != null && root.getOpDef(name).getArity() == 0))
                     || !(fields.elementAt(1) instanceof Value value)) {
+                configurationProblem = "assignment " + assignments.elementAt(i) + " is not to a declared constant";
                 return null;
             }
             ConfigValue encoded = encode(value);
             if (encoded == null || bindings.putIfAbsent(name, encoded) != null) {
+                configurationProblem = "constant " + name + " cannot be encoded or is assigned twice";
                 return null;
             }
         }
@@ -150,7 +177,8 @@ final class Certificates {
                 }
                 yield new ConfigValue("set", List.copyOf(values));
             }
-            default -> null;
+            // Tuples, records and functions: TLC's printed form, which is injective on values.
+            default -> new ConfigValue("printed:" + value.getClass().getSimpleName(), value.toString());
         };
     }
 
@@ -160,9 +188,6 @@ final class Certificates {
      */
     private boolean userModule(ModuleNode module, Path rootFile) {
         String name = module.getName().toString();
-        if (module.getInstances().length != 0 || module.getInnerModules().length != 0) {
-            return false;
-        }
         Path candidate = rootFile.toAbsolutePath().getParent().resolve(name + ".tla");
         var input = model.tool.getResolver().resolve(name + ".tla", true);
         try {
@@ -213,9 +238,9 @@ final class Certificates {
 
     List<Group> groups() {
         var next = root.getOpDef(model.tool.getModelConfig().getNext());
-        var definitions = new ArrayList<OpDefNode>();
-        if (!certifiedEnvironment || next == null || !split(next.getBody(), definitions)
-                || definitions.stream().map(OpDefNode::getName).distinct().count() != definitions.size()) {
+        var disjuncts = new ArrayList<ExprNode>();
+        if (!certifiedEnvironment || next == null || replaced(next.getName().toString())
+                || !split(next.getBody(), disjuncts)) {
             var nativeActions = model.tool.getActions();
             var fresh = new ArrayList<Group>(nativeActions.length);
             for (int i = 0; i < nativeActions.length; i++) {
@@ -223,23 +248,48 @@ final class Certificates {
             }
             return fresh;
         }
-        return definitions.stream().map(this::group).toList();
+        var groups = new ArrayList<Group>();
+        var names = new HashSet<String>();
+        for (int i = 0; i < disjuncts.size(); i++) {
+            var disjunct = disjuncts.get(i);
+            OpDefNode def = rootNullary(disjunct);
+            Group group = def != null && names.add(def.getName().toString()) ? group(def)
+                : expressionGroup(next.getName() + "#" + i, disjunct, next);
+            groups.add(group);
+        }
+        return groups;
     }
 
-    private boolean split(SemanticNode node, List<OpDefNode> definitions) {
-        if (!(node instanceof OpApplNode call)) {
-            return false;
+    /** Splits a disjunction into its disjuncts; every disjunct must be an expression. */
+    private boolean split(SemanticNode node, List<ExprNode> disjuncts) {
+        if (node instanceof OpApplNode call && (opcode(call) == OPCODE_dl || opcode(call) == OPCODE_lor)) {
+            return Arrays.stream(call.getArgs()).allMatch(argument -> split(argument, disjuncts));
         }
-        int opcode = opcode(call);
-        if (opcode == OPCODE_dl || opcode == OPCODE_lor) {
-            return Arrays.stream(call.getArgs()).allMatch(argument -> split(argument, definitions));
-        }
-        if (call.getOperator() instanceof OpDefNode def && def.getArity() == 0
-                && user(def.getOriginallyDefinedInModuleNode())) {
-            definitions.add(def);
+        if (node instanceof ExprNode expression) {
+            disjuncts.add(expression);
             return true;
         }
         return false;
+    }
+
+    /**
+     * A disjunct of Next that is not a named nullary definition, e.g. \E self \in ProcSet : p(self).
+     * It is certified by its own text and the definitions it reaches, like a definition body.
+     */
+    private Group expressionGroup(String name, ExprNode body, OpDefNode owner) {
+        var scan = new Scan();
+        boolean sliced;
+        try {
+            scan.sources.add("disjunct:" + slice(body.getLocation()));
+            sliced = true;
+        } catch (IndexOutOfBoundsException | IllegalArgumentException ex) {
+            sliced = false;
+        }
+        var action = new Action(model.tool, body, Context.Empty, owner);
+        if (!sliced || !scan.expression(body, true)) {
+            return new Group(name, action, null, null, null, null, scan.reads.stream().toArray(), residual(scan));
+        }
+        return executableGroup(name, body, action, null, scan, null, null);
     }
 
     private Group group(OpDefNode def) {
@@ -265,10 +315,16 @@ final class Certificates {
         return wholeGroup(def);
     }
 
+    /** Whether the configuration replaces this definition, by another definition or by a value. */
+    private boolean replaced(String name) {
+        return overrides.containsKey(name) || (configuration != null && configuration.containsKey(name));
+    }
+
+    /** A nullary user definition referenced by node, unless the configuration overrides it. */
     private OpDefNode rootNullary(SemanticNode node) {
         if (node instanceof OpApplNode call && call.getOperator() instanceof OpDefNode def
                 && def.getArity() == 0 && user(def.getOriginallyDefinedInModuleNode())
-                && def.getSource() == def) {
+                && def.getSource() == def && !replaced(def.getName().toString())) {
             return def;
         }
         return null;
@@ -285,9 +341,15 @@ final class Certificates {
 
     private Group executableGroup(String name, OpDefNode definition, Scan whole,
                                   Version predicateVersion, Action predicate) {
+        return executableGroup(name, definition.getBody(), executable(definition), definition, whole,
+            predicateVersion, predicate);
+    }
+
+    private Group executableGroup(String name, ExprNode body, Action executable, OpDefNode definition,
+                                  Scan whole, Version predicateVersion, Action predicate) {
         Version version = whole.version();
         var row = new RowVersion(version, MUTANT.equals("filtered-rows") ? null : predicateVersion);
-        var plan = factorGuards ? new Planner().plan(definition) : null;
+        var plan = factorGuards ? new Planner().plan(body, definition) : null;
         if (plan != null) {
             var effect = new Scan();
             // The certificate names how each key position is bound and carries the exact text of
@@ -316,7 +378,7 @@ final class Certificates {
                     twoLevel ? reads(whole) : null, twoLevel ? residual(whole) : null);
             }
         }
-        return new Group(name, executable(definition), version, row, predicate, null,
+        return new Group(name, executable, version, row, predicate, null,
             reads(whole), residual(whole));
     }
 
@@ -334,9 +396,9 @@ final class Certificates {
         final Set<OpDefNode> expanding = new HashSet<>();
         ExprNode body;
 
-        Planner plan(OpDefNode definition) {
-            expanding.add(definition);
-            return peel(definition.getBody()) && !guards.isEmpty() && !effects.isEmpty()
+        Planner plan(ExprNode body, OpDefNode owner) {
+            expanding.add(owner);
+            return peel(body) && !guards.isEmpty() && !effects.isEmpty()
                 && (steps.stream().anyMatch(step -> !(step instanceof Let))) ? this : null;
         }
 
@@ -375,6 +437,7 @@ final class Certificates {
             }
             if (call.getOperator() instanceof OpDefNode def && call.getOperator().getKind() == UserDefinedOpKind
                     && user(def.getOriginallyDefinedInModuleNode()) && def.getSource() == def
+                    && !replaced(def.getName().toString())
                     && !def.getInRecursive() && def.getBody() != null && def.getLevel() == ActionLevel
                     && expanding.add(def)) {
                 var arguments = new ArrayList<ExprNode>();
@@ -455,15 +518,25 @@ final class Certificates {
         int first = location.beginLine() - 1;
         int last = location.endLine() - 1;
         String text;
+        // SANY's columns match string offsets only on printable-ASCII lines (a tab may advance
+        // its column to a tab stop). Elsewhere take whole lines: a superset of the definition's
+        // text, which can only make the certificate more conservative.
+        boolean exactFirst = plainAscii(lines.get(first));
+        boolean exactLast = plainAscii(lines.get(last));
+        String head = exactFirst ? lines.get(first).substring(location.beginColumn() - 1) : lines.get(first);
         if (first == last) {
-            text = lines.get(first).substring(location.beginColumn() - 1, location.endColumn());
+            text = exactFirst ? lines.get(first).substring(location.beginColumn() - 1, location.endColumn())
+                : lines.get(first);
         } else {
-            text = lines.get(first).substring(location.beginColumn() - 1) + "\n"
-                + String.join("\n", lines.subList(first + 1, last)) + "\n"
-                + lines.get(last).substring(0, location.endColumn());
+            text = head + "\n" + String.join("\n", lines.subList(first + 1, last)) + "\n"
+                + (exactLast ? lines.get(last).substring(0, location.endColumn()) : lines.get(last));
         }
         // Qualify by module so equal text in different modules stays distinct.
         return MUTANT.equals("no-module-qualifier") ? text : location.source() + "|" + text;
+    }
+
+    private static boolean plainAscii(String line) {
+        return line.chars().allMatch(c -> c >= 32 && c < 127);
     }
 
     private final class Scan {
@@ -482,6 +555,24 @@ final class Certificates {
             return new Version(root.getName().toString(), model.schema, bindings, text);
         }
 
+        /**
+         * A configuration override `name <- target` makes TLC evaluate target wherever name occurs.
+         * Returns false when name is not overridden (the caller then treats it normally) or when
+         * the target cannot be certified; true after scanning the target.
+         */
+        boolean overridden(String name) {
+            String target = overrides.get(name);
+            if (target == null) {
+                return false;
+            }
+            var replacement = root.getOpDef(target);
+            if (replacement == null || !definition(replacement, false)) {
+                return false;
+            }
+            sources.add("override:" + name + "<-" + target);
+            return true;
+        }
+
         boolean definition(OpDefNode def, boolean top) {
             var origin = def.getOriginallyDefinedInModuleNode();
             if (!user(origin)) {
@@ -489,6 +580,10 @@ final class Certificates {
                     return false;
                 }
                 if (origin.getName().toString().equals("TLC") && !PURE_TLC.contains(def.getName().toString())) {
+                    return false;
+                }
+                // TLCExt's operators (AssertError, Trace, TLCDefer, ...) are effectful or run-dependent.
+                if (origin.getName().toString().equals("TLCExt") || origin.getName().toString().equals("Json")) {
                     return false;
                 }
                 sources.add("standard:" + origin.getName() + "!" + def.getName());
@@ -543,7 +638,15 @@ final class Certificates {
                     reads.set(index);
                 }
                 case UserDefinedOpKind -> {
-                    if (!definition((OpDefNode) call.getOperator(), conjunct)) {
+                    String name = call.getOperator().getName().toString();
+                    if (configuration.containsKey(name) && call.getOperator().getArity() == 0
+                            && user(((OpDefNode) call.getOperator()).getOriginallyDefinedInModuleNode())
+                            && !MUTANT.equals("ignore-value-overrides")) {
+                        // A definition the configuration replaces with a value: certify the value.
+                        constants.add(name);
+                    } else if (overrides.containsKey(name) && !MUTANT.equals("ignore-overrides") ? !overridden(name)
+                            : !definition((OpDefNode) call.getOperator(), conjunct)) {
+                        // An overridden definition is certified by its replacement only.
                         return false;
                     }
                 }
@@ -556,10 +659,17 @@ final class Certificates {
                 }
                 case ConstantDeclKind -> {
                     String name = call.getOperator().getName().toString();
-                    if (call.getOperator().getArity() != 0 || !configuration.containsKey(name)) {
+                    if (overrides.containsKey(name) && MUTANT.equals("ignore-overrides")) {
+                        constants.add(name);
+                    } else if (overrides.containsKey(name)) {
+                        if (!overridden(name)) {
+                            return false;
+                        }
+                    } else if (call.getOperator().getArity() != 0 || !configuration.containsKey(name)) {
                         return false;
+                    } else {
+                        constants.add(name);
                     }
-                    constants.add(name);
                 }
                 case FormalParamKind, BoundSymbolKind -> {
                     if (call.getOperator().getArity() != 0) {

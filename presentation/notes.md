@@ -44,6 +44,10 @@ Use the left panel for cumulative pipeline ratios. Right of one favors the reuse
 
 Fresh exact tables have little reuse because a group is enumerated once for each exact state. They test overhead. Fresh projected tables instead hit across distinct states in the same run. Compare FreshProj with Proj before attributing speedup to revision reuse. Rows versus Repair tests adding witness-derived seed retention. Combined also adds projected reuse when row lookup cannot answer. The memory cap applies to key count. Different keys can store differently sized outcomes.
 
-## 12. Limits and next result
+## 12. Historical protocol fixes
+
+These are real upstream edits, replayed from pinned commits and matched against stock TLC. On MongoDB the vote-guard fix leaves every action group's effect table valid, so the revised model is re-checked with no action evaluation. FLASH is a control whose bounded graph does not change. TiDB is the adverse case: its commits rewrite the main actions, so little can be reused, and multi-worker stock TLC wins. Ratios are medians of paired repetitions on one workstation that was in interactive use.
+
+## 13. Limits and next result
 
 The manuscript is a research report. A natural next experiment evaluates known action-changing histories without controlled edits. Another prices disk serialization and subsequent calls from separate CI processes. The work requires human review and course permission where applicable. Disclose AI assistance when presenting the work.

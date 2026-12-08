@@ -8,6 +8,7 @@
 \setbeamercolor{title}{fg=ink}
 \setbeamercolor{structure}{fg=teal}
 \input{../paper/metrics}
+\input{../paper/generated/numbers}
 \title{When Does It Pay to Verify Again?}
 \subtitle{DeltaCheck and successor reuse across TLA\textsuperscript{+} revisions}
 \author{Graduate systems research discussion}
@@ -102,6 +103,15 @@ Suppose old edges \(r\to a,\ a\to b,\ b\to a\) are reached from \(r\).
 \item Exact and row baselines reuse results at identical source states.
 \item Repair can retain closure if roots and the action relation are unchanged.
 \item The bounded variant caps keys. Process RSS includes the JVM, live states and traversal data.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Historical protocol fixes}
+Warm re-check of the revised model, median ratio to fresh projection with plans:
+\begin{itemize}
+\item MongoDB SERVER-47430 vote guard: \MongoCombinedEvals\ action evaluations; combined \MongoCombinedWarm$\times$, retained projection \MongoProjectedWarm$\times$, one-worker stock TLC \MongoStockWarm$\times$.
+\item FLASH cache coherence (unchanged graph, control): combined \FlashCombinedWarm$\times$, retained projection \FlashProjectedWarm$\times$.
+\item TiDB pessimistic transactions (adverse case): edits rewrite the main actions; combined \TidbCombinedWarm$\times$, and multi-worker stock TLC is fastest (\TidbStockParallelWarm$\times$).
 \end{itemize}
 \end{frame}
 

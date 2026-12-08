@@ -27,8 +27,10 @@ MUTANTS = {
     "revive-by-name": "a group reuses its previous table by name despite a new certificate",
     "skip-last-guard": "the last guard of a plan is not evaluated",
     "whole-without-guards": "the whole-action table of a planned group is certified without its guards",
+    "ignore-overrides": "a constant or definition overridden in the configuration is certified without its replacement",
+    "ignore-value-overrides": "a definition replaced by a configured value is certified by its text instead of the value",
 }
-SERIES = ["witnesses", "keys", "modules", "constraints", "bounds", "targeted", "random",
+SERIES = ["witnesses", "keys", "configuration", "modules", "constraints", "bounds", "targeted", "random",
           "twophase-4", "ring-4", "ab-3", "ring-history"]
 
 
