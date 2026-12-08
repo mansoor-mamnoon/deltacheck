@@ -17,6 +17,7 @@ fi
 if has translation; then
     # Java's whole-action keys against the Lean core, on the suite and mined inputs.
     [[ -d .work/validation ]] || python3 tests/differential.py
+    [[ -d .work/mined ]] || { mkdir -p .work && tar -xzf results/mined/inputs.tar.gz -C .work; }
     python3 tests/translation_validate.py --suite .work/validation
     for mutant in drop-read extra-copy primed-copy-not-read ignore-overrides; do
         python3 tests/translation_validate.py --suite .work/validation --mutant "$mutant" || true
