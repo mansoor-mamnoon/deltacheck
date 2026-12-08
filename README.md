@@ -15,7 +15,7 @@ reverts.
 | --- | --- |
 | Lean 4 proofs | Reuse algorithms, plus soundness of the read/copy analysis and certificates for a TLA+ action core, with no `sorry` and standard axioms only ([theory/lean](theory/lean/README.md)) |
 | Differential suite | 148 revisions in 16 series × 10 modes agree with stock TLC on states, edges and verdicts |
-| Fault injection | 12 of 13 certificate and store mutants killed; the survivor is believed equivalent |
+| Fault injection | 15 of 16 mutants killed; the survivor is believed equivalent |
 | Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
 | MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
@@ -117,7 +117,7 @@ includes a negative control that exposes stale filtered adjacency. See
   `experiments/summarize_mined.py` produces the tables.
 - **Mutation campaign.** `python3 tests/mutants.py` injects one certificate or store fault
   at a time (`-Ddeltacheck.mutant=NAME`) and requires the differential suite to detect it.
-  12 of 13 mutants are killed. The survivor drops module qualifiers from source slices;
+  15 of 16 mutants are killed. The survivor drops module qualifiers from source slices;
   we believe it is equivalent, and the argument is in
   [results/mutants.json](results/mutants.json). The campaign first exposed an undetected
   key-layout fault, which a new series now covers.
