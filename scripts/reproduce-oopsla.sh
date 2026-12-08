@@ -29,6 +29,7 @@ if has persist; then
     DELTACHECK_PROCESS_PER_REVISION=1 python3 tests/differential.py --work .work/persist-suite \
         --only witnesses --only keys --only configuration --only primed --only modules \
         --only constraints --only bounds --only targeted --only tlc --only random --only interning
+    mkdir -p results/validation && cp .work/persist-suite/summary.json results/validation/persist-summary.json
 fi
 if has mutants; then python3 tests/mutants.py; fi
 if has mine; then
