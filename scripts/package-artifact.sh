@@ -11,6 +11,9 @@ mkdir -p "$out"
 git archive --format=tar --prefix=deltacheck-artifact/ HEAD | tar -x -C "$stage"
 root="$stage/deltacheck-artifact"
 
+# This script names the identifying strings it checks for, so it is not shipped.
+rm "$root/scripts/package-artifact.sh"
+
 # Remove the contributor section and repository links from the README.
 python3 - "$root/README.md" <<'EOF'
 import re, sys
