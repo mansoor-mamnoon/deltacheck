@@ -10,7 +10,7 @@ has() { [[ " ${stages[*]} " == *" $1 "* ]]; }
 ./scripts/build.sh
 
 if has proofs; then
-    if command -v lean >/dev/null; then lean theory/lean/DeltaCheck.lean; else
+    if command -v lean >/dev/null; then theory/lean/check.sh; else
         echo "lean not found; install elan and leanprover/lean4:v4.15.0 to check theory/lean" >&2; fi
 fi
 if has suite; then
