@@ -9,5 +9,6 @@
     "$SquareAct": 1
   },
   "mutant": null,
+  "keys_changed_by_mutant": null,
   "theorem": "DeltaCheck.Core.projectable_of_check"
 }

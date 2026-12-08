@@ -108,5 +108,12 @@
     "series": "configuration",
     "seconds": 8.6,
     "evidence": "AssertionError: exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-value-overrides/configuration-input/2/MCConfigured.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/ignore-value-overrides/configuration/disagreemen"
+  },
+  "interned-no-witness": {
+    "description": "interned tables encode an effect key without its witness values",
+    "killed": true,
+    "series": "witnesses",
+    "seconds": 15.5,
+    "evidence": "AssertionError: fresh_exact disagrees at /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/interned-no-witness/witnesses-input/0/Witness.tla; see /private/tmp/claude-501/s/236115977716/scratchpad/deltacheck/.work/mutants/interned-no-witness/witnesses/disagreement.json"
   }
 }

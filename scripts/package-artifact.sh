@@ -14,15 +14,17 @@ root="$stage/deltacheck-artifact"
 # This script names the identifying strings it checks for, so it is not shipped.
 rm "$root/scripts/package-artifact.sh"
 
-# Remove the contributor section and repository links from the README.
-python3 - "$root/README.md" <<'EOF'
+# Remove the contributor section from the README and repository links from every document.
+python3 - "$root" <<'EOF'
 import re, sys
 from pathlib import Path
-path = Path(sys.argv[1])
-text = path.read_text()
-text = re.sub(r"(?ms)^## Contributors\n.*?(?=^## |\Z)", "", text)
-text = re.sub(r"https://github\.com/[^/\s)]+/deltacheck[^\s)]*", "<anonymized repository>", text)
-path.write_text(text)
+root = Path(sys.argv[1])
+for path in root.rglob("*.md"):
+    text = path.read_text()
+    if path == root / "README.md":
+        text = re.sub(r"(?ms)^## Contributors\n.*?(?=^## |\Z)", "", text)
+    text = re.sub(r"https://github\.com/[^/\s)]+/deltacheck[^\s)`]*", "<anonymized repository>", text)
+    path.write_text(text)
 EOF
 
 # Every identifying string must be gone. Extend this list when contributors change.

@@ -1,4 +1,4 @@
-\begin{tabular}{@{}lp{0.5\linewidth}l@{}}
+\begin{tabular}{@{}lp{0.36\linewidth}l@{}}
 \toprule
 Mutant & Weakened obligation & Outcome\\
 \midrule
@@ -18,5 +18,6 @@ Mutant & Weakened obligation & Outcome\\
 \texttt{filtered-without-predicate-reads} & the filtered-row key omits slots the target restriction reads from the source & killed (witnesses)\\
 \texttt{primed-copy-not-read} & a copied variable read only through its prime (x' = y' with UNCHANGED y) is left out of the read set & killed (primed)\\
 \texttt{ignore-value-overrides} & a definition replaced by a configured value is certified by its text instead of the value & killed (configuration)\\
+\texttt{interned-no-witness} & interned tables encode an effect key without its witness values & killed (witnesses)\\
 \bottomrule
 \end{tabular}
