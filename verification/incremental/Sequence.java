@@ -35,6 +35,9 @@ public final class Sequence {
             var certificates = new Certificates(model, source);
             var groups = certificates.groups();
             if (Boolean.getBoolean("deltacheck.debug")) {
+                if (certificates.environmentReason != null) {
+                    System.out.println("DC_FALLBACK " + certificates.environmentReason);
+                }
                 for (var group : groups) {
                     System.out.printf(Locale.ROOT, "DC_GROUP %s plan=%s certificate=%s reads=%s residual=%s%n",
                         group.name(), group.witnesses() != null,
