@@ -65,7 +65,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--heap", default="6g")
     parser.add_argument("--timeout", type=int, default=3600)
-    parser.add_argument("--budget", type=int, default=30_000_000)
+    parser.add_argument("--budget", type=int, default=5_000_000)
     args = parser.parse_args()
     classes = json.loads((ROOT / "results" / "mined" / "edit-classes-all.json").read_text())
     selected = [e for e in classes if e["edit"]["guard_only"] > 0]
