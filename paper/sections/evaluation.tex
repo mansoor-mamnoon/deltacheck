@@ -77,3 +77,15 @@ TiDB is the adverse case. Its revisions rewrite the transaction actions themselv
 
 \paragraph{Memory.}
 Retained tables cost memory only when they are larger than what full traversal allocates anyway. On MongoDB, retained projection peaks at \MongoProjectedRss{}\,MiB against \MongoFullRss{}\,MiB for full traversal: projected rows are short, and they spare the transient successor states that full traversal creates at every step. On TiDB, where almost nothing is reused, the tables are dead weight and retained projection peaks at \TidbProjectedRss{}\,MiB against \TidbFullRss{}\,MiB. The retired-table budget bounds the additional memory that reverts can use.
+
+\subsection{Discussion: When Does Certified Reuse Pay?}
+
+The three historical edits and the mined corpus point to the same three conditions.
+
+\paragraph{The edit must leave most certified objects intact.} MongoDB's fix changes one guard of one action, so every effect table and every other group's whole-action table survives. TiDB's revisions rewrite the transaction actions and add state, so the certificates of the expensive groups change and the store is mostly dead weight. Reuse therefore tracks the \emph{locality} of the edit with respect to certified objects, not the size of the textual diff: a one-line edit to a helper that every action calls invalidates everything, whereas a long edit confined to a guard invalidates nothing that is cached.
+
+\paragraph{Action evaluation must dominate the cost of a revision.} When TLC spends most of a run evaluating actions, avoided evaluations translate into time. When the model is small, parsing, certificate compilation and invariant checking dominate, as in FLASH; when the edit changes the reachable graph a lot, traversal itself dominates and only witness repair can help.
+
+\paragraph{The specification must be inside the certified fragment.} Coverage is the gate for everything else. Our first measurement on the mined corpus certified only a small fraction of groups because of mundane obstacles (tabs, quantified \texttt{Next} disjuncts, configuration overrides, instances); after addressing them, \MinedCertified{} of groups in warm revisions are certified. The remaining fallbacks are instantiated definitions, operator-valued constants and modules outside the pinned library, which are natural targets for future work.
+
+These conditions also suggest when \emph{not} to use DeltaCheck: for a one-off check of a large model, stock TLC with all workers is the right tool, and our multi-worker numbers make that explicit.
