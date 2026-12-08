@@ -25,6 +25,8 @@ reverts.
 
 Acceptance at any venue is decided by peer review.
 
+The final timing campaign can be split across two machines: see [SPLIT.md](SPLIT.md).
+
 Earlier technical-report material (630 timing runs on controlled sequences) remains
 available:
 - [Technical report PDF](paper/paper.pdf), [final report](FINAL_REPORT.md), [research log](RESEARCH_LOG.md)

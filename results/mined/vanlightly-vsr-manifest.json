@@ -1,0 +1,96 @@
+{
+  "summary": {
+    "source": "vanlightly-vsr",
+    "repository": "https://github.com/Vanlightly/vsr-tlaplus.git",
+    "commit": "7566e8af7bb4f5e323bb5601340c7d8192a1fab8",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 5,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "vsr-revisited/paper/VSR.cfg",
+      "module": "vsr-revisited/paper/VSR.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "81b2f03f09906533183e1328ae07772874eddd81": "configuration absent at this commit",
+        "11b80cad4f36aa5dd4754f9652504681604d3469": "configuration absent at this commit",
+        "ba4ac556e83e2699a4b32962948f083fd74ce886": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6e5a505bd9b820066cc4187aa7b6c55c30884744": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9a7115dd011ee3959276706fbee6c32f423de877": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "02eca0d74bec2f0a075f4181ef3d9cd923a0a0f5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a2348cb5ddb5f5aecad07bec119b64db45773d1a": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "0c1b8d8abf6ef564e88e1f5380b894bbb8cdb5ba": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bc4315e47717829fd731185e06a80f028eca6ab6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "e04048dfe0b3f9e6929a8496555046e127facc83": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "45fe3f08a1659bf396253c25cfedb573ec263a63": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "ec8119d6e995edbc89314d99a1753781c67bda78": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "04108cff95bf12d7d3700d094b2945a412b725c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "80be4d557e649af4bb8a29372e8c63e906813ce6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "daff913fbae627ce2d5f33c2436e1440c73cad4e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8bf5e40fc0378b994dace73a0f2ad485dff00234": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "70a51afda1742fcf7f700c3921c362c6854bc8c6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bdce006be12c5b7cd2e6ac0ccb5774ed568c34a": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7566e8af7bb4f5e323bb5601340c7d8192a1fab8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "vsr-revisited/paper/analysis/01-view-changes/VR_ASSUME_NEWVIEWCHANGE.cfg",
+      "module": "vsr-revisited/paper/analysis/01-view-changes/VR_ASSUME_NEWVIEWCHANGE.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "6e5a505bd9b820066cc4187aa7b6c55c30884744": "configuration absent at this commit",
+        "9a7115dd011ee3959276706fbee6c32f423de877": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bc4315e47717829fd731185e06a80f028eca6ab6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "vsr-revisited/paper/analysis/01-view-changes/VR_INC_RESEND.cfg",
+      "module": "vsr-revisited/paper/analysis/01-view-changes/VR_INC_RESEND.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "6e5a505bd9b820066cc4187aa7b6c55c30884744": "configuration absent at this commit",
+        "9a7115dd011ee3959276706fbee6c32f423de877": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bc4315e47717829fd731185e06a80f028eca6ab6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER.cfg",
+      "module": "vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER.tla",
+      "commits": 10,
+      "revisions": [],
+      "skipped": {
+        "02eca0d74bec2f0a075f4181ef3d9cd923a0a0f5": "configuration absent at this commit",
+        "a2348cb5ddb5f5aecad07bec119b64db45773d1a": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "0c1b8d8abf6ef564e88e1f5380b894bbb8cdb5ba": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bc4315e47717829fd731185e06a80f028eca6ab6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "45fe3f08a1659bf396253c25cfedb573ec263a63": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "04108cff95bf12d7d3700d094b2945a412b725c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "80be4d557e649af4bb8a29372e8c63e906813ce6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8bf5e40fc0378b994dace73a0f2ad485dff00234": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "vsr-revisited/paper/analysis/04-application-state/VR_APP_STATE.cfg",
+      "module": "vsr-revisited/paper/analysis/04-application-state/VR_APP_STATE.tla",
+      "commits": 13,
+      "revisions": [],
+      "skipped": {
+        "e04048dfe0b3f9e6929a8496555046e127facc83": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "45fe3f08a1659bf396253c25cfedb573ec263a63": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "ec8119d6e995edbc89314d99a1753781c67bda78": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "04108cff95bf12d7d3700d094b2945a412b725c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "80be4d557e649af4bb8a29372e8c63e906813ce6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "daff913fbae627ce2d5f33c2436e1440c73cad4e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8bf5e40fc0378b994dace73a0f2ad485dff00234": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    }
+  ],
+  "rejected": {}
+}

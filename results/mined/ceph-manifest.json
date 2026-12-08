@@ -1,0 +1,217 @@
+{
+  "summary": {
+    "source": "ceph",
+    "repository": "https://github.com/afonsonf/ceph-consensus-spec.git",
+    "commit": "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 11,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "apalache-version/ceph.cfg",
+      "module": "apalache-version/ceph.tla",
+      "commits": 6,
+      "revisions": [],
+      "skipped": {
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter Value_set is not assigned a value by the configuration file.",
+        "3bf980d89c8f0b046b5419d811c99f0ece9b386e": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter Value_set is not assigned a value by the configuration file.",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter Value_set is not assigned a value by the configuration file."
+      }
+    },
+    {
+      "config": "results/old_versions/version-0/paxos.cfg",
+      "module": "results/old_versions/version-0/paxos.tla",
+      "commits": 17,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "5b4c5b84ccf655d3b337f311b0c47831ca2b5122": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-1/paxos.cfg",
+      "module": "results/old_versions/version-1/paxos.tla",
+      "commits": 17,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "5b4c5b84ccf655d3b337f311b0c47831ca2b5122": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-2/paxos.cfg",
+      "module": "results/old_versions/version-2/paxos.tla",
+      "commits": 17,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "5b4c5b84ccf655d3b337f311b0c47831ca2b5122": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-3/paxos.cfg",
+      "module": "results/old_versions/version-3/paxos.tla",
+      "commits": 17,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "5b4c5b84ccf655d3b337f311b0c47831ca2b5122": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-4/paxos.cfg",
+      "module": "results/old_versions/version-4/paxos.tla",
+      "commits": 18,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "5b4c5b84ccf655d3b337f311b0c47831ca2b5122": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8c1ccee916ef91f9fe9a6eb5ccd8e23990ac7b43": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-5/ceph.cfg",
+      "module": "results/old_versions/version-5/ceph.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3bf980d89c8f0b046b5419d811c99f0ece9b386e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "results/old_versions/version-6/ceph.cfg",
+      "module": "results/old_versions/version-6/ceph.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3bf980d89c8f0b046b5419d811c99f0ece9b386e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/ceph.cfg",
+      "module": "src/ceph.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3bf980d89c8f0b046b5419d811c99f0ece9b386e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9000a6dea1e14b6ef48550e97bdfa0beb6ec2741": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/ceph.toolbox/test-model/MC.cfg",
+      "module": "src/ceph.toolbox/test-model/MC.tla",
+      "commits": 15,
+      "revisions": [],
+      "skipped": {
+        "6484635d37e38e41515a67081f203fe461a37c56": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "294fc4e021ba25e8c8515bed5d4a1cc18ede6871": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fa46cdd9f50907c6f4b8423311482f12f1e6cbce": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bfa66fb171280ef518caa8d804d523714e17d4ea": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7a2b44da7affa14c70269ad6a42ae32f459ca217": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b3b0154957904524d26e7cf346003202e72970c5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6dbb725db3fff31901148dd41e3fe6311de56872": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "010cab5ad8f6a78c6ff17ae6267488fc2149fc22": "Exception in thread \"main\" tlc2.tool.EvalException: Attempted to apply the operator overridden by the Java method",
+        "05f0f19b2ac35a905d72da750191f698c83591a3": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7bf9968a2141db9ee5d38823ab5abf273e991850": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "9eaea5ba1940a483500e9991aca833973ddef124": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "31d34f60d94315bdb3f70ea1de1958d06a0629c4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6cc3627182cc0d8a5a0807470458d8047f79243c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "7ed1b25034136589a99f34f3f8a618b2926d7e84": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "a151a45c967929cfbcc88986f36e5484b550b9ac": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    }
+  ],
+  "rejected": {
+    "apalache-version/tlc.cfg": "no module with the configuration's name"
+  }
+}

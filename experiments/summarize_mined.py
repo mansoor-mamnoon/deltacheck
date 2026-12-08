@@ -34,8 +34,32 @@ def geomean(values):
     return math.exp(sum(map(math.log, values)) / len(values)) if values else float("nan")
 
 
-def load(path):
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
+def geomean_ci(values, seed=480211, resamples=10000):
+    """Percentile bootstrap 95% interval of the geometric mean, resampling sequences (the unit
+    that varies independently); repetitions are already folded into each sequence's median."""
+    if len(values) < 2:
+        return None
+    import random
+    rng = random.Random(seed)
+    logs = [math.log(v) for v in values]
+    n = len(logs)
+    means = sorted(math.exp(sum(rng.choices(logs, k=n)) / n) for _ in range(resamples))
+    return means[int(0.025 * resamples)], means[int(0.975 * resamples) - 1]
+
+
+def spread(rows):
+    """Relative spread of one variant's warm time over repetitions: (max - min) / median."""
+    costs = [sum(r.get("process_wall_ms", r["total_ms"]) for r in row["revisions"][1:]) for row in rows]
+    middle = statistics.median(costs)
+    return (max(costs) - min(costs)) / middle if middle > 0 and len(costs) > 1 else 0.0
+
+
+SIZE_STRATA = (("small (<10k states)", 0, 10_000), ("medium (10k-100k)", 10_000, 100_000),
+               ("large (>=100k)", 100_000, float("inf")))
+
+
+def load(paths):
+    rows = [json.loads(line) for path in paths for line in path.read_text().splitlines() if line.strip()]
     grouped = defaultdict(lambda: defaultdict(list))
     for row in rows:
         grouped[row["workload"]][row["mode"]].append(row)
@@ -107,6 +131,7 @@ def summarize(grouped, correctness):
             "groups": groups, "certified_groups": certified, "kept_groups": kept,
             "zero_evaluation_revisions": sum(r["evaluations"] == 0 for r in first[1:]),
             "warm_ms": {label: warm(rows) for label, rows in variants.items()},
+            "repetition_spread": {label: spread(rows) for label, rows in variants.items()},
             "wall_ms": {label: statistics.median(r["wall_ms"] for r in rows) for label, rows in variants.items()},
             "warm_evaluations": evaluations,
             "stock_tlc_revisions": len(correctness.get(name, {}).get("stock", [])),
@@ -121,7 +146,12 @@ def summarize(grouped, correctness):
         values = sorted(ratios.values())
         comparisons[title] = {
             "baseline": baseline, "candidate": candidate, "sequences": len(values),
-            "geomean": geomean(values), "median": statistics.median(values) if values else None,
+            "geomean": geomean(values), "geomean_ci95": geomean_ci(values),
+            "median": statistics.median(values) if values else None,
+            "by_size": {label: {"sequences": len(part), "geomean": geomean(part), "geomean_ci95": geomean_ci(part)}
+                        for label, low, high in SIZE_STRATA
+                        for part in [[r for n, r in ratios.items()
+                                      if low <= per_sequence[n]["max_states"] < high]] if part},
             "min": values[0] if values else None, "max": values[-1] if values else None,
             "faster": sum(v > 1.05 for v in values), "slower": sum(v < 1 / 1.05 for v in values),
             "evaluation_geomean": geomean(evaluation_ratios) if evaluation_ratios else None,
@@ -138,15 +168,24 @@ def summarize(grouped, correctness):
         "stock_tlc_revisions": sum(s["stock_tlc_revisions"] for s in per_sequence.values()),
     }
     repetitions = min((len(rows) for variants in grouped.values() for rows in variants.values()), default=0)
-    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence,
+    variants = sorted({label for s in per_sequence.values() for label in s["repetition_spread"]})
+    dispersion = {label: {"median_relative_spread": statistics.median(
+                              s["repetition_spread"][label] for s in per_sequence.values()),
+                          "max_relative_spread": max(s["repetition_spread"][label] for s in per_sequence.values())}
+                  for label in variants}
+    return {"totals": totals, "dispersion": dispersion, "comparisons": comparisons, "sequences": per_sequence,
             "edits": edit_breakdown(grouped), "repetitions": repetitions}
 
 
 def latex(summary):
-    lines = [r"\begin{tabular}{lrrrrr}", r"\toprule",
-             r"Comparison & Seq. & Geomean & Range & Faster & Slower\\", r"\midrule"]
+    lines = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
+             r"Comparison & Seq. & Geomean & 95\% CI & Range & Faster & Slower\\", r"\midrule"]
     for title, c in summary["comparisons"].items():
-        lines.append(f"{title} & {c['sequences']} & {c['geomean']:.2f}$\\times$ & "
+        if not c["sequences"]:
+            continue
+        ci = c.get("geomean_ci95")
+        interval = f"{ci[0]:.2f}--{ci[1]:.2f}" if ci else "--"
+        lines.append(f"{title} & {c['sequences']} & {c['geomean']:.2f}$\\times$ & {interval} & "
                      f"{c['min']:.2f}--{c['max']:.2f} & {c['faster']} & {c['slower']}\\\\")
     lines += [r"\bottomrule", r"\end{tabular}", ""]
     return "\n".join(lines)
@@ -162,7 +201,11 @@ def main():
         correctness.update(json.loads(part.read_text()))
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "correctness.json").write_text(json.dumps(correctness, indent=2) + "\n")
-    summary = summarize(load(args.work / "timings.jsonl"), correctness)
+    # Machines time disjoint workloads (mined_eval --shard); every ratio is paired within a workload.
+    parts = sorted(args.work.glob("timings*.jsonl"))
+    summary = summarize(load(parts), correctness)
+    summary["machines"] = [json.loads(m.read_text()).get("machine")
+                           for m in sorted(args.work.glob("timing-manifest*.json"))]
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (ROOT / "paper" / "mined-table.tex").write_text(latex(summary))

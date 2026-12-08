@@ -349,6 +349,26 @@ final class Certificates {
         return wholeGroup(def);
     }
 
+    /**
+     * For translation validation: how the configuration replaces a definition. Returns the
+     * definition itself if not replaced, the replacing definition for {@code Op <- Other}, and
+     * null when it is replaced by a configured value (a constant to TLC).
+     */
+    OpDefNode resolveOverride(OpDefNode def) {
+        String name = def.getName().toString();
+        if (overrides.containsKey(name)) {
+            var replacement = root.getOpDef(overrides.get(name));
+            if (replacement == null) {
+                throw new IllegalStateException("unknown override target " + overrides.get(name));
+            }
+            return replacement;
+        }
+        if (configuration != null && configuration.containsKey(name)) {
+            return null;
+        }
+        return def;
+    }
+
     /** Whether the configuration replaces this definition, by another definition or by a value. */
     private boolean replaced(String name) {
         return overrides.containsKey(name) || (configuration != null && configuration.containsKey(name));

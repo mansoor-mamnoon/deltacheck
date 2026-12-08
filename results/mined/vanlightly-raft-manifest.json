@@ -1,0 +1,191 @@
+{
+  "summary": {
+    "source": "vanlightly-raft",
+    "repository": "https://github.com/Vanlightly/raft-tlaplus.git",
+    "commit": "69ad9d6092f1ff32536726e4dd945e306bc1b73d",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 120,
+    "configurations": 9,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "specifications/flexible-raft/FlexibleRaft.cfg",
+      "module": "specifications/flexible-raft/FlexibleRaft.tla",
+      "commits": 14,
+      "revisions": [],
+      "skipped": {
+        "864beb9f507d3c86efbb10074b71a674cf04d35a": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "0ec7daf04bce6555ab400e706490e9f9f3e77b10": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/pull-raft/KRaft.cfg",
+      "module": "specifications/pull-raft/KRaft.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "cc86474227b163b074f211226302ecbd62789f94": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "221f616c7c935d8c563de5550bb7745b7d77f4fe": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "13225e18d8f733c2153b45aba6d65add95eb53b4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "397162f9556071221cf8a223029a60e5106cbaa0": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3ffa1284e4679005605ccd97943dae55bc1a4773": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "489db4eedeb94347e10cd698460cb96620771f62": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/pull-raft/KRaftWithReconfig.cfg",
+      "module": "specifications/pull-raft/KRaftWithReconfig.tla",
+      "commits": 19,
+      "revisions": [],
+      "skipped": {
+        "221f616c7c935d8c563de5550bb7745b7d77f4fe": "configuration absent at this commit",
+        "13225e18d8f733c2153b45aba6d65add95eb53b4": "configuration absent at this commit",
+        "397162f9556071221cf8a223029a60e5106cbaa0": "configuration absent at this commit",
+        "3ffa1284e4679005605ccd97943dae55bc1a4773": "configuration absent at this commit",
+        "489db4eedeb94347e10cd698460cb96620771f62": "configuration absent at this commit",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "configuration absent at this commit",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/pull-raft/PullRaft.cfg",
+      "module": "specifications/pull-raft/PullRaft.tla",
+      "commits": 18,
+      "revisions": [],
+      "skipped": {
+        "b0789cead06667a6233738cd5d03f14e6ff79ce6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "cc86474227b163b074f211226302ecbd62789f94": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "221f616c7c935d8c563de5550bb7745b7d77f4fe": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "13225e18d8f733c2153b45aba6d65add95eb53b4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "397162f9556071221cf8a223029a60e5106cbaa0": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3ffa1284e4679005605ccd97943dae55bc1a4773": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "489db4eedeb94347e10cd698460cb96620771f62": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/pull-raft/PullRaftVariant2.cfg",
+      "module": "specifications/pull-raft/PullRaftVariant2.tla",
+      "commits": 18,
+      "revisions": [],
+      "skipped": {
+        "b0789cead06667a6233738cd5d03f14e6ff79ce6": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "cc86474227b163b074f211226302ecbd62789f94": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "221f616c7c935d8c563de5550bb7745b7d77f4fe": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "13225e18d8f733c2153b45aba6d65add95eb53b4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "397162f9556071221cf8a223029a60e5106cbaa0": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3ffa1284e4679005605ccd97943dae55bc1a4773": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "489db4eedeb94347e10cd698460cb96620771f62": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/raft-and-fsync/RaftFsync.cfg",
+      "module": "specifications/raft-and-fsync/RaftFsync.tla",
+      "commits": 12,
+      "revisions": [],
+      "skipped": {
+        "6767efd84acdd50a5dfcb4647c790da79fb0827b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/standard-raft/Raft.cfg",
+      "module": "specifications/standard-raft/Raft.tla",
+      "commits": 11,
+      "revisions": [],
+      "skipped": {
+        "3ad3b3fe534e02d39d9a872d984223e10eabe78f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "specifications/standard-raft/RaftWithReconfigAddRemove.cfg",
+      "module": "specifications/standard-raft/RaftWithReconfigAddRemove.tla",
+      "commits": 12,
+      "revisions": [],
+      "skipped": {
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file.",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" util.Assert$TLCRuntimeException: The constant parameter MaxClusterSize is not assigned a value by the configuration file."
+      }
+    },
+    {
+      "config": "specifications/standard-raft/RaftWithReconfigJointConsensus.cfg",
+      "module": "specifications/standard-raft/RaftWithReconfigJointConsensus.tla",
+      "commits": 12,
+      "revisions": [],
+      "skipped": {
+        "390078b232ead26dc384cddd169e08045e51bd50": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "68d08c978ca936b3e4e720a01c8ab9fd1d94dc01": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "3f15f986de9ceb4bda300e8586acfe6ba27f7d03": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "bdc72ae200d6c034aae53c1bd30d967b171f750d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b41e6b0f795ae1b1dcf652c2759371947ff4bf4b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "f8da7f4fda5196e91ac4b438c76bbb05e1d0eb27": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6a47b161c9339e5d77a3a3546755e54b1db7f2c8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "4ee1965a3bb97bca5f1d4e8d8dfcd96a0cf22b5f": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2f5feea7ac6263c41439c3c71371ca999f74ba38": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "69ad9d6092f1ff32536726e4dd945e306bc1b73d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    }
+  ],
+  "rejected": {}
+}

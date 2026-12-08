@@ -53,6 +53,20 @@ final class Reuse {
     private final IdentityHashMap<Bucket, Integer> savedSize = new IdentityHashMap<>();
     long persistedTables;
     private long retiredEntries;
+    /** Keys and rows as interned value ids in int chunks (-Ddeltacheck.internedTables=true). */
+    private final boolean interned = Boolean.getBoolean("deltacheck.internedTables");
+    private final InternedTable.Values pool = new InternedTable.Values();
+    private final java.nio.file.Path tableDir = System.getProperty("deltacheck.tableDir") == null ? null
+        : java.nio.file.Path.of(System.getProperty("deltacheck.tableDir"));
+
+    private Map<Object, List<State>> newEntries() {
+        return interned ? new InternedTable(pool, tableDir) : new HashMap<>();
+    }
+
+    /** Distinct interned values, or -1 when tables hold live values. */
+    long internedValues() {
+        return interned ? pool.size() : -1;
+    }
 
     Reuse(Mode mode) {
         this.mode = mode;
@@ -168,7 +182,9 @@ final class Reuse {
             if (previous == null && !fresh() && persistence != null) {
                 var stored = persistence.load(key.toString(), 0, 0);
                 if (stored != null) {
-                    previous = new Bucket(version, read, residual, new HashMap<>(stored));
+                    var loaded = newEntries();
+                    loaded.putAll(stored);
+                    previous = new Bucket(version, read, residual, loaded);
                     savedSize.put(previous, stored.size());
                     persistedTables++;
                 }
@@ -183,7 +199,7 @@ final class Reuse {
                     keptGroups++;
                 }
             } else {
-                table = new Bucket(version, read, residual, new HashMap<>());
+                table = new Bucket(version, read, residual, newEntries());
             }
             nextBuckets.put(key, table);
             nextNamed.put(name, key);

@@ -16,6 +16,7 @@ Results append to results/large/<workload>.jsonl; each record is one run.
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -70,6 +71,8 @@ def timed(cmd, cwd, log):
 
 
 STORE_DIR = None
+EXTRA_OPTIONS = []
+CLASSES = Path(os.environ.get("DELTACHECK_CLASSES", ROOT / ".build"))
 
 
 def deltacheck(mode, revisions, work, heap, persistent=None):
@@ -80,7 +83,8 @@ def deltacheck(mode, revisions, work, heap, persistent=None):
         options.append(f"-Ddeltacheck.storeDir={STORE_DIR / mode}")
     if persistent:
         options.append(f"-Ddeltacheck.cacheDir={persistent}")
-    cmd = ["java", *options, "-cp", f"{ROOT / '.build'}:{JAR}", "deltacheck.Sequence", mode, "-"]
+    options += [option.replace("{work}", str(work)) for option in EXTRA_OPTIONS]
+    cmd = ["java", *options, "-cp", f"{CLASSES}:{JAR}", "deltacheck.Sequence", mode, "-"]
     cmd += [str(p) for pair in revisions for p in pair]
     work.mkdir(parents=True, exist_ok=True)
     code, wall, rss, text = timed(cmd, work, work / "run.log")

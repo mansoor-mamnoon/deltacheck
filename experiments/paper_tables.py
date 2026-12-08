@@ -204,12 +204,18 @@ def main():
         numbers.append(macro("MinedKept", fmt(100 * totals["kept_fraction_of_certified"], 0) + r"\%"))
         numbers.append(macro("MinedZeroEval", totals["zero_evaluation_revisions"]))
         numbers.append(macro("MinedRepeat", mined.get("repetitions", "??")))
+        if mined.get("dispersion"):
+            spreads = [v["median_relative_spread"] for v in mined["dispersion"].values()]
+            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.0f}"))
         for title, comparison in mined["comparisons"].items():
             key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
             numbers.append(macro(f"Mined{key}Faster", comparison["faster"]))
             numbers.append(macro(f"Mined{key}Slower", comparison["slower"]))
             numbers.append(macro(f"Mined{key}Max", fmt(comparison["max"])))
+            if comparison.get("geomean_ci95"):
+                low, high = comparison["geomean_ci95"]
+                numbers.append(macro(f"Mined{key}Ci", f"{fmt(low)}--{fmt(high)}"))
             if comparison["evaluation_geomean"] is not None:
                 numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
@@ -264,6 +270,17 @@ def main():
         numbers.append(macro("LargeMoveRangeRss", f"{moverange['deltacheck_full']['rss_bytes'] / 2**30:.1f}"))
         numbers.append(macro("LargeMoveRangeTLCOne", f"{moverange['stock_tlc_1']['tlc_reported_s']}"))
         numbers.append(macro("LargeMoveRangeTLCEight", f"{moverange['stock_tlc_8']['tlc_reported_s']}"))
+    translation = load(RESULTS / "validation" / "translation.json")
+    if translation:
+        numbers.append(macro("TranslationInputs", translation["inputs"]))
+        numbers.append(macro("TranslationChecked", translation["distinct_actions_checked"]))
+        numbers.append(macro("TranslationPassed", translation["passed"]))
+        numbers.append(macro("TranslationSkipped", sum(translation["skipped_outside_core"].values())))
+        for mutant, tag in (("drop-read", "DropRead"), ("extra-copy", "ExtraCopy"),
+                            ("primed-copy-not-read", "PrimedCopy"), ("ignore-overrides", "IgnoreOverrides")):
+            result = load(RESULTS / "validation" / f"translation-{mutant}.json")
+            if result:
+                numbers.append(macro(f"Translation{tag}Failed", result["failed"]))
     profile = load(RESULTS / "profile.json")
     if profile:
         (OUT / "profile-table.tex").write_text(profile_table(profile))
@@ -280,7 +297,7 @@ def main():
     used = set()
     for tex in (ROOT / "paper").rglob("*.tex"):
         if "generated" not in tex.parts:
-            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large)\w*)", tex.read_text()))
+            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large|Translation)\w*)", tex.read_text()))
     missing = sorted(used - defined)
     numbers += [macro(name, r"\textbf{??}") for name in missing]
     for table in ("mutants-table", "history-table", "mined-table", "edits-table", "large-table", "profile-table"):

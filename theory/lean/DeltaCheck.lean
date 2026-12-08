@@ -180,6 +180,29 @@ theorem filtered_projectable {A : St Slot Val → St Slot Val → Prop} {R C RB 
       exact agree x (Or.inr ⟨hx, hc⟩)
     · simp [hc]
 
+/-- Widening: an implementation may key on more reads and copy fewer slots than a projectable
+analysis, provided every copy it gives up is keyed on. Restoring the smaller copy set then
+yields the same state. This is what translation validation of the Java analysis checks. -/
+theorem projectable_widen {A : St Slot Val → St Slot Val → Prop} {R C R' C' : Slot → Prop}
+    [DecidablePred C] [DecidablePred C'] (hA : Projectable A R C)
+    (hR : ∀ x, R x → R' x) (hC : ∀ x, C' x → C x) (hD : ∀ x, C x → ¬ C' x → R' x) :
+    Projectable A R' C' where
+  copies := fun s t h c hc => hA.copies s t h c (hC c hc)
+  local_ := by
+    intro s s' t agree h
+    have key : restore C' s' t = restore C s' t := by
+      funext x
+      unfold restore
+      by_cases hc' : C' x
+      · simp [hc', hC x hc']
+      · by_cases hc : C x
+        · simp [hc', hc]
+          rw [hA.copies s t h x hc]
+          exact agree x (hD x hc hc')
+        · simp [hc', hc]
+    rw [key]
+    exact hA.local_ s s' t (fun r hr => agree r (hR r hr)) h
+
 end Projection
 
 /-- An adjacency row filtered under one bound need not be valid under a relaxed bound:
