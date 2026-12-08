@@ -91,6 +91,9 @@ public final class Sequence {
                     outcome.reusedGraph(), outcome.edges(), outcome.collisions(), outcome.footprint());
                 cache.persist();
                 printPersistence(cache);
+                if (cache.internedValues() >= 0) {
+                    System.out.println("DC_INTERNED {\"values\":" + cache.internedValues() + "}");
+                }
                 printProfile();
                 System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
                 continue;
@@ -119,6 +122,9 @@ public final class Sequence {
                 repair != null && repair.reusedGraph);
             cache.persist();
             printPersistence(cache);
+            if (cache.internedValues() >= 0) {
+                System.out.println("DC_INTERNED {\"values\":" + cache.internedValues() + "}");
+            }
             printProfile();
             System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
         }
