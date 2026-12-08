@@ -7,8 +7,8 @@ Branch `oopsla/submission` (merged into `main`), 8 December 2026.
   an anonymized archive (`scripts/package-artifact.sh`). The authors report that the proofs, code
   and measurements have been independently reviewed. A DOI is added after acceptance.
 - **Pending:** the final mined-corpus timing campaign (5 repetitions × 13 variants), split
-  across two machines ([SPLIT.md](SPLIT.md)), and SERVER-47430 at its committed configuration
-  with interned tables. Until both land, the paper shows `??` for the affected numbers.
+  across two machines ([SPLIT.md](SPLIT.md)). Until it lands, the paper shows `??` for the
+  affected numbers.
 - **Technique:** certified reuse of projected effect rows keyed by witnesses, freshly evaluated
   guards, target restrictions (primed bounds and TLC `CONSTRAINT`s), filtered rows, and
   reachability witnesses; content-addressed tables; graph reuse and an adaptive mode; an exact
@@ -26,8 +26,10 @@ Branch `oopsla/submission` (merged into `main`), 8 December 2026.
 - **Scale:** MoveRange at its committed configuration (8,497,872 states) matches stock TLC.
   SERVER-45853 (371,368 states, invariant-only edit): the re-check takes 5.4 s with graph reuse,
   against 108 s for 1-worker and 37 s for 8-worker stock TLC. SERVER-47430 at its committed
-  configuration (22.0M/14.4M states): stock TLC measured; DeltaCheck with object tables ran out
-  of memory on 16 GiB, and the rerun with interned tables is pending.
+  configuration (22.0M/14.4M states): with object tables DeltaCheck ran out of memory on 16 GiB;
+  with interned tables it completes (6.5 GiB peak), matches TLC's state counts, and the
+  guard-only child re-check evaluates no action, in 1,100 s against 2,065 s (TLC, 1 worker) and
+  512 s (TLC, 8 workers). The rest is table lookups and the exact store.
 - **Negative results kept:** TiDB (edits rewrite the main actions, so reuse does not pay); all 9
   targeted guard-edit re-checks at committed configurations exceeded the budget; retained
   projection alone does not beat 8-worker TLC on SERVER-45853; resident TLC is not a sound
