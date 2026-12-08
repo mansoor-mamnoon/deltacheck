@@ -43,3 +43,16 @@ On the mined Huang sequence, stock TLC and DeltaCheck agreed on 81,256 states an
 string-intern order, which differs across JVMs. The oracle now compares canonical labels.
 The final MongoDB timing data was committed in 739d83e together with a harness fix.
 All timings were taken on a workstation in interactive use, which the paper states.
+
+## 2026-12-08: independent check of the mined-corpus results
+
+On a second machine (4-core Linux, OpenJDK 25), the checker at 7066e8a was run once in
+full, fresh-projected and projected modes on all 53 mined sequences, materialized with
+`mine_history.py --replay` from the archived manifests (re-mining under the 60 s limit
+kept only 49 sequences there). Every deterministic count in `results/mined/summary.json`
+was reproduced exactly: groups, certified and kept groups, zero-evaluation re-checks and
+per-mode action evaluations (212 of 212 comparisons). That covers 63% certified, 81 of 168
+re-checks with no evaluation, and the 2.83x evaluation reduction from retention. All 663
+revision results agreed with stock TLC on state counts and verdicts. Wall-clock ratios
+were not re-measured. An earlier partial timing run on that machine predated the
+certification fixes in 885d238 and was discarded.
