@@ -30,11 +30,10 @@ VARIANTS = (
     ("projected_commit", "projected_commit", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
-    ("combined", "combined", ()),
     ("projected_no_guards", "projected", ("-Ddeltacheck.factorGuards=false",)),
-    ("fresh_projected_no_guards", "fresh_projected", ("-Ddeltacheck.factorGuards=false",)),
     ("projected_by_name", "projected", ("-Ddeltacheck.contentAddressed=false",)),
     ("projected_plan_only", "projected", ("-Ddeltacheck.planOnly=true",)),
+    ("projected_no_filtered", "projected", ("-Ddeltacheck.noFilteredRows=true",)),
 )
 SEED = 20261207
 

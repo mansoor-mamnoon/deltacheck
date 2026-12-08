@@ -21,14 +21,12 @@ COMPARISONS = (
     ("Adaptive vs. full", "full", "auto"),
     ("Projected vs. graph reuse", "graph", "projected"),
     ("Projected vs. stock TLC", "stock_tlc", "projected"),
-    ("Combined vs. stock TLC", "stock_tlc", "combined"),
     ("Retention", "fresh_projected", "projected"),
     ("Projected vs. full", "full", "projected"),
-    ("Combined vs. full", "full", "combined"),
     ("Guard plans (retained)", "projected_no_guards", "projected"),
-    ("Guard plans (fresh)", "fresh_projected_no_guards", "fresh_projected"),
     ("Content addressing", "projected_by_name", "projected"),
     ("Whole-action table first", "projected_plan_only", "projected"),
+    ("Filtered rows", "projected_no_filtered", "projected"),
 )
 
 
