@@ -20,7 +20,11 @@ fi
 if has mutants; then python3 tests/mutants.py; fi
 if has mine; then
     for source in examples mongo tidb etcd; do
-        python3 benchmarks/mine_history.py --source "$source" --timeout 60
+        # MINE_REPLAY=1 materializes exactly the archived revisions (acceptance under the
+        # 60 s reference limit otherwise depends on the machine's speed).
+        replay=()
+        if [[ "${MINE_REPLAY:-0}" == 1 ]]; then replay=(--replay "results/mined/$source-manifest.json"); fi
+        python3 benchmarks/mine_history.py --source "$source" --timeout 60 "${replay[@]}"
     done
 fi
 if has mined; then
