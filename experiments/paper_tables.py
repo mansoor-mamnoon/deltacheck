@@ -232,9 +232,41 @@ def main():
         large[path.stem] = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     if large:
         (OUT / "large-table.tex").write_text(large_table(large))
+        for workload, prefix in (("mongo-server47430", "LargeMongo"), ("mongo-server45853", "LargeRaft")):
+            rows = large.get(workload, [])
+            for r in rows:
+                if r["runner"].startswith("stock") and r["revision"] == 1:
+                    tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
+                    numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
+                    numbers.append(macro(f"{prefix}States", thousands(r["states"] or 0)))
+                if r["runner"] == "resident":
+                    tag = "".join(w.capitalize() for w in r["mode"].split("_"))
+                    child = r["revisions"][1]
+                    numbers.append(macro(f"{prefix}{tag}Child", f"{child['total_ms'] / 1000:.1f}"))
+                    numbers.append(macro(f"{prefix}{tag}ChildEvals", thousands(child["evaluations"])))
+                    numbers.append(macro(f"{prefix}{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
+                if r["runner"] == "process-per-revision" and r["revision"] == 1:
+                    numbers.append(macro(f"{prefix}CommitChild", f"{r['wall_s']:.1f}"))
+                    persist = r["revisions"][0].get("persist") or {}
+                    numbers.append(macro(f"{prefix}CommitIo", f"{persist.get('io_ms', 0) / 1000:.1f}"))
+    moverange = load(RESULTS / "large" / "moverange-head.json")
+    if moverange:
+        numbers.append(macro("LargeMoveRangeStates", thousands(moverange["deltacheck_full"]["states"])))
+        numbers.append(macro("LargeMoveRangeSeconds", f"{moverange['deltacheck_full']['wall_s']:.0f}"))
+        numbers.append(macro("LargeMoveRangeRss", f"{moverange['deltacheck_full']['rss_bytes'] / 2**30:.1f}"))
+        numbers.append(macro("LargeMoveRangeTLCOne", f"{moverange['stock_tlc_1']['tlc_reported_s']}"))
+        numbers.append(macro("LargeMoveRangeTLCEight", f"{moverange['stock_tlc_8']['tlc_reported_s']}"))
     profile = load(RESULTS / "profile.json")
     if profile:
         (OUT / "profile-table.tex").write_text(profile_table(profile))
+    # Keep the first definition of each macro.
+    seen, unique = set(), []
+    for line in numbers:
+        name = re.search(r"newcommand\{\\(\w+)\}", line)[1]
+        if name not in seen:
+            seen.add(name)
+            unique.append(line)
+    numbers = unique
     # Any macro the manuscript uses without data yet renders as a visible placeholder.
     defined = {re.search(r"newcommand\{\\(\w+)\}", line)[1] for line in numbers}
     used = set()
