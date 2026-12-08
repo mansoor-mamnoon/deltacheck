@@ -119,7 +119,7 @@ Warm re-check of the revised model, median ratio to fresh projection with plans:
 \begin{frame}{Interpretation and next test}
 \begin{itemize}
 \item Measure complete verification time and state churn alongside hit counts.
-\item Check real histories of transition-changing edits before generalizing.
+\item Real histories: reuse pays when edits leave certified objects intact (MongoDB), not when they rewrite the main actions (TiDB).
 \item Quantify persistent cache cost for verification in separate CI processes.
 \item Use fresh projection and row reuse as controls for adaptive policies.
 \end{itemize}
