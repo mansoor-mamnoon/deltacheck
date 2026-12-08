@@ -11,7 +11,12 @@ import json
 a, b = (json.load(open(f"results/split/{r}/machine.json")) for r in "AB")
 # Two machines may differ; the paper reports both. Paired ratios never cross machines.
 for m in (a, b):
-    print(m["label"], m["model"], m["cpu"], int(m["memory_bytes"]) // 2**30, "GiB", m["java"])
+    print(m["label"], m["model"], m["cpu"], int(m["memory_bytes"]) // 2**30, "GiB", m["java"], m.get("commit"))
+# Both machines must time the same checker; mined_eval also records a digest of its sources.
+import glob
+digests = {json.load(open(f))["checker"] for f in glob.glob("results/split/*/mined/timing-manifest-*.json")}
+if len(digests) != 1:
+    raise SystemExit(f"Machines timed different checker sources: {sorted(digests)}")
 EOF
 merged=.work/mined-merged
 rm -rf "$merged" && mkdir -p "$merged"

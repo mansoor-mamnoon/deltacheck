@@ -15,6 +15,8 @@ the paper reports both machines.
 1. Get the code. Either get collaborator access to the repository and run
    `git clone -b oopsla/submission https://github.com/mansoor-mamnoon/deltacheck`,
    or unzip a copy of the `oopsla/submission` branch.
+   Both machines must time the same checker: run `git pull` right before starting,
+   and do not update the code while the script runs. The merge refuses mismatched sources.
 2. Install a JDK 17 or newer (`java -version` must work) and Python 3.10 or newer.
 3. Plug in power, quit other apps, and run:
 
