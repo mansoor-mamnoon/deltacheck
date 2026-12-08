@@ -34,6 +34,14 @@ This artifact supports every claim in the paper. Every number in the paper is re
 Timings depend on the machine; the paper's numbers come from one Apple M2 Pro
 workstation that was also in interactive use. Ratios are paired within repetitions, and
 the deterministic action-evaluation counts in the same files corroborate them.
+The default repetition counts match the archive (2 for the mined corpus; 7, 3 and 7 for
+MongoDB, TiDB and FLASH); `MINED_REPEAT` and `HISTORY_REPEAT` override them.
+
+Mining keeps a revision only if full traversal finishes within 60 seconds, so a slower
+machine can keep fewer revisions (a 4-core Linux workstation kept 205 of the 212
+Examples revisions). `MINE_REPLAY=1 ./scripts/reproduce-oopsla.sh mine` instead
+materializes exactly the archived revisions from the pinned commits and checks every
+input against the archived digests.
 
 ## Layout
 
