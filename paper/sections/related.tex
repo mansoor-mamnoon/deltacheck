@@ -1,12 +1,16 @@
 \section{Mechanization}
 \label{sec:mechanization}
 
-The theorems of \cref{sec:objects} are proved in a single Lean~4 file of about 300 lines that depends only on Lean's core library (no Mathlib), so that it checks in seconds with a stock toolchain. Sets are predicates and states are total functions from slots to values; the development is parametric in the value type and makes no finiteness assumption, so the reachability results hold for the least fixed point over any state space.
+The development consists of two Lean~4 files that depend only on Lean's core library (no Mathlib) and use no axioms beyond \texttt{propext} and \texttt{Quot.sound}; a script checks both and prints the axioms of every main theorem.
 
-\Cref{tab:lean} lists the theorems. Two hypotheses mark the trusted boundary. \texttt{Projectable} is the semantic obligation the dependency scanner must discharge for each memoized effect, and \texttt{CertSound} states that equal certificates denote equal effect functions. Neither is proved for the Java compiler. We consider this the right split for a tool built on an evaluator, TLC, that has no formal semantics of its own: the mechanization establishes that the \emph{algorithm} is correct for any sound compiler, and differential testing with fault injection (\cref{sec:eval-correctness}) attacks the compiler.
+\paragraph{Reuse algorithms.} \texttt{DeltaCheck.lean} proves the theorems of \cref{sec:objects} (\cref{tab:lean}, upper part). Sets are predicates and states are total functions from slots to values; the development is parametric in the value type and makes no finiteness assumption. Two hypotheses appear in these statements: \texttt{Projectable} (the read and copy sets of a memoized effect are sound) and \texttt{CertSound} (equal certificates denote equal effects).
+
+\paragraph{Discharging the hypotheses for a TLA+ core.} \texttt{Core.lean} defines a core of TLA+ actions: guards, assignments $x' = e$, \texttt{UNCHANGED}, conjunction, disjunction, bounded existentials over state-dependent domains, \texttt{LET}, and possibly recursive calls to a table of named definitions, over expressions with unprimed and primed variables, bound variables and pure operators. Its semantics is an inductive relation. Over this core it defines the executable, position-sensitive analysis that the Java scanner implements: \texttt{UNCHANGED} contributes copies only in conjunction positions (not under a disjunction, where it constrains only one branch and counts as a read), and a variable that is both copied and primed is read. It proves, with no assumption about the analysis, that the analysis establishes \texttt{Projectable} for every action of the core (\texttt{projectable}), and that two definition tables agreeing on every definition an action reaches give it the same successors (\texttt{cert\_sound\_iff}). Writing this proof exposed the primed-copy case (\cref{sec:eval-correctness}), which the Java scanner had gotten wrong.
+
+\paragraph{What remains trusted.} That the Java scanner computes this analysis on SANY's resolved tree, which is checked by review and by differential testing but not mechanically; that SANY's resolution and TLC's evaluator are functions of the certified text and configured values; and that TLA+ constructs outside the core (set and function operators, \texttt{CHOOSE}, \texttt{IF}, \texttt{CASE}) behave as the pure expression operators the core models them as. We therefore describe DeltaCheck as mechanized reuse algorithms and a mechanized analysis for a TLA+ core, with an implementation that is tested rather than verified against them.
 
 \begin{table}[t]
-\caption{Mechanized theorems (\texttt{theory/lean/DeltaCheck.lean}).}
+\caption{Mechanized theorems (\texttt{theory/lean}).}
 \label{tab:lean}
 \small
 \begin{tabular}{@{}lp{0.66\linewidth}@{}}
@@ -20,6 +24,10 @@ Theorem & Statement \\
 \texttt{run\_valid}, \texttt{hit\_correct} & Any sequence of lookups, records and evictions keeps a content-addressed store valid; hits are current results under \texttt{CertSound}. \\
 \texttt{repair\_correct}, \texttt{repair\_verdict} & Closure from retained witnesses equals revised reachability and verdict. \\
 \texttt{constraint\_is\_restriction} & TLC's \texttt{CONSTRAINT} semantics is reachability under the restricted initial predicate and relation. \\
+\midrule
+\texttt{copies\_hold}, \texttt{transfer} & For the TLA+ core, successors preserve reported copies and carry over between sources agreeing on reported reads. \\
+\texttt{projectable} & The executable analysis establishes \texttt{Projectable} for every core action. \\
+\texttt{cert\_sound\_iff} & Tables agreeing on all reached definitions give an action the same successors. \\
 \bottomrule
 \end{tabular}
 \end{table}

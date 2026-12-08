@@ -9,7 +9,7 @@ A \emph{revision} $v$ is a TLA+ module, the modules it extends, and a TLC config
 \[
   \reach_v \;=\; \mu Y.\; I_v \,\cup\, \textstyle\bigcup_{a} \{\, t \mid s \in Y,\ T_{v,a}(s,t) \,\}
 \]
-together with every edge $(s,t)$ with $s \in \reach_v$ and $T_{v,a}(s,t)$ for some $a$, and the verdict $\forall s \in \reach_v.\ P_v(s)$. DeltaCheck's contract is to return exactly this graph and verdict, and a replayable counterexample when the verdict is false. It does not treat temporal properties, symmetry reduction, \texttt{CONSTRAINT} directives or fingerprint-based state identity.
+together with every edge $(s,t)$ with $s \in \reach_v$ and $T_{v,a}(s,t)$ for some $a$, and the verdict $\forall s \in \reach_v.\ P_v(s)$. DeltaCheck's contract is to return exactly this graph and verdict, and a replayable counterexample when the verdict is false. It does not check temporal properties, does not apply symmetry reduction, does not support \texttt{ACTION\_CONSTRAINT} (state \texttt{CONSTRAINT}s are supported, \cref{sec:objects}), and never identifies states by fingerprint alone.
 
 \subsection{Projected successor rows}
 

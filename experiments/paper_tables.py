@@ -72,7 +72,9 @@ def history_table(histories):
                 continue
             evaluations = sum(timing["action_evaluations_per_revision"][1:])
             ratio = timing["warm_pipeline_ratio_to_fresh_projection"]["median"]
-            cells += [thousands(evaluations), fmt(ratio) + r"$\times$"]
+            # Stock TLC does not count DeltaCheck's action evaluations.
+            shown = "n/a" if key.startswith("stock_tlc") else thousands(evaluations)
+            cells += [shown, fmt(ratio) + r"$\times$"]
         lines.append(label + " & " + " & ".join(cells) + r"\\")
     lines += [r"\bottomrule", r"\end{tabular}", ""]
     return "\n".join(lines)

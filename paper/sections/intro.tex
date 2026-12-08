@@ -27,6 +27,6 @@ On \MinedRevisions{} revisions of \MinedSequences{} specification histories mine
 \begin{enumerate}
   \item A decomposition of explicit-state successor generation for TLA+ into reusable objects with separate validity conditions, including \emph{guard/effect plans} that confine guard edits and a \emph{content-addressed} store that survives renames and reverts (\cref{sec:objects}).
   \item A certificate compiler over SANY's resolved semantic tree, covering multi-module specifications and TLC state constraints, with conservative fallback to native evaluation (\cref{sec:compiler}).
-  \item A Lean~4 mechanization of the reuse theorems with an explicit trusted boundary (\cref{sec:mechanization}).
+  \item A Lean~4 mechanization of the reuse theorems and, for a core of TLA+ actions, of the soundness of the executable read/copy analysis and of certificates, with the remaining trust stated explicitly (\cref{sec:mechanization}).
   \item DeltaCheck, an implementation on TLC~1.8, and an evaluation on real revision histories mined from public repositories, historical protocol edits from MongoDB, TiDB and FLASH, and controlled revision suites, with ablations that separate the contribution of each object (\cref{sec:evaluation}).
 \end{enumerate}
