@@ -149,11 +149,13 @@ The stages are `proofs`, `suite`, `mutants`, `mine`, `mined`, `history` and `pap
 Each writes its archived outputs under `results/`, and `paper` regenerates
 `paper/generated/` and `paper/oopsla.pdf` from them.
 
-### In progress
+### Before submission
 
-- Re-timing MongoDB, FLASH and TiDB with guard plans, the new ablations and the stock
-  TLC baseline.
-- Rewriting the manuscript around the new results (`paper/oopsla.tex`).
+All evidence in the manuscript is regenerated from `results/` by
+`./scripts/reproduce-oopsla.sh paper`. What remains is outside the artifact:
+independent human review of the proofs, code and measurements, an anonymized artifact
+archive with a DOI, and author-approved AI-assistance disclosure. The OOPSLA 2027 Round 2
+deadline is 7 April 2027 (AoE).
 
 Acceptance at any venue depends on external peer review. This repository can only
 make the evidence complete and reproducible.
