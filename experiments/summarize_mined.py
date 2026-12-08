@@ -34,8 +34,8 @@ def geomean(values):
     return math.exp(sum(map(math.log, values)) / len(values)) if values else float("nan")
 
 
-def load(path):
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
+def load(paths):
+    rows = [json.loads(line) for path in paths for line in path.read_text().splitlines() if line.strip()]
     grouped = defaultdict(lambda: defaultdict(list))
     for row in rows:
         grouped[row["workload"]][row["mode"]].append(row)
@@ -162,7 +162,11 @@ def main():
         correctness.update(json.loads(part.read_text()))
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "correctness.json").write_text(json.dumps(correctness, indent=2) + "\n")
-    summary = summarize(load(args.work / "timings.jsonl"), correctness)
+    # Machines time disjoint workloads (mined_eval --shard); every ratio is paired within a workload.
+    parts = sorted(args.work.glob("timings*.jsonl"))
+    summary = summarize(load(parts), correctness)
+    summary["machines"] = [json.loads(m.read_text()).get("machine")
+                           for m in sorted(args.work.glob("timing-manifest*.json"))]
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (ROOT / "paper" / "mined-table.tex").write_text(latex(summary))
