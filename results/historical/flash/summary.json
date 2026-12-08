@@ -31,20 +31,20 @@
     "combined": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.304338265904225,
+        "median": 1.3372927942414534,
         "bootstrap_95": [
-          1.194141294610541,
-          1.6905274156109293
+          1.2299124991599242,
+          1.41731855343347
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.0781699669942175,
+        "median": 1.000692206810429,
         "bootstrap_95": [
-          1.0334884836865696,
-          1.203743142315826
+          0.9959940992017841,
+          1.0940512750640434
         ]
       },
-      "peak_rss_mib": 135.984375,
+      "peak_rss_mib": 146.75,
       "action_evaluations_per_revision": [
         828,
         414
@@ -53,20 +53,20 @@
     "combined_reset_memo": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.4104905470791722,
+        "median": 1.2226447330890597,
         "bootstrap_95": [
-          1.2436647861269878,
-          1.4836061828486615
+          1.2038818960842506,
+          1.344131590044502
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.0424902589193343,
+        "median": 1.0037970709259645,
         "bootstrap_95": [
-          0.9363355154280343,
-          1.0881945230248586
+          0.923858487220432,
+          1.1000927561329188
         ]
       },
-      "peak_rss_mib": 134.828125,
+      "peak_rss_mib": 150.25,
       "action_evaluations_per_revision": [
         828,
         414
@@ -82,13 +82,13 @@
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.0467048637016223,
+        "median": 0.9953586309471856,
         "bootstrap_95": [
-          0.9504924787134905,
-          1.0906276010552556
+          0.9123372805847924,
+          1.015096354391985
         ]
       },
-      "peak_rss_mib": 137.484375,
+      "peak_rss_mib": 146.78125,
       "action_evaluations_per_revision": [
         828,
         828
@@ -97,20 +97,20 @@
     "fresh_projected_no_guards": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.107998743714789,
+        "median": 1.0557437423864824,
         "bootstrap_95": [
-          1.0867441767384485,
-          1.188089413418687
+          0.9980516854928018,
+          1.1055832312392533
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.0791374273710865,
+        "median": 1.0195488408302666,
         "bootstrap_95": [
-          0.9951071232637294,
-          1.167798508927209
+          0.9124759510032666,
+          1.0965070445858092
         ]
       },
-      "peak_rss_mib": 138.4375,
+      "peak_rss_mib": 144.671875,
       "action_evaluations_per_revision": [
         828,
         828
@@ -119,10 +119,10 @@
     "full": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 0.9763227041329332,
+        "median": 1.0124294337936421,
         "bootstrap_95": [
-          0.9031367860536894,
-          1.039103897827075
+          0.8932717943228459,
+          1.1204655268680275
         ]
       },
       "sequence_wall_ratio_to_full": {
@@ -132,7 +132,7 @@
           1.0
         ]
       },
-      "peak_rss_mib": 137.375,
+      "peak_rss_mib": 145.328125,
       "action_evaluations_per_revision": [
         828,
         828
@@ -141,20 +141,20 @@
     "projected": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.1603715016800584,
+        "median": 1.1006170876139203,
         "bootstrap_95": [
-          1.065254553655631,
-          1.3455834597244976
+          1.0829462807937522,
+          1.2641746980572348
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.108921593454224,
+        "median": 1.009793234821951,
         "bootstrap_95": [
-          0.9969573675382527,
-          1.2063420638584321
+          1.0031856811843263,
+          1.1089740673643536
         ]
       },
-      "peak_rss_mib": 137.46875,
+      "peak_rss_mib": 143.59375,
       "action_evaluations_per_revision": [
         828,
         414
@@ -163,20 +163,20 @@
     "projected_by_name": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.1868250616024427,
+        "median": 1.1272221288423894,
         "bootstrap_95": [
-          1.124760092814523,
-          1.362917457021113
+          1.0485851232482641,
+          1.2709613371412778
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.0987286216017187,
+        "median": 1.0422770062213138,
         "bootstrap_95": [
-          1.0742079128695476,
-          1.1942563366109
+          0.9916363952354299,
+          1.0971997159787141
         ]
       },
-      "peak_rss_mib": 137.390625,
+      "peak_rss_mib": 144.296875,
       "action_evaluations_per_revision": [
         828,
         414
@@ -185,20 +185,20 @@
     "projected_no_guards": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.2088401441998686,
+        "median": 1.0625482463793405,
         "bootstrap_95": [
-          1.0982446418970289,
-          1.470913591634693
+          1.005176711278773,
+          1.091005087166131
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 1.1774114605138128,
+        "median": 1.0128447477093712,
         "bootstrap_95": [
-          1.1062925128220176,
-          1.4051060369470127
+          0.9340476233170613,
+          1.0348089889112517
         ]
       },
-      "peak_rss_mib": 137.65625,
+      "peak_rss_mib": 142.625,
       "action_evaluations_per_revision": [
         828,
         414
@@ -207,20 +207,20 @@
     "projected_plan_only": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.1751844437583354,
+        "median": 1.1317313402098106,
         "bootstrap_95": [
-          1.0109677628865306,
-          1.2536995347278932
+          1.0379592746942943,
+          1.2710200436849113
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 0.9679859775837864,
+        "median": 1.0087744879834002,
         "bootstrap_95": [
-          0.9449293970709286,
-          1.0826693433182724
+          0.9971634061452134,
+          1.107692456903099
         ]
       },
-      "peak_rss_mib": 138.21875,
+      "peak_rss_mib": 144.890625,
       "action_evaluations_per_revision": [
         828,
         414
@@ -229,20 +229,20 @@
     "repair": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 1.3005921437721797,
+        "median": 1.2512329585396347,
         "bootstrap_95": [
-          0.8528721437704474,
-          1.4311551720641393
+          1.0356913660601264,
+          1.2781707597084226
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 0.9913268381296901,
+        "median": 0.9899110327701119,
         "bootstrap_95": [
-          0.8008385172709083,
-          1.2838014782770646
+          0.9150311382434749,
+          1.007269494257063
         ]
       },
-      "peak_rss_mib": 139.109375,
+      "peak_rss_mib": 152.640625,
       "action_evaluations_per_revision": [
         828,
         414
@@ -251,17 +251,17 @@
     "stock_tlc": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 0.2887274355080923,
+        "median": 0.24465554032566603,
         "bootstrap_95": [
-          0.25707697940846325,
-          0.3175380527756356
+          0.22266390403837977,
+          0.2530995499163876
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 0.6638044665670445,
+        "median": 0.6183383290789793,
         "bootstrap_95": [
-          0.6285300796807711,
-          0.829804186072438
+          0.562853211838026,
+          0.6214674023064829
         ]
       },
       "peak_rss_mib": null,
@@ -273,17 +273,17 @@
     "stock_tlc_parallel": {
       "repetitions": 7,
       "warm_pipeline_ratio_to_fresh_projection": {
-        "median": 0.2928847484485433,
+        "median": 0.2533613975756972,
         "bootstrap_95": [
-          0.2710597586027735,
-          0.3462258842602507
+          0.22543831201521558,
+          0.26387148617682954
         ]
       },
       "sequence_wall_ratio_to_full": {
-        "median": 0.6863848693708225,
+        "median": 0.6261644618347185,
         "bootstrap_95": [
-          0.664314297531527,
-          0.7727021316237374
+          0.5879133302077304,
+          0.639237816582307
         ]
       },
       "peak_rss_mib": null,
