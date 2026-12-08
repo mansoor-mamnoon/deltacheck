@@ -1,0 +1,169 @@
+{
+  "summary": {
+    "source": "mongo",
+    "repository": "https://github.com/mongodb/mongo.git",
+    "commit": "4470277840d5a1336b8021b3e485f61f83e844a7",
+    "subtree": "src/mongo/tla_plus",
+    "budget": 250000,
+    "timeout_seconds": 60,
+    "configurations": 10,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "src/mongo/tla_plus/Concurrency/OrderedTicketSemaphore/MCOrderedTicketSemaphore.cfg",
+      "module": "src/mongo/tla_plus/Concurrency/OrderedTicketSemaphore/MCOrderedTicketSemaphore.tla",
+      "commits": 1,
+      "revisions": [
+        {
+          "commit": "d08a670f9138af084839927ba7c07ca23d0010a3",
+          "module": "src__mongo__tla_plus__Concurrency__OrderedTicketSemaphore__MCOrderedTicketSemaphore/000-d08a670f91/MCOrderedTicketSemaphore.tla",
+          "config": "src__mongo__tla_plus__Concurrency__OrderedTicketSemaphore__MCOrderedTicketSemaphore/000-d08a670f91/MCOrderedTicketSemaphore.cfg",
+          "states": 139427,
+          "violations": 0,
+          "dependencies": [
+            "OrderedTicketSemaphore"
+          ],
+          "fingerprint": "41d8b535bb026ab2acc7d05b7d693a5a9dfca845c827649167851de067fc449d",
+          "module_sha256": "1bb60be4023da6dca42a0e44ca97526d51e1555b86f420773393d919f11b9be2",
+          "config_sha256": "156baf0e5c0d27fcf54b19bddfbd1648726bc9c9d34a0ccec9a06ccb0230b7df"
+        }
+      ],
+      "skipped": {}
+    },
+    {
+      "config": "src/mongo/tla_plus/Replication/MongoReplReconfig/MCMongoReplReconfig.cfg",
+      "module": "src/mongo/tla_plus/Replication/MongoReplReconfig/MCMongoReplReconfig.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "09cafd88ac1d7d84c0904a452d1629048f657522": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "dfccd546055fdbfa0401e67e4f0e5bc9e89ef358": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6018c34bd232d565d18ba8ee5b97509b374ac3ed": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6e182b5c907f2965516b852311c9be6da05932d8": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "35c2b631b6efa1af9909d1c6edaef10d7dbacc1e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c3ceec60b27778b628ca8ed26dc05cfde5cee22d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "83651c8c1396aefbe018a2809b65473618a91deb": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Replication/PipelinedOplog/MCPipelinedOplog.cfg",
+      "module": "src/mongo/tla_plus/Replication/PipelinedOplog/MCPipelinedOplog.tla",
+      "commits": 1,
+      "revisions": [
+        {
+          "commit": "64aa4dea8f44cf2c133ba5e9bab677b14305ddc4",
+          "module": "src__mongo__tla_plus__Replication__PipelinedOplog__MCPipelinedOplog/000-64aa4dea8f/MCPipelinedOplog.tla",
+          "config": "src__mongo__tla_plus__Replication__PipelinedOplog__MCPipelinedOplog/000-64aa4dea8f/MCPipelinedOplog.cfg",
+          "states": 2321,
+          "violations": 0,
+          "dependencies": [
+            "PipelinedOplog"
+          ],
+          "fingerprint": "d1f3e36f61ff98e04f1f5c4988e465be451656c7b83352efca5f6abf7df0a756",
+          "module_sha256": "92ca72cdc498ec0e9e940caac8d4426fd31b48190dcd98fd7f731f5416c9607e",
+          "config_sha256": "4a6724e1a093638e65b7f0a30a6c0a8796fd287e4d826a6093a80724c590ed5e"
+        }
+      ],
+      "skipped": {}
+    },
+    {
+      "config": "src/mongo/tla_plus/Replication/RaftMongo/MCRaftMongo.cfg",
+      "module": "src/mongo/tla_plus/Replication/RaftMongo/MCRaftMongo.tla",
+      "commits": 6,
+      "revisions": [],
+      "skipped": {
+        "90738ed5ec26818b06d521f6ce6e5c37b2ce7697": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "348880238de3229826053491b1163c88dc3a0575": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "35c2b631b6efa1af9909d1c6edaef10d7dbacc1e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c3ceec60b27778b628ca8ed26dc05cfde5cee22d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "83651c8c1396aefbe018a2809b65473618a91deb": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Replication/RaftMongoReplTimestamp/MCRaftMongoReplTimestamp.cfg",
+      "module": "src/mongo/tla_plus/Replication/RaftMongoReplTimestamp/MCRaftMongoReplTimestamp.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "3f978bb7298a6f692a3198a5ce1c4a9d58f4753b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "14b79116e41bf9686bf3d3c6e3b77cbff44b2388": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c3ceec60b27778b628ca8ed26dc05cfde5cee22d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "83651c8c1396aefbe018a2809b65473618a91deb": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Sharding/MoveRange/MCMoveRange.cfg",
+      "module": "src/mongo/tla_plus/Sharding/MoveRange/MCMoveRange.tla",
+      "commits": 4,
+      "revisions": [],
+      "skipped": {
+        "8fd03d821d99c5955e6212e089aaf33e74ec2d90": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "95fe185cd01c9524fc679c209951641a2d70f180": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "536251ea2bac1d656277ff7d09bf551d22ca97cb": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Sharding/RangeDeletionsSecondaryNodes/MCRangeDeletionsSecondaryNodes.cfg",
+      "module": "src/mongo/tla_plus/Sharding/RangeDeletionsSecondaryNodes/MCRangeDeletionsSecondaryNodes.tla",
+      "commits": 1,
+      "revisions": [
+        {
+          "commit": "177da1784ebc7d7295ea5a41256ca59ec61e8ce0",
+          "module": "src__mongo__tla_plus__Sharding__RangeDeletionsSecondaryNodes__MCRangeDeletionsSecondaryNodes/000-177da1784e/MCRangeDeletionsSecondaryNodes.tla",
+          "config": "src__mongo__tla_plus__Sharding__RangeDeletionsSecondaryNodes__MCRangeDeletionsSecondaryNodes/000-177da1784e/MCRangeDeletionsSecondaryNodes.cfg",
+          "states": 39,
+          "violations": 0,
+          "dependencies": [
+            "RangeDeletionsSecondaryNodes"
+          ],
+          "fingerprint": "383cf17dc495dd2e42809f71d92aa11aa750e68401b7e752e6e3a4698c96ae20",
+          "module_sha256": "9a7aab6ab61a4d2ed334e962c40799dbaa016386ec1915935f95fe9fc63e88f4",
+          "config_sha256": "34d1134ee8195f7db1f0a1d19eb263d03924e5ebf243abc9a1ce745e9aea90c2"
+        }
+      ],
+      "skipped": {}
+    },
+    {
+      "config": "src/mongo/tla_plus/Sharding/TxnsCollectionIncarnation/MCTxnsCollectionIncarnation.cfg",
+      "module": "src/mongo/tla_plus/Sharding/TxnsCollectionIncarnation/MCTxnsCollectionIncarnation.tla",
+      "commits": 5,
+      "revisions": [],
+      "skipped": {
+        "bc3f885ca42aed1f90f1817d29c68da484498fe3": "Semantic errors:",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Semantic errors:",
+        "92a94857727a758365f0350a9ed9a8f274ca0cf4": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "65cc563fb0ddb1d07c2548dfca20b1a8baf3a4fa": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "436b627e193d0219cf9f0deb9f61a10637a715be": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Sharding/TxnsMoveRange/MCTxnsMoveRange.cfg",
+      "module": "src/mongo/tla_plus/Sharding/TxnsMoveRange/MCTxnsMoveRange.tla",
+      "commits": 5,
+      "revisions": [],
+      "skipped": {
+        "6d6b8f7328fd6ca9de966ff947bbd1c2b4c26da5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "95fe185cd01c9524fc679c209951641a2d70f180": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c5a13e77bf77c846ecff08968227b5183fa5676b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "65cc563fb0ddb1d07c2548dfca20b1a8baf3a4fa": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "436b627e193d0219cf9f0deb9f61a10637a715be": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "src/mongo/tla_plus/Streams/BufferedInitialSync/MCBufferedInitialSync.cfg",
+      "module": "src/mongo/tla_plus/Streams/BufferedInitialSync/MCBufferedInitialSync.tla",
+      "commits": 2,
+      "revisions": [],
+      "skipped": {
+        "a387e4c984c648c19cafef3895c1a36430c35e0a": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    }
+  ],
+  "rejected": {}
+}
