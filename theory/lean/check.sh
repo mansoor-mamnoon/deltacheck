@@ -15,7 +15,12 @@ import Core
 #print axioms DeltaCheck.repair_correct
 #print axioms DeltaCheck.constraint_is_restriction
 #print axioms DeltaCheck.filtered_projectable
+#print axioms DeltaCheck.projectable_widen
+#print axioms DeltaCheck.Core.projectable_of_check
+#print axioms DeltaCheck.Core.valid_empty
 LEAN
 LEAN_PATH="$PWD" "$lean" .axioms.lean
 rm -f .axioms.lean
-if grep -n -E '\bsorry\b|\badmit\b|^axiom ' DeltaCheck.lean Core.lean; then exit 1; fi
+# The translation validator (an executable, not a proof) must also type-check.
+LEAN_PATH="$PWD" "$lean" Validate.lean
+if grep -n -E '\bsorry\b|\badmit\b|^axiom ' DeltaCheck.lean Core.lean Validate.lean; then exit 1; fi
