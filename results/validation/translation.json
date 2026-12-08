@@ -1,0 +1,13 @@
+{
+  "inputs": 428,
+  "export_timeouts": [],
+  "distinct_actions_checked": 317,
+  "passed": 317,
+  "failed": 0,
+  "failures": [],
+  "skipped_outside_core": {
+    "$SquareAct": 1
+  },
+  "mutant": null,
+  "theorem": "DeltaCheck.Core.projectable_of_check"
+}
