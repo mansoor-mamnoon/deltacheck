@@ -64,6 +64,7 @@ final class Reuse {
         private final Group[] groups;
         private final Bucket[] tables;
         private final Bucket[] wholeTables;
+        private final Bucket[] filteredTables;
         long hits;
         long misses;
         long evaluations;
@@ -81,6 +82,7 @@ final class Reuse {
             this.groups = groups.toArray(Group[]::new);
             tables = new Bucket[groups.size()];
             wholeTables = new Bucket[groups.size()];
+            filteredTables = new Bucket[groups.size()];
             var nextBuckets = new HashMap<TableKey, Bucket>();
             var nextNamed = new HashMap<String, TableKey>();
             for (int i = 0; i < tables.length; i++) {
@@ -94,6 +96,11 @@ final class Reuse {
                 }
                 tables[i] = attach(group.name(), group.version(), select(group.reads(), group.residual(), true),
                     group.residual(), nextBuckets, nextNamed);
+                if (group.filteredVersion() != null) {
+                    filteredTables[i] = attach("filtered:" + group.name(), group.filteredVersion(),
+                        select(group.filteredReads(), group.filteredResidual(), false), group.filteredResidual(),
+                        nextBuckets, nextNamed);
+                }
                 if (group.wholeVersion() != null) {
                     wholeTables[i] = attach("whole:" + group.name(), group.wholeVersion(),
                         select(group.wholeReads(), group.wholeResidual(), false), group.wholeResidual(),
@@ -172,7 +179,7 @@ final class Reuse {
                 if (!nextBuckets.containsKey(key)) {
                     entries += previous.entries.size();
                 }
-                if (!name.startsWith("whole:")) {
+                if (!name.startsWith("whole:") && !name.startsWith("filtered:")) {
                     keptGroups++;
                 }
             } else {
@@ -200,6 +207,30 @@ final class Reuse {
         }
 
         List<State> getGroup(int i, State state, TLCState bound) {
+            Bucket filtered = filteredTables[i];
+            Object filteredKey = null;
+            if (filtered != null) {
+                long looked = Profile.now();
+                filteredKey = filtered.slots == null ? state : project(state, filtered.slots);
+                var stored = filtered.entries.get(filteredKey);
+                if (Profile.ON) {
+                    Profile.lookup += System.nanoTime() - looked;
+                }
+                if (stored != null) {
+                    hits++;
+                    return filtered.slots == null ? stored : restore(state, filtered.residual, stored);
+                }
+            }
+            var admitted = unfiltered(i, state, bound);
+            if (filtered != null && entries < capacity) {
+                filtered.entries.put(filteredKey, filtered.slots == null ? List.copyOf(admitted)
+                    : admitted.stream().map(target -> project(target, filtered.residual)).toList());
+                entries++;
+            }
+            return admitted;
+        }
+
+        private List<State> unfiltered(int i, State state, TLCState bound) {
             var witnesses = groups[i].witnesses();
             List<State> targets;
             if (witnesses == null) {
