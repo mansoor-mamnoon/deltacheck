@@ -115,6 +115,9 @@ def large_table(records):
                 rss = max(a["rss_bytes"] or 0, b["rss_bytes"] or 0) / 2**30
                 lines.append(f"{name} & {label} & {thousands(b['states'] or 0)} & {a['wall_s']:.0f} & {b['wall_s']:.0f} & {rss:.1f}\\\\")
         for r in rows:
+            if r["runner"] == "resident" and "revisions" not in r:
+                lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & \\multicolumn{{4}}{{l}}{{did not complete}}\\\\")
+                continue
             if r["runner"] == "resident":
                 revs = r["revisions"]
                 lines.append(f"{name} & DeltaCheck {r['mode'].replace('_', ' ')} & {thousands(revs[-1]['states'])} & "
@@ -240,7 +243,7 @@ def main():
                     tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
                     numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
                     numbers.append(macro(f"{prefix}States", thousands(r["states"] or 0)))
-                if r["runner"] == "resident":
+                if r["runner"] == "resident" and "revisions" in r:
                     tag = "".join(w.capitalize() for w in r["mode"].split("_"))
                     child = r["revisions"][1]
                     numbers.append(macro(f"{prefix}{tag}Child", f"{child['total_ms'] / 1000:.1f}"))
