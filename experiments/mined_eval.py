@@ -75,9 +75,10 @@ def machine_info(label):
         except OSError:
             return None
     java = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     return {"label": label, "model": sysctl("hw.model"), "cpu": sysctl("machdep.cpu.brand_string"),
             "cores": sysctl("hw.ncpu"), "memory_bytes": sysctl("hw.memsize"),
-            "os": platform.platform(), "java": java[0] if java else None}
+            "os": platform.platform(), "java": java[0] if java else None, "commit": commit or None}
 
 
 def main():
