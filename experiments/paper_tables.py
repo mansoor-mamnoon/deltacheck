@@ -5,6 +5,7 @@ results/mined/summary.json and results/validation/summary.json. Outputs go to pa
 """
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,8 +130,7 @@ def main():
         numbers.append(macro("MinedKept", fmt(100 * totals["kept_fraction_of_certified"], 0) + r"\%"))
         numbers.append(macro("MinedZeroEval", totals["zero_evaluation_revisions"]))
         for title, comparison in mined["comparisons"].items():
-            key = "".join(word.capitalize() for word in
-                          title.replace(".", "").replace("(", "").replace(")", "").split())
+            key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
             numbers.append(macro(f"Mined{key}Faster", comparison["faster"]))
             numbers.append(macro(f"Mined{key}Slower", comparison["slower"]))
@@ -139,7 +139,6 @@ def main():
                 numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
     # Any macro the manuscript uses without data yet renders as a visible placeholder.
-    import re
     defined = {re.search(r"newcommand\{\\(\w+)\}", line)[1] for line in numbers}
     used = set()
     for tex in (ROOT / "paper").rglob("*.tex"):

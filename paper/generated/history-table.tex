@@ -3,18 +3,18 @@
  & \multicolumn{2}{c}{MongoDB} & \multicolumn{2}{c}{TiDB} & \multicolumn{2}{c}{FLASH}\\
 Method & Evals & Warm & Evals & Warm & Evals & Warm\\
 \midrule
-Stock TLC, 1 worker & 0 & 0.34$\times$ & 0 & 0.82$\times$ & 0 & 0.29$\times$\\
-Stock TLC, all workers & 0 & 0.64$\times$ & 0 & 2.42$\times$ & 0 & 0.29$\times$\\
-Full traversal & 224,203 & 0.43$\times$ & 642,132 & 0.91$\times$ & 828 & 0.98$\times$\\
-Fresh projection, whole actions & 81,657 & 0.80$\times$ & 431,168 & 0.98$\times$ & 828 & 1.11$\times$\\
+Stock TLC, 1 worker & 0 & 0.32$\times$ & 0 & 0.96$\times$ & 0 & 0.24$\times$\\
+Stock TLC, all workers & 0 & 0.85$\times$ & 0 & 4.15$\times$ & 0 & 0.25$\times$\\
+Full traversal & 224,203 & 0.39$\times$ & 642,132 & 0.93$\times$ & 828 & 1.01$\times$\\
+Fresh projection, whole actions & 81,657 & 0.81$\times$ & 431,168 & 1.00$\times$ & 828 & 1.06$\times$\\
 Fresh projection, plans & 8,614 & 1.00$\times$ & 431,168 & 1.00$\times$ & 828 & 1.00$\times$\\
-Retained projection, whole actions & 20,251 & 1.26$\times$ & 389,774 & 0.95$\times$ & 414 & 1.21$\times$\\
-Retained projection, name-keyed & 0 & 1.35$\times$ & 389,774 & 1.03$\times$ & 414 & 1.19$\times$\\
-Retained projection, plans only & 0 & 0.75$\times$ & 389,774 & 0.96$\times$ & 414 & 1.18$\times$\\
-Fresh projection, no target factoring & 168,042 & 0.58$\times$ & 431,168 & 0.84$\times$ & -- & --\\
-Retained projection, no target factoring & 34,024 & 1.28$\times$ & 389,774 & 0.98$\times$ & -- & --\\
-Retained projection, plans & 0 & 1.37$\times$ & 389,774 & 1.01$\times$ & 414 & 1.16$\times$\\
-Witness repair & 27,690 & 1.70$\times$ & 562,408 & 0.86$\times$ & 414 & 1.30$\times$\\
-Combined & 0 & 2.44$\times$ & 389,774 & 0.86$\times$ & 414 & 1.30$\times$\\
+Retained projection, whole actions & 20,251 & 1.24$\times$ & 389,774 & 1.02$\times$ & 414 & 1.06$\times$\\
+Retained projection, name-keyed & 0 & 1.39$\times$ & 389,774 & 1.02$\times$ & 414 & 1.13$\times$\\
+Retained projection, plans only & 0 & 0.70$\times$ & 389,774 & 1.02$\times$ & 414 & 1.13$\times$\\
+Fresh projection, no target factoring & 168,042 & 0.54$\times$ & 431,168 & 1.02$\times$ & -- & --\\
+Retained projection, no target factoring & 34,024 & 1.21$\times$ & 389,774 & 1.03$\times$ & -- & --\\
+Retained projection, plans & 0 & 1.38$\times$ & 389,774 & 1.01$\times$ & 414 & 1.10$\times$\\
+Witness repair & 27,690 & 1.64$\times$ & 562,408 & 0.92$\times$ & 414 & 1.25$\times$\\
+Combined & 0 & 2.54$\times$ & 389,774 & 0.98$\times$ & 414 & 1.34$\times$\\
 \bottomrule
 \end{tabular}
