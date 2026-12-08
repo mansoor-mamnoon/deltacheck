@@ -39,6 +39,20 @@ def main():
         except RuntimeError as error:
             return {"status": "failed", "reason": str(error)[-1500:]}
 
+    if "--interned" in sys.argv:
+        # Tables as interned value ids in memory-mapped int chunks (InternedTable). The
+        # process-per-revision workflow is not run: persisting tens of millions of entries
+        # through value serialization is not a format this scale can use.
+        large.EXTRA_OPTIONS = ["-Ddeltacheck.internedTables=true", "-Ddeltacheck.tableDir={work}/tables"]
+        tag = "interned"
+        record({"runner": "resident", "mode": "projected", "tables": tag,
+                **guarded("projected", revisions, work / "projected-interned", "8g")})
+        record({"runner": "cold-child", "mode": "fresh_projected", "tables": tag,
+                **guarded("fresh_projected", [revisions[1]], work / "cold-fresh_projected-interned", "8g")})
+        large.EXTRA_OPTIONS = []
+        record({"runner": "cold-child", "mode": "full",
+                **guarded("full", [revisions[1]], work / "cold-full", "8g")})
+        return
     cache = work / "persistent-cache"
     shutil.rmtree(cache, ignore_errors=True)
     for index, revision in enumerate(revisions):
