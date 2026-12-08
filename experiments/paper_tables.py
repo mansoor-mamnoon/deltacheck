@@ -204,12 +204,18 @@ def main():
         numbers.append(macro("MinedKept", fmt(100 * totals["kept_fraction_of_certified"], 0) + r"\%"))
         numbers.append(macro("MinedZeroEval", totals["zero_evaluation_revisions"]))
         numbers.append(macro("MinedRepeat", mined.get("repetitions", "??")))
+        if mined.get("dispersion"):
+            spreads = [v["median_relative_spread"] for v in mined["dispersion"].values()]
+            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.0f}"))
         for title, comparison in mined["comparisons"].items():
             key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
             numbers.append(macro(f"Mined{key}Faster", comparison["faster"]))
             numbers.append(macro(f"Mined{key}Slower", comparison["slower"]))
             numbers.append(macro(f"Mined{key}Max", fmt(comparison["max"])))
+            if comparison.get("geomean_ci95"):
+                low, high = comparison["geomean_ci95"]
+                numbers.append(macro(f"Mined{key}Ci", f"{fmt(low)}--{fmt(high)}"))
             if comparison["evaluation_geomean"] is not None:
                 numbers.append(macro(f"Mined{key}EvalGeo", fmt(comparison["evaluation_geomean"])))
         (OUT / "mined-table.tex").write_text((ROOT / "paper" / "mined-table.tex").read_text())
