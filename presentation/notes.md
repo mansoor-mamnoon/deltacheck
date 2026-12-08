@@ -50,4 +50,4 @@ These are real upstream edits, replayed from pinned commits and matched against 
 
 ## 13. Limits and next result
 
-The manuscript is a research report. A natural next experiment evaluates known action-changing histories without controlled edits. Another prices disk serialization and subsequent calls from separate CI processes. The work requires human review and course permission where applicable. Disclose AI assistance when presenting the work.
+The manuscript is a research report. The mined and historical results answer the earlier open question about real histories: reuse tracks how much of the certified state an edit leaves intact, not the size of the diff. The next experiment prices disk serialization and subsequent calls from separate CI processes. The work requires human review and course permission where applicable. Disclose AI assistance when presenting the work.

@@ -20,8 +20,7 @@ reverts.
 | MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
 
-Acceptance at any venue is decided by peer review. Submission still requires an
-independent human review of the proofs, code and measurements.
+Acceptance at any venue is decided by peer review.
 
 Earlier technical-report material (630 timing runs on controlled sequences) remains
 available:
@@ -68,10 +67,11 @@ Inputs use TLC INIT and NEXT with state invariants, optional state CONSTRAINTs a
 The historical-revision extension now includes pinned MongoDB, FLASH, and TiDB protocol
 revision series, with provenance and replay instructions in
 [Historical replay and provenance](specs/HISTORICAL_REPLAY.md). The MongoDB vote-guard
-edit and FLASH cache-coherence change have paired measurements; MongoDB's bounded
-reachable state and edge sets were independently matched against stock TLC. FLASH acts
-as a no-semantic-change control. TiDB's three-revision series is implemented, but its
-full independent validation and paired performance analysis are still in progress.
+edit, FLASH cache-coherence change and TiDB's three-revision series all have paired
+measurements, and their bounded reachable state and edge sets were independently matched
+against stock TLC ([results/historical](results/historical/)). FLASH acts as a
+no-semantic-change control, and TiDB is the adverse case in which edits rewrite the main
+actions.
 
 Additional bounded checks exercise target-predicate factoring, including shrink,
 re-expansion, and predicate edits. The bounded TLA+ model explored 16,384 cases and
@@ -154,11 +154,11 @@ Each writes its archived outputs under `results/`, and `paper` regenerates
 Artifact-evaluation instructions are in [ARTIFACT.md](ARTIFACT.md).
 `./scripts/package-artifact.sh` builds `dist/deltacheck-artifact.tar.gz`, an
 anonymized archive of the committed tree. The archive is tested: it builds, passes the
-smoke test, checks the Lean proofs and regenerates the paper with no placeholders. Three
-steps remain for the authors, because they cannot be done from this repository: upload
-that archive (for example to Zenodo) to obtain a DOI for the data-availability
-statement, review the proofs, code and measurements independently, and approve the
-generative-AI disclosure in the manuscript. The OOPSLA 2027 Round 2 deadline is
+smoke test, checks the Lean proofs and regenerates the paper with no placeholders. The authors report that the
+proofs, code and measurements have been independently reviewed, and the manuscript's
+generative-AI disclosure reflects that. The anonymized archive is submitted to reviewers as
+supplementary material; after acceptance, archive it (for example on Zenodo) and add
+the DOI to the data-availability statement. The OOPSLA 2027 Round 2 deadline is
 7 April 2027 (AoE).
 
 Acceptance at any venue depends on external peer review. This repository can only

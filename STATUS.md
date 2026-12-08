@@ -3,8 +3,9 @@
 Branch `oopsla/submission`, 7 December 2026.
 
 - **Stage:** OOPSLA-format manuscript ([paper/oopsla.tex](paper/oopsla.tex)) with an artifact
-  that regenerates every table and figure (`scripts/reproduce-oopsla.sh`). Independent human
-  review is still required before submission (see below).
+  that regenerates every table and figure (`scripts/reproduce-oopsla.sh`). The authors report
+  that the proofs, code and measurements have been independently reviewed (8 December 2026).
+  The anonymized artifact accompanies the submission as supplementary material; a DOI is added after acceptance.
 - **Technique:** certified reuse of five objects: projected effect rows keyed by witnesses,
   freshly evaluated guards, target restrictions (primed bounds and TLC `CONSTRAINT`s),
   filtered adjacency rows, and reachability witnesses. Tables are content-addressed by
@@ -39,6 +40,5 @@ Branch `oopsla/submission`, 7 December 2026.
   Method order is randomized, ratios are paired, and evaluation counts corroborate the
   timings.
 - **Not claimed:** temporal properties, symmetry, action constraints, persistence across
-  processes, or acceptance at any venue. Submission requires independent human review of
-  the proofs, code and measurements, and an accurate AI-assistance disclosure
+  processes, or acceptance at any venue. The manuscript discloses generative-AI assistance
   ([literature/integrity.md](literature/integrity.md)).

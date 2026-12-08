@@ -10,7 +10,7 @@ We evaluate four questions.
 \end{description}
 
 \paragraph{Setup.}
-All measurements use one Apple M2 Pro (12 cores, 16\,GiB), macOS~26, OpenJDK~21.0.3 with \texttt{-Xmx2g} and the parallel collector, and TLC~1.8.0. Every timed job checks a whole revision sequence in one fresh JVM with graph export disabled; methods run in seeded random order and we report medians over repetitions. \emph{Warm} time is the in-process time of every revision after the first, i.e.\ the work after each commit; ratios are baseline over candidate, so values above one mean that the candidate is faster. Fresh projection, which uses plans and projection within a revision but clears the store before each revision, isolates the benefit of \emph{retention} across revisions from within-run memoization.
+All measurements use one Apple M2 Pro (12 cores, 16\,GiB), macOS~26, OpenJDK~21.0.3 with \texttt{-Xmx2g} and the parallel collector, and TLC~1.8.0. Every timed job checks a whole revision sequence in one fresh JVM with graph export disabled; methods run in seeded random order and we report medians over repetitions: seven for MongoDB and FLASH, three for TiDB and two for each of the 53 mined sequences, every repetition timing all variants. \emph{Warm} time is the in-process time of every revision after the first, i.e.\ the work after each commit; ratios are baseline over candidate, so values above one mean that the candidate is faster. Fresh projection, which uses plans and projection within a revision but clears the store before each revision, isolates the benefit of \emph{retention} across revisions from within-run memoization.
 
 \subsection{RQ1: Soundness}
 \label{sec:eval-correctness}
