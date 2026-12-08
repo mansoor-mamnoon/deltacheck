@@ -394,4 +394,36 @@ theorem cert_sound_iff {M : Model Var Val Name} {D : Name → Act Var Val Name}
       (hag g (reaches_agree (D₁ := M.defs) (D₂ := D) hg hag)).symm)
     simpa using back
 
+/-! ## Translation validation
+
+`Validate.lean` runs `check` on each action the Java analysis certifies, exported in this core's
+syntax together with the read and copy sets Java uses. A passing check makes the `projectable`
+theorem apply to Java's own sets. -/
+
+def check [DecidableEq Var] (S : Summary Var Name) (a : Act Var Val Name) (reads copies : List Var) :
+    Bool :=
+  (R S a).all (fun x => decide (x ∈ reads)) &&
+  copies.all (fun x => decide (x ∈ C S true a)) &&
+  (C S true a).all (fun x => decide (x ∈ copies) || decide (x ∈ reads))
+
+theorem projectable_of_check [DecidableEq Var] {M : Model Var Val Name} {S : Summary Var Name}
+    (hv : Valid M S) (a : Act Var Val Name) (ρ : Env Val) (reads copies : List Var)
+    (h : check S a reads copies = true) :
+    DeltaCheck.Projectable (fun s t => Sat M a ρ s t) (fun x => x ∈ reads) (fun x => x ∈ copies) := by
+  simp only [check, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, Bool.or_eq_true] at h
+  obtain ⟨⟨hR, hC⟩, hD⟩ := h
+  exact DeltaCheck.projectable_widen (projectable hv a ρ) hR hC
+    (fun x hx hn => (hD x hx).resolve_left hn)
+
+/-- Exported terms have every call inlined, so the empty summary suffices: it is valid for any
+model whose definitions are trivial, and a call-free term never consults the definitions. -/
+def emptySummary : Summary Var Name := ⟨fun _ _ => [], fun _ _ => [], fun _ => []⟩
+
+theorem valid_empty {M : Model Var Val Name} (hdefs : ∀ f, M.defs f = .unchanged []) :
+    Valid M (emptySummary (Var := Var) (Name := Name)) where
+  u := fun pos f x hx => by cases pos <;> simp [hdefs, U] at hx
+  p := fun pos f x hx => by simp [hdefs, P] at hx
+  c₁ := fun f x hx => by simp [emptySummary] at hx
+  c₂ := fun f x hx => by simp [hdefs, C] at hx
+
 end DeltaCheck.Core
