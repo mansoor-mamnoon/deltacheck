@@ -71,7 +71,7 @@ def timed(cmd, cwd, log):
 
 def deltacheck(mode, revisions, work, heap, persistent=None):
     options = [f"-Xmx{heap}", "-XX:+UseParallelGC", "-Ddeltacheck.compact=true", "-Ddeltacheck.profile=true",
-               "-Ddeltacheck.stateLimit=2000000000"]
+               "-Ddeltacheck.stateLimit=2000000000", "-Ddeltacheck.memoCapacity=200000000"]
     if persistent:
         options.append(f"-Ddeltacheck.cacheDir={persistent}")
     cmd = ["java", *options, "-cp", f"{ROOT / '.build'}:{JAR}", "deltacheck.Sequence", mode, "-"]
@@ -86,7 +86,7 @@ def deltacheck(mode, revisions, work, heap, persistent=None):
     for i, row in enumerate(rows):
         row["profile"] = profiles[i] if i < len(profiles) else None
         row["persist"] = persist[i] if i < len(persist) else None
-    return {"wall_s": wall, "rss_bytes": rss, "revisions": rows}
+    return {"wall_s": wall, "rss_bytes": rss, "revisions": rows, "jvm_options": options}
 
 
 def stock(revision, work, workers, heap):

@@ -54,7 +54,7 @@ final class Reuse {
 
     Reuse(Mode mode) {
         this.mode = mode;
-        capacity = mode == Mode.PROJECTED_BOUNDED ? 1_024 : 300_000;
+        capacity = mode == Mode.PROJECTED_BOUNDED ? 1_024 : Long.getLong("deltacheck.memoCapacity", 300_000L).intValue();
     }
 
     final class Revision implements Explore.Successors {
