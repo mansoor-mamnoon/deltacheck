@@ -246,7 +246,9 @@ def reference_run(module_path, cfg_path, budget, timeout):
     return json.loads(row[1]), None
 
 
-def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
+def mine_config(repo, pinned, cfg, output, budget, timeout, min_states, replay=None):
+    """Mine one configuration. With replay (commit -> archived revision row), accept exactly
+    the archived revisions without a reference run, and require byte-identical inputs."""
     module = cfg.with_suffix(".tla")
     # A spec evolves in every module of its directory, not only in the module named
     # after the configuration. Follow the configuration across renames to learn the
@@ -287,6 +289,9 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
         if revisions and revisions[-1]["fingerprint"] == fingerprint:
             reasons[commit] = "unchanged inputs"
             continue
+        if replay is not None and commit not in replay:
+            reasons[commit] = "not in the replayed manifest"
+            continue
         folder = output / str(cfg.with_suffix("")).replace("/", "__").lstrip("._") / f"{len(revisions):03d}-{commit[:10]}"
         folder.mkdir(parents=True, exist_ok=True)
         module_path, cfg_path = folder / module.name, folder / cfg.name
@@ -294,7 +299,15 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
         cfg_path.write_text(normalized[1])
         for name, text in extra.items():
             (folder / f"{name}.tla").write_text(text)
-        row, reason = reference_run(module_path, cfg_path, budget, timeout)
+        if replay is not None:
+            archived = replay[commit]
+            if (archived["fingerprint"], archived["module_sha256"], archived["config_sha256"]) != (
+                    fingerprint, sha256(normalized[0].encode()).hexdigest(),
+                    sha256(normalized[1].encode()).hexdigest()):
+                raise RuntimeError(f"{cfg} at {commit}: inputs differ from the replayed manifest")
+            row, reason = {"states": archived["states"], "violations": archived["violations"]}, None
+        else:
+            row, reason = reference_run(module_path, cfg_path, budget, timeout)
         if not row or row["states"] < min_states:
             reasons[commit] = reason or f"fewer than {min_states} states"
             for path in folder.iterdir():
@@ -312,15 +325,19 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states):
             "revisions": revisions, "skipped": reasons}
 
 
-def mine(repo, pinned, subtree, output, budget, timeout, min_states, workers):
+def mine(repo, pinned, subtree, output, budget, timeout, min_states, workers, replay=None):
     listed = git(repo, "ls-tree", "-r", "--name-only", pinned, "--", subtree).decode().split("\n")
     configs = sorted(Path(name) for name in listed if name.endswith(".cfg"))
     rejected = {str(cfg): "no module with the configuration's name"
                 for cfg in configs if str(cfg.with_suffix(".tla")) not in listed}
     accepted = [cfg for cfg in configs if str(cfg) not in rejected]
+    rows = None
+    if replay is not None:
+        rows = {entry["config"]: {r["commit"]: r for r in entry["revisions"]} for entry in replay["sequences"]}
+        accepted = [cfg for cfg in accepted if str(cfg) in rows]
     with ThreadPoolExecutor(max_workers=workers) as pool:
         manifest = list(pool.map(lambda cfg: mine_config(repo, pinned, cfg, output, budget, timeout,
-                                                         min_states), accepted))
+                                                         min_states, rows and rows[str(cfg)]), accepted))
     return manifest, rejected
 
 
@@ -333,14 +350,21 @@ def main():
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--min-states", type=int, default=2)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--replay", type=Path,
+                        help="Archived manifest: materialize exactly its revisions, skipping reference "
+                             "runs (whose time limit makes acceptance machine-dependent)")
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
     repository, pinned, subtree = SOURCES[args.source]
     repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
     output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()
+    replay = json.loads(args.replay.read_text()) if args.replay else None
     manifest, rejected = mine(repo, pinned, subtree, output, args.budget, args.timeout, args.min_states,
-                              args.workers)
+                              args.workers, replay)
+    if replay is not None:
+        rejected = replay["rejected"]
+        args.budget, args.timeout = replay["summary"]["budget"], replay["summary"]["timeout_seconds"]
     sequences = [entry for entry in manifest if len(entry["revisions"]) >= 2]
     summary = {"source": args.source, "repository": repository, "commit": pinned, "subtree": subtree,
                "budget": args.budget,

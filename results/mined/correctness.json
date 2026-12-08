@@ -1,4 +1,980 @@
 {
+  "examples/CoffeeCan/APCoffeeCan": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 20,
+        "edges": 26,
+        "safe": true
+      },
+      {
+        "states": 20,
+        "edges": 26,
+        "safe": true
+      }
+    ],
+    "max_states": 20
+  },
+  "examples/DiningPhilosophers/DiningPhilosophersPCal": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 67,
+        "edges": 188,
+        "safe": true
+      },
+      {
+        "states": 67,
+        "edges": 188,
+        "safe": true
+      }
+    ],
+    "max_states": 67
+  },
+  "examples/FlashProtocol/APFlashWithMutex": {
+    "revisions": 6,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 8096,
+        "edges": 29712,
+        "safe": true
+      }
+    ],
+    "max_states": 131976
+  },
+  "examples/LearnProofs/MCFindHighest": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 742,
+        "edges": 742,
+        "safe": true
+      },
+      {
+        "states": 742,
+        "edges": 742,
+        "safe": true
+      },
+      {
+        "states": 742,
+        "edges": 742,
+        "safe": true
+      }
+    ],
+    "max_states": 742
+  },
+  "examples/MissionariesAndCannibals/MissionariesAndCannibals": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 64,
+        "edges": 252,
+        "safe": false
+      },
+      {
+        "states": 64,
+        "edges": 252,
+        "safe": false
+      }
+    ],
+    "max_states": 64
+  },
+  "examples/PaxosHowToWinATuringAward/MCConsensus": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      }
+    ],
+    "max_states": 4
+  },
+  "examples/SDP_Verification/SDP_Attack_New_Solution_Spec/MC": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 2881,
+        "edges": 6825,
+        "safe": true
+      },
+      {
+        "states": 2881,
+        "edges": 6825,
+        "safe": true
+      }
+    ],
+    "max_states": 2881
+  },
+  "examples/SpecifyingSystems/Liveness/MCLiveInternalMemory": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 4408,
+        "edges": 21392,
+        "safe": true
+      },
+      {
+        "states": 4408,
+        "edges": 21392,
+        "safe": true
+      }
+    ],
+    "max_states": 4408
+  },
+  "examples/allocator/AllocatorRefinement": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 1690,
+        "edges": 5853,
+        "safe": true
+      },
+      {
+        "states": 1690,
+        "edges": 5853,
+        "safe": true
+      }
+    ],
+    "max_states": 1690
+  },
+  "examples/ewd687a/MCEWD687a": {
+    "revisions": 8,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      },
+      {
+        "states": 18028,
+        "edges": 128611,
+        "safe": true
+      }
+    ],
+    "max_states": 18028
+  },
+  "examples/ewd840/EWD840_json": {
+    "revisions": 5,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 1566,
+        "edges": 9928,
+        "safe": true
+      },
+      {
+        "states": 1566,
+        "edges": 9928,
+        "safe": true
+      },
+      {
+        "states": 1566,
+        "edges": 9928,
+        "safe": true
+      },
+      {
+        "states": 1566,
+        "edges": 9928,
+        "safe": true
+      },
+      {
+        "states": 1566,
+        "edges": 9928,
+        "safe": true
+      }
+    ],
+    "max_states": 1566
+  },
+  "examples/spanning/MC_spanning": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 16,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 16,
+        "edges": 40,
+        "safe": false
+      }
+    ],
+    "max_states": 16
+  },
+  "tidb/CollapseRollbacks/Test2": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      },
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      },
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      }
+    ],
+    "max_states": 4780
+  },
+  "examples/DieHard/DieHard": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 16,
+        "edges": 74,
+        "safe": false
+      },
+      {
+        "states": 16,
+        "edges": 74,
+        "safe": false
+      },
+      {
+        "states": 16,
+        "edges": 74,
+        "safe": false
+      }
+    ],
+    "max_states": 16
+  },
+  "examples/DiningPhilosophers/DiningPhilosophers_anim": {
+    "revisions": 17,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 243,
+        "edges": 945,
+        "safe": true
+      },
+      {
+        "states": 82,
+        "edges": 265,
+        "safe": true
+      },
+      {
+        "states": 82,
+        "edges": 350,
+        "safe": true
+      },
+      {
+        "states": 11,
+        "edges": 30,
+        "safe": true
+      },
+      {
+        "states": 70,
+        "edges": 219,
+        "safe": true
+      },
+      {
+        "states": 70,
+        "edges": 219,
+        "safe": true
+      },
+      {
+        "states": 70,
+        "edges": 219,
+        "safe": true
+      },
+      {
+        "states": 243,
+        "edges": 945,
+        "safe": true
+      },
+      {
+        "states": 82,
+        "edges": 265,
+        "safe": true
+      },
+      {
+        "states": 82,
+        "edges": 350,
+        "safe": true
+      },
+      {
+        "states": 11,
+        "edges": 30,
+        "safe": true
+      },
+      {
+        "states": 161,
+        "edges": 330,
+        "safe": true
+      },
+      {
+        "states": 731,
+        "edges": 1950,
+        "safe": true
+      },
+      {
+        "states": 81,
+        "edges": 260,
+        "safe": true
+      },
+      {
+        "states": 70,
+        "edges": 219,
+        "safe": true
+      },
+      {
+        "states": 70,
+        "edges": 219,
+        "safe": true
+      },
+      {
+        "states": 58,
+        "edges": 173,
+        "safe": true
+      }
+    ],
+    "max_states": 731
+  },
+  "examples/FlashProtocol/MCFlashWithMutex": {
+    "revisions": 17,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 414,
+        "edges": 1230,
+        "safe": true
+      },
+      {
+        "states": 78,
+        "edges": 240,
+        "safe": true
+      },
+      {
+        "states": 78,
+        "edges": 240,
+        "safe": true
+      },
+      {
+        "states": 78,
+        "edges": 240,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 131976,
+        "edges": 623664,
+        "safe": true
+      },
+      {
+        "states": 8096,
+        "edges": 29712,
+        "safe": true
+      }
+    ],
+    "max_states": 131976
+  },
+  "examples/LoopInvariance/MCBinarySearch": {
+    "revisions": 6,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      },
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      },
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      },
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      },
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      },
+      {
+        "states": 27953,
+        "edges": 27953,
+        "safe": true
+      }
+    ],
+    "max_states": 27953
+  },
+  "examples/Paxos/MCConsensus": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 3,
+        "safe": true
+      }
+    ],
+    "max_states": 4
+  },
+  "examples/PaxosHowToWinATuringAward/MCVoting": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 6752,
+        "edges": 26904,
+        "safe": true
+      },
+      {
+        "states": 6752,
+        "edges": 26904,
+        "safe": true
+      },
+      {
+        "states": 6752,
+        "edges": 26904,
+        "safe": true
+      },
+      {
+        "states": 6752,
+        "edges": 26904,
+        "safe": true
+      }
+    ],
+    "max_states": 6752
+  },
+  "examples/SDP_Verification/SDP_Attack_Spec/MC": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 7995,
+        "edges": 22907,
+        "safe": false
+      },
+      {
+        "states": 7995,
+        "edges": 22907,
+        "safe": false
+      }
+    ],
+    "max_states": 7995
+  },
+  "examples/TLC/TestGraphs": {
+    "revisions": 4,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 2790,
+        "edges": 2989,
+        "safe": true
+      },
+      {
+        "states": 2790,
+        "edges": 2989,
+        "safe": true
+      },
+      {
+        "states": 2790,
+        "edges": 2989,
+        "safe": true
+      },
+      {
+        "states": 2790,
+        "edges": 2989,
+        "safe": true
+      }
+    ],
+    "max_states": 2790
+  },
+  "examples/allocator/SchedulingAllocator": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 1690,
+        "edges": 5853,
+        "safe": true
+      },
+      {
+        "states": 1690,
+        "edges": 5853,
+        "safe": true
+      }
+    ],
+    "max_states": 1690
+  },
+  "examples/ewd840/APEWD840": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 302,
+        "edges": 1349,
+        "safe": true
+      },
+      {
+        "states": 302,
+        "edges": 1349,
+        "safe": true
+      },
+      {
+        "states": 302,
+        "edges": 1349,
+        "safe": true
+      }
+    ],
+    "max_states": 302
+  },
+  "examples/ewd840/SyncTerminationDetection": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 129,
+        "edges": 1025,
+        "safe": true
+      },
+      {
+        "states": 129,
+        "edges": 1025,
+        "safe": true
+      },
+      {
+        "states": 129,
+        "edges": 1025,
+        "safe": true
+      }
+    ],
+    "max_states": 129
+  },
+  "examples/transaction_commit/2PCwithBTM": {
+    "revisions": 2,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 1245,
+        "edges": 4682,
+        "safe": true
+      },
+      {
+        "states": 1245,
+        "edges": 4682,
+        "safe": true
+      }
+    ],
+    "max_states": 1245
+  },
+  "tidb/ConcurrentPercolator/Test2": {
+    "revisions": 3,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      },
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      },
+      {
+        "states": 4780,
+        "edges": 12623,
+        "safe": true
+      }
+    ],
+    "max_states": 4780
+  },
   "examples/CigaretteSmokers/APCigaretteSmokers": {
     "revisions": 2,
     "methods": [
@@ -975,981 +1951,5 @@
       }
     ],
     "max_states": 288
-  },
-  "examples/CoffeeCan/APCoffeeCan": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 20,
-        "edges": 26,
-        "safe": true
-      },
-      {
-        "states": 20,
-        "edges": 26,
-        "safe": true
-      }
-    ],
-    "max_states": 20
-  },
-  "examples/DiningPhilosophers/DiningPhilosophersPCal": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 67,
-        "edges": 188,
-        "safe": true
-      },
-      {
-        "states": 67,
-        "edges": 188,
-        "safe": true
-      }
-    ],
-    "max_states": 67
-  },
-  "examples/FlashProtocol/APFlashWithMutex": {
-    "revisions": 6,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 8096,
-        "edges": 29712,
-        "safe": true
-      }
-    ],
-    "max_states": 131976
-  },
-  "examples/LearnProofs/MCFindHighest": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 742,
-        "edges": 742,
-        "safe": true
-      },
-      {
-        "states": 742,
-        "edges": 742,
-        "safe": true
-      },
-      {
-        "states": 742,
-        "edges": 742,
-        "safe": true
-      }
-    ],
-    "max_states": 742
-  },
-  "examples/MissionariesAndCannibals/MissionariesAndCannibals": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 64,
-        "edges": 252,
-        "safe": false
-      },
-      {
-        "states": 64,
-        "edges": 252,
-        "safe": false
-      }
-    ],
-    "max_states": 64
-  },
-  "examples/PaxosHowToWinATuringAward/MCConsensus": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      },
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      },
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      }
-    ],
-    "max_states": 4
-  },
-  "examples/SDP_Verification/SDP_Attack_New_Solution_Spec/MC": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 2881,
-        "edges": 6825,
-        "safe": true
-      },
-      {
-        "states": 2881,
-        "edges": 6825,
-        "safe": true
-      }
-    ],
-    "max_states": 2881
-  },
-  "examples/SpecifyingSystems/Liveness/MCLiveInternalMemory": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 4408,
-        "edges": 21392,
-        "safe": true
-      },
-      {
-        "states": 4408,
-        "edges": 21392,
-        "safe": true
-      }
-    ],
-    "max_states": 4408
-  },
-  "examples/allocator/AllocatorRefinement": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 1690,
-        "edges": 5853,
-        "safe": true
-      },
-      {
-        "states": 1690,
-        "edges": 5853,
-        "safe": true
-      }
-    ],
-    "max_states": 1690
-  },
-  "examples/ewd687a/MCEWD687a": {
-    "revisions": 8,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      },
-      {
-        "states": 18028,
-        "edges": 128611,
-        "safe": true
-      }
-    ],
-    "max_states": 18028
-  },
-  "examples/ewd840/EWD840_json": {
-    "revisions": 5,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 1566,
-        "edges": 9928,
-        "safe": true
-      },
-      {
-        "states": 1566,
-        "edges": 9928,
-        "safe": true
-      },
-      {
-        "states": 1566,
-        "edges": 9928,
-        "safe": true
-      },
-      {
-        "states": 1566,
-        "edges": 9928,
-        "safe": true
-      },
-      {
-        "states": 1566,
-        "edges": 9928,
-        "safe": true
-      }
-    ],
-    "max_states": 1566
-  },
-  "examples/spanning/MC_spanning": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 16,
-        "edges": 40,
-        "safe": false
-      },
-      {
-        "states": 16,
-        "edges": 40,
-        "safe": false
-      }
-    ],
-    "max_states": 16
-  },
-  "tidb/CollapseRollbacks/Test2": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      },
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      },
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      }
-    ],
-    "max_states": 4780
-  },
-  "examples/DieHard/DieHard": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 16,
-        "edges": 74,
-        "safe": false
-      },
-      {
-        "states": 16,
-        "edges": 74,
-        "safe": false
-      },
-      {
-        "states": 16,
-        "edges": 74,
-        "safe": false
-      }
-    ],
-    "max_states": 16
-  },
-  "examples/DiningPhilosophers/DiningPhilosophers_anim": {
-    "revisions": 17,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 243,
-        "edges": 945,
-        "safe": true
-      },
-      {
-        "states": 82,
-        "edges": 265,
-        "safe": true
-      },
-      {
-        "states": 82,
-        "edges": 350,
-        "safe": true
-      },
-      {
-        "states": 11,
-        "edges": 30,
-        "safe": true
-      },
-      {
-        "states": 70,
-        "edges": 219,
-        "safe": true
-      },
-      {
-        "states": 70,
-        "edges": 219,
-        "safe": true
-      },
-      {
-        "states": 70,
-        "edges": 219,
-        "safe": true
-      },
-      {
-        "states": 243,
-        "edges": 945,
-        "safe": true
-      },
-      {
-        "states": 82,
-        "edges": 265,
-        "safe": true
-      },
-      {
-        "states": 82,
-        "edges": 350,
-        "safe": true
-      },
-      {
-        "states": 11,
-        "edges": 30,
-        "safe": true
-      },
-      {
-        "states": 161,
-        "edges": 330,
-        "safe": true
-      },
-      {
-        "states": 731,
-        "edges": 1950,
-        "safe": true
-      },
-      {
-        "states": 81,
-        "edges": 260,
-        "safe": true
-      },
-      {
-        "states": 70,
-        "edges": 219,
-        "safe": true
-      },
-      {
-        "states": 70,
-        "edges": 219,
-        "safe": true
-      },
-      {
-        "states": 58,
-        "edges": 173,
-        "safe": true
-      }
-    ],
-    "max_states": 731
-  },
-  "examples/FlashProtocol/MCFlashWithMutex": {
-    "revisions": 17,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 414,
-        "edges": 1230,
-        "safe": true
-      },
-      {
-        "states": 78,
-        "edges": 240,
-        "safe": true
-      },
-      {
-        "states": 78,
-        "edges": 240,
-        "safe": true
-      },
-      {
-        "states": 78,
-        "edges": 240,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 131976,
-        "edges": 623664,
-        "safe": true
-      },
-      {
-        "states": 8096,
-        "edges": 29712,
-        "safe": true
-      }
-    ],
-    "max_states": 131976
-  },
-  "examples/LoopInvariance/MCBinarySearch": {
-    "revisions": 6,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      },
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      },
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      },
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      },
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      },
-      {
-        "states": 27953,
-        "edges": 27953,
-        "safe": true
-      }
-    ],
-    "max_states": 27953
-  },
-  "examples/Paxos/MCConsensus": {
-    "revisions": 4,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      },
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      },
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      },
-      {
-        "states": 4,
-        "edges": 3,
-        "safe": true
-      }
-    ],
-    "max_states": 4
-  },
-  "examples/PaxosHowToWinATuringAward/MCVoting": {
-    "revisions": 4,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 6752,
-        "edges": 26904,
-        "safe": true
-      },
-      {
-        "states": 6752,
-        "edges": 26904,
-        "safe": true
-      },
-      {
-        "states": 6752,
-        "edges": 26904,
-        "safe": true
-      },
-      {
-        "states": 6752,
-        "edges": 26904,
-        "safe": true
-      }
-    ],
-    "max_states": 6752
-  },
-  "examples/SDP_Verification/SDP_Attack_Spec/MC": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 7995,
-        "edges": 22907,
-        "safe": false
-      },
-      {
-        "states": 7995,
-        "edges": 22907,
-        "safe": false
-      }
-    ],
-    "max_states": 7995
-  },
-  "examples/TLC/TestGraphs": {
-    "revisions": 4,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 2790,
-        "edges": 2989,
-        "safe": true
-      },
-      {
-        "states": 2790,
-        "edges": 2989,
-        "safe": true
-      },
-      {
-        "states": 2790,
-        "edges": 2989,
-        "safe": true
-      },
-      {
-        "states": 2790,
-        "edges": 2989,
-        "safe": true
-      }
-    ],
-    "max_states": 2790
-  },
-  "examples/allocator/SchedulingAllocator": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 1690,
-        "edges": 5853,
-        "safe": true
-      },
-      {
-        "states": 1690,
-        "edges": 5853,
-        "safe": true
-      }
-    ],
-    "max_states": 1690
-  },
-  "examples/ewd840/APEWD840": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 302,
-        "edges": 1349,
-        "safe": true
-      },
-      {
-        "states": 302,
-        "edges": 1349,
-        "safe": true
-      },
-      {
-        "states": 302,
-        "edges": 1349,
-        "safe": true
-      }
-    ],
-    "max_states": 302
-  },
-  "examples/ewd840/SyncTerminationDetection": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 129,
-        "edges": 1025,
-        "safe": true
-      },
-      {
-        "states": 129,
-        "edges": 1025,
-        "safe": true
-      },
-      {
-        "states": 129,
-        "edges": 1025,
-        "safe": true
-      }
-    ],
-    "max_states": 129
-  },
-  "examples/transaction_commit/2PCwithBTM": {
-    "revisions": 2,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 1245,
-        "edges": 4682,
-        "safe": true
-      },
-      {
-        "states": 1245,
-        "edges": 4682,
-        "safe": true
-      }
-    ],
-    "max_states": 1245
-  },
-  "tidb/ConcurrentPercolator/Test2": {
-    "revisions": 3,
-    "methods": [
-      "full",
-      "fresh_exact",
-      "exact",
-      "fresh_projected",
-      "projected",
-      "rows",
-      "repair",
-      "combined"
-    ],
-    "stock": [
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      },
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      },
-      {
-        "states": 4780,
-        "edges": 12623,
-        "safe": true
-      }
-    ],
-    "max_states": 4780
   }
 }
