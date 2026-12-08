@@ -84,7 +84,9 @@ def stock_tlc(paths, destination, workers="1"):
             return {"status": f"exit-{result.returncode}", "revisions": revisions}
         revisions.append({"revision": index, "total_ms": elapsed, "evaluations": 0,
                           "states": int(found[-1].replace(",", "")),
-                          "violations": int(result.returncode == 12)})
+                          # With -continue TLC exits 0 after reporting violations.
+                          "violations": int(result.returncode == 12
+                                            or bool(re.search(r"Invariant \w+ is violated", result.stdout)))})
     return {"status": "ok", "wall_ms": (time.perf_counter() - start) * 1000, "rss_bytes": None,
             "revisions": revisions, "runner": f"stock-TLC-process-per-revision-workers-{workers}"}
 
