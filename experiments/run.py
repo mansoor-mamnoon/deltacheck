@@ -51,6 +51,9 @@ def performance(mode, paths, destination, java_options=()):
         rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", log)
         peak = int(rss[1]) * 1024 if rss else None
     revisions = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
+    edits = [json.loads(row) for row in re.findall(r"^DC_EDIT (.*)$", log, re.M)]
+    for revision, edit in zip(revisions, edits):
+        revision["edit"] = edit
     if status == "ok" and (peak is None or len(revisions) != len(paths)):
         raise RuntimeError(f"Incomplete successful run in {destination}")
     return {"status": status, "wall_ms": wall, "rss_bytes": peak, "revisions": revisions,

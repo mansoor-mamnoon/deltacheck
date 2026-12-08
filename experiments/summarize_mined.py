@@ -42,6 +42,43 @@ def warm(rows, field="total_ms"):
     return statistics.median(sum(r[field] for r in row["revisions"][1:]) for row in rows)
 
 
+def edit_class(edit):
+    """One semantic class per re-check, from the certificate comparison of DC_EDIT."""
+    if edit.get("uncertified") and edit["uncertified"] == edit["groups"]:
+        return "outside certified fragment"
+    if edit["added"] or edit["removed"]:
+        return "actions added or removed"
+    if edit["changed"]:
+        return "action edited"
+    if edit["guard_only"]:
+        return "guard-only edit"
+    if edit["restriction"] or edit["constraints_changed"]:
+        return "bound or constraint edit"
+    if edit["renamed"]:
+        return "rename only"
+    if edit["init_changed"]:
+        return "initial predicate edit"
+    if edit["invariants_changed"]:
+        return "invariant-only edit"
+    return "no semantic change to certified objects"
+
+
+def edit_breakdown(grouped):
+    """Classify every re-check once (edits are identical across modes and repetitions)."""
+    from collections import Counter
+    classes, zero = Counter(), Counter()
+    for name, variants in grouped.items():
+        rows = variants.get("projected")
+        if not rows or "edit" not in rows[0]["revisions"][0]:
+            continue
+        for revision in rows[0]["revisions"][1:]:
+            label = edit_class(revision["edit"])
+            classes[label] += 1
+            if revision["evaluations"] == 0:
+                zero[label] += 1
+    return {"recheck_classes": dict(classes), "zero_evaluation_by_class": dict(zero)}
+
+
 def summarize(grouped, correctness):
     per_sequence = {}
     for name, variants in sorted(grouped.items()):
@@ -90,7 +127,8 @@ def summarize(grouped, correctness):
         "zero_evaluation_revisions": sum(s["zero_evaluation_revisions"] for s in per_sequence.values()),
         "stock_tlc_revisions": sum(s["stock_tlc_revisions"] for s in per_sequence.values()),
     }
-    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence}
+    return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence,
+            "edits": edit_breakdown(grouped)}
 
 
 def latex(summary):
