@@ -27,6 +27,7 @@ if has mined; then
     DELTACHECK_TIMEOUT=1800 python3 experiments/mined_eval.py --validate-only
     python3 experiments/mined_eval.py --timing-only --repeat "${MINED_REPEAT:-5}"
     python3 experiments/summarize_mined.py
+    "${PLOT_PYTHON:-python3}" experiments/plot_mined.py
     mkdir -p results/mined && cp .work/mined-eval/timings.jsonl results/mined/
     for source in .work/mined/*/; do cp "$source/manifest.json" "results/mined/$(basename "$source")-manifest.json"; done
 fi
