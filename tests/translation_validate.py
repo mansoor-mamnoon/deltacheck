@@ -98,9 +98,9 @@ def main():
         "mutant": args.mutant,
         "theorem": "DeltaCheck.Core.projectable_of_check",
     }
-    if not args.mutant:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(summary, indent=2) + "\n")
+    output = args.output if not args.mutant else args.output.with_name(f"translation-{args.mutant}.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps({k: v for k, v in summary.items() if k != "failures"}, indent=2))
     for failure in failures[:10]:
         print(failure)
