@@ -15,6 +15,7 @@ reverts.
 | --- | --- |
 | Lean 4 proofs | Reuse algorithms, plus soundness of the read/copy analysis and certificates for a TLA+ action core, with no `sorry` and standard axioms only ([theory/lean](theory/lean/README.md)) |
 | Differential suite | 152 revisions in 17 series × 12 modes (incl. graph reuse and adaptive) agree with stock TLC on states, edges and verdicts |
+| Java ↔ Lean | Translation validation: every certified whole-action key Java uses on 428 suite and mined revisions (317 distinct) passes a Lean check proved to imply projectability (`Core.projectable_of_check`); planted analysis bugs are rejected ([tests/translation_validate.py](tests/translation_validate.py)) |
 | Fault injection | 15 of 16 mutants killed; the survivor is believed equivalent |
 | Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
 | MongoDB SERVER-47430 (reduced) | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection (same engine) |
