@@ -54,6 +54,8 @@ def edit_class(edit):
     """One semantic class per re-check, from the certificate comparison of DC_EDIT."""
     if edit.get("uncertified") and edit["uncertified"] == edit["groups"]:
         return "outside certified fragment"
+    if edit.get("revert_of", -1) >= 0:
+        return "revert to an earlier revision"
     if edit["added"] or edit["removed"]:
         return "actions added or removed"
     if edit["changed"]:

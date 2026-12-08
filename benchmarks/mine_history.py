@@ -76,6 +76,7 @@ _library_cache = {}
 # Large workloads: the compact store and a bigger heap (set from the command line).
 COMPACT = False
 HEAP = "2g"
+NO_RUN = False
 _library_lock = __import__("threading").Lock()
 
 
@@ -327,8 +328,9 @@ def mine_config(repo, pinned, cfg, output, budget, timeout, min_states, replay=N
                 raise RuntimeError(f"{cfg} at {commit}: inputs differ from the replayed manifest")
             row, reason = {"states": archived["states"], "violations": archived["violations"]}, None
         else:
-            row, reason = reference_run(module_path, cfg_path, budget, timeout)
-        if not row or row["states"] < min_states:
+            row, reason = ({"states": -1, "violations": -1}, None) if NO_RUN else reference_run(
+            module_path, cfg_path, budget, timeout)
+        if not row or (row["states"] < min_states and not NO_RUN):
             reasons[commit] = reason or f"fewer than {min_states} states"
             for path in folder.iterdir():
                 path.unlink()
@@ -372,14 +374,16 @@ def main():
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--compact", action="store_true", help="Use the compact exact state store")
     parser.add_argument("--heap", default="2g", help="JVM heap for each reference run")
+    parser.add_argument("--no-run", action="store_true",
+                        help="Materialize every normalized revision without checking it (for edit classification)")
     parser.add_argument("--replay", type=Path,
                         help="Archived manifest: materialize exactly its revisions, skipping reference "
                              "runs (whose time limit makes acceptance machine-dependent)")
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
-    global COMPACT, HEAP
-    COMPACT, HEAP = args.compact, args.heap
+    global COMPACT, HEAP, NO_RUN
+    COMPACT, HEAP, NO_RUN = args.compact, args.heap, args.no_run
     repository, pinned, subtree = SOURCES[args.source]
     repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
     output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()

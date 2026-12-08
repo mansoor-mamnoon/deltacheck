@@ -60,6 +60,11 @@ public final class Sequence {
                         java.util.Arrays.toString(group.reads()), java.util.Arrays.toString(group.residual()));
                 }
             }
+            if (Boolean.getBoolean("deltacheck.classifyOnly")) {
+                // Certificates only, no search: for classifying a history's edits cheaply.
+                System.out.println("DC_EDIT " + edits.classify((i - 2) / 2, groups, certificates));
+                continue;
+            }
             var reuse = cache.new Revision(model, groups);
             reuse.constraints = certificates.constraints();
             long prepared = System.nanoTime();
