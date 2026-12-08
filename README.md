@@ -99,7 +99,7 @@ includes a negative control that exposes stale filtered adjacency. See
   `experiments/summarize_mined.py` produces the tables.
 - **Mutation campaign.** `python3 tests/mutants.py` injects one certificate or store fault
   at a time (`-Ddeltacheck.mutant=NAME`) and requires the differential suite to detect it.
-  10 of 11 mutants are killed. The survivor drops module qualifiers from source slices;
+  12 of 13 mutants are killed. The survivor drops module qualifiers from source slices;
   we believe it is equivalent, and the argument is in
   [results/mutants.json](results/mutants.json). The campaign first exposed an undetected
   key-layout fault, which a new series now covers.
@@ -119,7 +119,7 @@ includes a negative control that exposes stale filtered adjacency. See
 - **Soundness regression found and fixed.** The full differential suite caught an early
   version of the guard planner that omitted inline effect text from certificates. A
   dedicated witness series now reproduces that failure when the fix is reverted.
-- Differential suite: 132 revisions × 10 modes agree with stock TLC on complete state
+- Differential suite: 148 revisions × 10 modes agree with stock TLC on complete state
   sets, edge sets and verdicts (`python3 tests/differential.py`, about 4 minutes).
   `DELTACHECK_JAVA_OPTS` passes JVM flags, `--work` selects a work directory, and
   `-Ddeltacheck.debug=true` lists each action group's plan and certificate.

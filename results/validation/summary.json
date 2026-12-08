@@ -973,5 +973,58 @@
       }
     ],
     "max_states": 64
+  },
+  "configuration": {
+    "revisions": 7,
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined"
+    ],
+    "stock": [
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      },
+      {
+        "states": 128,
+        "edges": 304,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 40,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 44,
+        "safe": true
+      },
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      }
+    ],
+    "max_states": 128
   }
 }
