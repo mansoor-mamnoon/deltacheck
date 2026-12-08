@@ -139,8 +139,9 @@ def summarize(grouped, correctness):
         "zero_evaluation_revisions": sum(s["zero_evaluation_revisions"] for s in per_sequence.values()),
         "stock_tlc_revisions": sum(s["stock_tlc_revisions"] for s in per_sequence.values()),
     }
+    repetitions = min((len(rows) for variants in grouped.values() for rows in variants.values()), default=0)
     return {"totals": totals, "comparisons": comparisons, "sequences": per_sequence,
-            "edits": edit_breakdown(grouped)}
+            "edits": edit_breakdown(grouped), "repetitions": repetitions}
 
 
 def latex(summary):
