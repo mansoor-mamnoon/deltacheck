@@ -290,6 +290,8 @@ def main():
             result = load(RESULTS / "validation" / f"translation-{mutant}.json")
             if result:
                 numbers.append(macro(f"Translation{tag}Failed", result["failed"]))
+                if result.get("keys_changed_by_mutant") is not None:
+                    numbers.append(macro(f"Translation{tag}Changed", result["keys_changed_by_mutant"]))
     profile = load(RESULTS / "profile.json")
     if profile:
         (OUT / "profile-table.tex").write_text(profile_table(profile))
