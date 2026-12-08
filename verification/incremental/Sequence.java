@@ -29,6 +29,15 @@ public final class Sequence {
         };
         Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
         var edits = new EditClassifier();
+        // Large state spaces: exact states stored serialized (optionally in memory-mapped files).
+        CompactSearch compact = null;
+        if (Boolean.getBoolean("deltacheck.compact")) {
+            if (repair != null && mode != Reuse.Mode.GRAPH) {
+                throw new IllegalArgumentException("Mode " + mode + " keeps per-state adjacency and has no compact form");
+            }
+            String directory = System.getProperty("deltacheck.storeDir");
+            compact = new CompactSearch(directory == null ? null : Path.of(directory), mode == Reuse.Mode.GRAPH);
+        }
         for (int i = 2; i < args.length; i += 2) {
             long started = System.nanoTime();
             Path source = Path.of(args[i]);
@@ -50,13 +59,35 @@ public final class Sequence {
             var reuse = cache.new Revision(model, groups);
             reuse.constraints = certificates.constraints();
             long prepared = System.nanoTime();
+            int index = (i - 2) / 2;
+            if (compact != null) {
+                var outcome = compact.run(model, reuse, groups, reuse.constraints,
+                    graphs == null ? null : graphs.resolve(index + ".tsv"));
+                if (outcome.violations() > 0 && !Explore.validTrace(model, outcome.counterexample())) {
+                    throw new IllegalStateException("Invalid counterexample");
+                }
+                long done = System.nanoTime();
+                System.out.printf(Locale.ROOT,
+                    "DC_SEQUENCE {\"revision\":%d,\"total_ms\":%s,\"parse_ms\":%s,\"prepare_ms\":%s,"
+                    + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
+                    + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
+                    + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
+                    + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":0,\"reused_rows\":0,"
+                    + "\"reused_graph\":%b,\"compact\":true,\"edges\":%d,\"collisions\":%d,\"store_bytes\":%d}%n",
+                    index, time(done - started), time(parsed - started), time(prepared - parsed),
+                    time(done - prepared), outcome.states(), outcome.violations(), outcome.counterexample().size(),
+                    reuse.evaluations, reuse.hits, reuse.misses, reuse.count(), reuse.certifiedGroups,
+                    reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
+                    outcome.reusedGraph(), outcome.edges(), outcome.collisions(), outcome.footprint());
+                System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
+                continue;
+            }
             var result = repair == null ? Explore.verify(model, reuse, graphs != null)
                 : repair.verify(model, reuse, graphs != null);
             if (result.violations() > 0 && !Explore.validTrace(model, result.counterexample())) {
                 throw new IllegalStateException("Invalid counterexample");
             }
             long ended = System.nanoTime();
-            int index = (i - 2) / 2;
             if (graphs != null) {
                 Main.writeGraph(graphs.resolve(index + ".tsv"), model, result);
             }

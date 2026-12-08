@@ -57,6 +57,9 @@ LIBRARIES = (
      "290e5f01c849f285b2ef9d6e119545dec750b76f", "library"),
 )
 _library_cache = {}
+# Large workloads: the compact store and a bigger heap (set from the command line).
+COMPACT = False
+HEAP = "2g"
 _library_lock = __import__("threading").Lock()
 
 
@@ -231,7 +234,8 @@ def normalize(module, cfg, dependencies=()):
 def reference_run(module_path, cfg_path, budget, timeout):
     """Check one revision with the full-traversal mode; return its state count or None."""
     classpath = f"{ROOT / '.build'}:{ROOT / '.deps' / 'tla2tools.jar'}"
-    command = ["java", "-Xmx2g", f"-Ddeltacheck.stateLimit={budget}", "-cp", classpath,
+    extra = ["-Ddeltacheck.compact=true"] if COMPACT else []
+    command = ["java", f"-Xmx{HEAP}", *extra, f"-Ddeltacheck.stateLimit={budget}", "-cp", classpath,
                "deltacheck.Sequence", "full", "-", str(module_path), str(cfg_path)]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
@@ -350,12 +354,16 @@ def main():
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--min-states", type=int, default=2)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--compact", action="store_true", help="Use the compact exact state store")
+    parser.add_argument("--heap", default="2g", help="JVM heap for each reference run")
     parser.add_argument("--replay", type=Path,
                         help="Archived manifest: materialize exactly its revisions, skipping reference "
                              "runs (whose time limit makes acceptance machine-dependent)")
     args = parser.parse_args()
     if not (ROOT / ".build" / "deltacheck" / "Sequence.class").exists():
         sys.exit("Run scripts/build.sh first")
+    global COMPACT, HEAP
+    COMPACT, HEAP = args.compact, args.heap
     repository, pinned, subtree = SOURCES[args.source]
     repo = checkout((args.repo or ROOT / ".deps" / "history" / args.source).resolve(), repository, pinned)
     output = (args.output or ROOT / ".work" / "mined" / args.source).resolve()

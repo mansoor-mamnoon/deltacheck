@@ -15,7 +15,10 @@ from benchmarks.corpus import prepare
 
 MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
          "projected_coarse", "projected_bounded", "rows", "repair", "combined", "graph")
-MAX_STATES = 250_000
+MAX_STATES = int(os.environ.get("DELTACHECK_MAX_STATES", "250000"))
+# DELTACHECK_MODES restricts the modes, e.g. for the compact store, which has no rows/repair/combined.
+if os.environ.get("DELTACHECK_MODES"):
+    MODES = tuple(os.environ["DELTACHECK_MODES"].split(","))
 
 
 def sequence(mode, revisions, work, export=True):
@@ -89,7 +92,8 @@ def minimize_revision_failure(mode, paths, work, budget_seconds=60):
             granularity *= 2
     return [{"source": str(paths[i][0]), "config": str(paths[i][1])} for i in selected]
 
-def validate(paths, work, stock=True, modes=MODES):
+def validate(paths, work, stock=True, modes=None):
+    modes = modes or MODES
     work.mkdir(parents=True, exist_ok=True)
     baseline = sequence("full", paths, work / "full")
     checked = []
@@ -231,6 +235,8 @@ def check_bound_reuse(work):
     assert [row["states"] for row in warm] == [3, 5, 3]
     assert all(row["projected_groups"] == row["kept_groups"] == 2 for row in warm)
     assert all(row["evaluations"] == 0 for row in warm)
+    if not (work / "repair" / "run.log").exists():
+        return  # repair is not among the modes being validated (e.g. the compact store)
     repair_log = (work / "repair" / "run.log").read_text()
     rows = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", repair_log, re.M)]
     # Previously filtered adjacency is a different cache and must be dropped.
