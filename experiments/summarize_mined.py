@@ -14,6 +14,10 @@ import statistics
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPARISONS = (
+    ("Commit workflow vs. stock TLC", "stock_tlc", "projected_commit"),
+    ("Commit workflow vs. cold DeltaCheck", "full_commit", "projected_commit"),
+    ("Graph reuse vs. full", "full", "graph"),
+    ("Projected vs. graph reuse", "graph", "projected"),
     ("Projected vs. stock TLC", "stock_tlc", "projected"),
     ("Combined vs. stock TLC", "stock_tlc", "combined"),
     ("Retention", "fresh_projected", "projected"),
@@ -39,7 +43,11 @@ def load(path):
 
 
 def warm(rows, field="total_ms"):
-    return statistics.median(sum(r[field] for r in row["revisions"][1:]) for row in rows)
+    """Median over repetitions of the time after the first revision. A process-per-revision run
+    counts each revision's whole process (JVM start-up, cache I/O), like stock TLC's rows."""
+    def cost(r):
+        return r.get("process_wall_ms", r[field])
+    return statistics.median(sum(cost(r) for r in row["revisions"][1:]) for row in rows)
 
 
 def edit_class(edit):

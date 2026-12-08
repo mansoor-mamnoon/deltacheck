@@ -16,7 +16,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from differential import validate
-from experiments.run import performance, stock_tlc
+from experiments.run import commit_workflow, performance, stock_tlc
 
 CORRECTNESS_MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
                      "rows", "repair", "combined", "graph")
@@ -25,6 +25,8 @@ VARIANTS = (
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
     ("graph", "graph", ()),
+    ("full_commit", "full_commit", ()),
+    ("projected_commit", "projected_commit", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
     ("combined", "combined", ()),
@@ -115,8 +117,13 @@ def main():
                     if (name, label, repetition) in done:
                         continue
                     destination = work / "timings" / name.replace("/", "__") / str(repetition) / label
-                    row = (stock_tlc(paths, destination, options[0]) if mode == "stock_tlc"
-                           else performance(mode, paths, destination, options))
+                    if mode == "stock_tlc":
+                        row = stock_tlc(paths, destination, options[0])
+                    elif mode.endswith("_commit"):
+                        row = commit_workflow(mode.removesuffix("_commit"), paths, destination, options,
+                                              persistent=mode == "projected_commit")
+                    else:
+                        row = performance(mode, paths, destination, options)
                     if row["status"] != "ok":
                         raise RuntimeError(f"{name} {label} {repetition}: {row['status']}")
                     oracle = correctness.get(name, {}).get("stock")
