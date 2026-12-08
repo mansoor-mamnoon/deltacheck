@@ -156,8 +156,9 @@ Artifact-evaluation instructions are in [ARTIFACT.md](ARTIFACT.md).
 anonymized archive of the committed tree. The archive is tested: it builds, passes the
 smoke test, checks the Lean proofs and regenerates the paper with no placeholders. The authors report that the
 proofs, code and measurements have been independently reviewed, and the manuscript's
-generative-AI disclosure reflects that. One step remains: upload the archive (for example
-to Zenodo) and put its DOI in the data-availability statement. The OOPSLA 2027 Round 2 deadline is
+generative-AI disclosure reflects that. The anonymized archive is submitted to reviewers as
+supplementary material; after acceptance, archive it (for example on Zenodo) and add
+the DOI to the data-availability statement. The OOPSLA 2027 Round 2 deadline is
 7 April 2027 (AoE).
 
 Acceptance at any venue depends on external peer review. This repository can only

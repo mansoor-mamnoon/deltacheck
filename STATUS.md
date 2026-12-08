@@ -5,7 +5,7 @@ Branch `oopsla/submission`, 7 December 2026.
 - **Stage:** OOPSLA-format manuscript ([paper/oopsla.tex](paper/oopsla.tex)) with an artifact
   that regenerates every table and figure (`scripts/reproduce-oopsla.sh`). The authors report
   that the proofs, code and measurements have been independently reviewed (8 December 2026).
-  The only open item is archiving the anonymized artifact with a DOI before submission.
+  The anonymized artifact accompanies the submission as supplementary material; a DOI is added after acceptance.
 - **Technique:** certified reuse of five objects: projected effect rows keyed by witnesses,
   freshly evaluated guards, target restrictions (primed bounds and TLC `CONSTRAINT`s),
   filtered adjacency rows, and reachability witnesses. Tables are content-addressed by
