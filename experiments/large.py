@@ -69,9 +69,15 @@ def timed(cmd, cwd, log):
     return code, wall, int(rss[1]) if rss else None, text
 
 
+STORE_DIR = None
+
+
 def deltacheck(mode, revisions, work, heap, persistent=None):
     options = [f"-Xmx{heap}", "-XX:+UseParallelGC", "-Ddeltacheck.compact=true", "-Ddeltacheck.profile=true",
                "-Ddeltacheck.stateLimit=2000000000", "-Ddeltacheck.memoCapacity=200000000"]
+    if STORE_DIR:
+        # Reached states in memory-mapped files, paged to disk by the operating system.
+        options.append(f"-Ddeltacheck.storeDir={STORE_DIR / mode}")
     if persistent:
         options.append(f"-Ddeltacheck.cacheDir={persistent}")
     cmd = ["java", *options, "-cp", f"{ROOT / '.build'}:{JAR}", "deltacheck.Sequence", mode, "-"]
@@ -114,7 +120,12 @@ def main():
     parser.add_argument("--workload", action="append", choices=sorted(WORKLOADS))
     parser.add_argument("--heap", default="10g")
     parser.add_argument("--skip-stock", action="store_true")
+    parser.add_argument("--store-dir", type=Path, help="Keep reached states in memory-mapped files here")
+    parser.add_argument("--mode", action="append", choices=MODES, help="Only these resident modes")
+    parser.add_argument("--skip-commit", action="store_true")
     args = parser.parse_args()
+    global STORE_DIR
+    STORE_DIR = args.store_dir.resolve() if args.store_dir else None
     out = ROOT / "results" / "large"
     out.mkdir(parents=True, exist_ok=True)
     for name in args.workload or sorted(WORKLOADS):
@@ -134,8 +145,14 @@ def main():
                 for workers in (1, 8):
                     result = stock(revision, work / "stock" / f"{index}-w{workers}", workers, args.heap)
                     record({"runner": f"stock-tlc-{workers}", "revision": index, **result})
-        for mode in MODES:
-            record({"runner": "resident", "mode": mode, **deltacheck(mode, revisions, work / mode, args.heap)})
+        for mode in args.mode or MODES:
+            try:
+                result = deltacheck(mode, revisions, work / mode, args.heap)
+            except RuntimeError as error:
+                result = {"status": "failed", "reason": str(error)[-1500:]}
+            record({"runner": "resident", "mode": mode, **result})
+        if args.skip_commit:
+            continue
         cache = work / "persistent-cache"
         shutil.rmtree(cache, ignore_errors=True)
         for index, revision in enumerate(revisions):
