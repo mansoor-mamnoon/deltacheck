@@ -112,6 +112,7 @@ Warm re-check of the revised model, median ratio to fresh projection with plans:
 \item MongoDB SERVER-47430 vote guard: \MongoCombinedEvals\ action evaluations; combined \MongoCombinedWarm$\times$, retained projection \MongoProjectedWarm$\times$, one-worker stock TLC \MongoStockWarm$\times$.
 \item FLASH cache coherence (unchanged graph, control): combined \FlashCombinedWarm$\times$, retained projection \FlashProjectedWarm$\times$.
 \item TiDB pessimistic transactions (adverse case): edits rewrite the main actions; combined \TidbCombinedWarm$\times$, and multi-worker stock TLC is fastest (\TidbStockParallelWarm$\times$).
+\item Mined histories (\MinedSequences\ sequences, \MinedRevisions\ revisions, all matched against stock TLC): \MinedCertified\ of groups certified, \MinedZeroEval\ of \MinedWarmRevisions\ re-checks need no action evaluation, retention \MinedRetentionGeo$\times$ fresh projection by geometric mean (up to \MinedRetentionMax$\times$).
 \end{itemize}
 \end{frame}
 
