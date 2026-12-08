@@ -23,6 +23,8 @@ if os.environ.get("DELTACHECK_MODES"):
 
 def sequence(mode, revisions, work, export=True):
     work.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("DELTACHECK_PROCESS_PER_REVISION"):
+        return separate_processes(mode, revisions, work, export)
     cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
            "-cp", CLASSPATH, "deltacheck.Sequence", mode, str(work / "graphs") if export else "-"]
     cmd.extend(str(path.resolve()) for pair in revisions for path in pair)
@@ -32,6 +34,32 @@ def sequence(mode, revisions, work, export=True):
     rows = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
     assert len(rows) == len(revisions)
     assert all(row["states"] <= MAX_STATES for row in rows)
+    return rows
+
+
+def separate_processes(mode, revisions, work, export):
+    """Check each revision in its own JVM, sharing an on-disk memo cache, as after each commit."""
+    import shutil
+    cache = work / "cache"
+    rows, log_text = [], []
+    for index, pair in enumerate(revisions):
+        folder = work / f"process-{index}"
+        cmd = ["java", "-XX:+UseParallelGC", "-Xmx2g", *os.environ.get("DELTACHECK_JAVA_OPTS", "").split(),
+               f"-Ddeltacheck.cacheDir={cache}", "-cp", CLASSPATH, "deltacheck.Sequence", mode,
+               str(folder / "graphs") if export else "-", *(str(p.resolve()) for p in pair)]
+        folder.mkdir(parents=True, exist_ok=True)
+        code, log = run(cmd, folder, folder / "run.log")
+        if code != 0:
+            raise RuntimeError(f"{mode} failed in {folder}: {log[-5000:]}")
+        found = [json.loads(row) for row in re.findall(r"^DC_SEQUENCE (.*)$", log, re.M)]
+        assert len(found) == 1
+        found[0]["revision"] = index
+        rows.append(found[0])
+        log_text.append(log)
+        if export:
+            (work / "graphs").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / "graphs" / "0.tsv", work / "graphs" / f"{index}.tsv")
+    (work / "run.log").write_text("\n".join(log_text))
     return rows
 
 

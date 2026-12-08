@@ -76,7 +76,12 @@ final class CompactSearch implements AutoCloseable {
                     writeState(writer, base64, model, (int) added, root);
                 }
             }
+            long started = System.nanoTime();
             for (int id = 0; id < store.size(); id++) {
+                if (id > 0 && id % 500_000 == 0) {
+                    System.err.printf("DC_PROGRESS {\"expanded\":%d,\"stored\":%d,\"seconds\":%.1f,\"store_bytes\":%d}%n",
+                        id, store.size(), (System.nanoTime() - started) / 1e9, store.footprint());
+                }
                 State state = store.get(id, slots);
                 TLCState bound = model.bind(state);
                 if (!model.safe(bound)) {
