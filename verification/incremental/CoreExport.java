@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 import tla2sany.semantic.ASTConstants;
 import tla2sany.semantic.AtNode;
@@ -44,7 +44,8 @@ import static deltacheck.Certificates.Group;
 final class CoreExport {
     private static final int DEPTH = 64;
     private final List<String> schema;
-    private final Predicate<String> replaced;
+    /** Configuration overrides: the replacing definition, or null for a configured value. */
+    private final UnaryOperator<OpDefNode> resolve;
 
     /** Thrown for constructs outside the Lean core. */
     static final class Outside extends RuntimeException {
@@ -56,13 +57,13 @@ final class CoreExport {
     /** What a formal parameter or substituted variable stands for: an argument in its own scope. */
     private record Binding(ExprOrOpArgNode argument, Map<SymbolNode, Binding> scope) {}
 
-    CoreExport(List<String> schema, Predicate<String> replaced) {
+    CoreExport(List<String> schema, UnaryOperator<OpDefNode> resolve) {
         this.schema = schema;
-        this.replaced = replaced;
+        this.resolve = resolve;
     }
 
-    static void export(Model model, List<Group> groups, Predicate<String> replaced, PrintStream out) {
-        var exporter = new CoreExport(model.schema, replaced);
+    static void export(Model model, List<Group> groups, UnaryOperator<OpDefNode> resolve, PrintStream out) {
+        var exporter = new CoreExport(model.schema, resolve);
         for (Group group : groups) {
             if (group.version() == null) {
                 continue;
@@ -123,7 +124,11 @@ final class CoreExport {
             var bound = scope.get(parameter);
             return action(bound.argument(), bound.scope(), binders, depth + 1);
         }
-        if (operator instanceof OpDefNode def && def.getKind() == ASTConstants.UserDefinedOpKind) {
+        if (operator instanceof OpDefNode original && original.getKind() == ASTConstants.UserDefinedOpKind) {
+            OpDefNode def = resolve.apply(original);
+            if (def == null) {
+                return "(G (K))";
+            }
             return action(def.getBody(), inline(def, apply, scope), binders, depth + 1);
         }
         var args = apply.getArgs();
@@ -261,7 +266,9 @@ final class CoreExport {
                 }
                 return variables;
             }
-            if (operator instanceof OpDefNode def && def.getKind() == ASTConstants.UserDefinedOpKind) {
+            if (operator instanceof OpDefNode original && original.getKind() == ASTConstants.UserDefinedOpKind
+                    && resolve.apply(original) != null) {
+                OpDefNode def = resolve.apply(original);
                 return unchangedVariables(def.getBody(), inline(def, apply, scope), depth + 1);
             }
         }
@@ -331,10 +338,12 @@ final class CoreExport {
                 var bound = scope.get(parameter);
                 parts.add(expression(bound.argument(), primed, bound.scope(), binders, depth + 1));
             }
-        } else if (operator instanceof OpDefNode def && def.getKind() == ASTConstants.UserDefinedOpKind
-                && !standard(def)) {
-            if (replaced.test(def.getName().toString())) {
-                throw new Outside("overridden-" + def.getName());
+        } else if (operator instanceof OpDefNode original && original.getKind() == ASTConstants.UserDefinedOpKind
+                && !standard(original)) {
+            OpDefNode def = resolve.apply(original);
+            if (def == null) {
+                // Replaced by a configured value: a constant, whatever the arguments.
+                return "(K)";
             }
             parts.add(expression(def.getBody(), primed, inline(def, apply, scope), binders, depth + 1));
         } else {
@@ -387,9 +396,6 @@ final class CoreExport {
     // ---- scopes
 
     private Map<SymbolNode, Binding> inline(OpDefNode def, OpApplNode apply, Map<SymbolNode, Binding> scope) {
-        if (replaced.test(def.getName().toString())) {
-            throw new Outside("overridden-" + def.getName());
-        }
         if (def.getInRecursive()) {
             throw new Outside("recursive-" + def.getName());
         }

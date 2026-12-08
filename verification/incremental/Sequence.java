@@ -51,7 +51,7 @@ public final class Sequence {
             var certificates = new Certificates(model, source);
             var groups = certificates.groups();
             if (Boolean.getBoolean("deltacheck.exportCore")) {
-                CoreExport.export(model, groups, certificates::replacedName, System.out);
+                CoreExport.export(model, groups, certificates::resolveOverride, System.out);
             }
             if (Boolean.getBoolean("deltacheck.debug")) {
                 if (certificates.environmentReason != null) {
