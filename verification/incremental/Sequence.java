@@ -24,9 +24,11 @@ public final class Sequence {
         var repair = switch (mode) {
             case ROWS -> new Repair(false);
             case REPAIR, COMBINED -> new Repair(true);
+            case GRAPH -> new Repair(false, true);
             default -> null;
         };
         Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
+        var edits = new EditClassifier();
         for (int i = 2; i < args.length; i += 2) {
             long started = System.nanoTime();
             Path source = Path.of(args[i]);
@@ -63,12 +65,15 @@ public final class Sequence {
                 + "\"search_ms\":%s,\"states\":%d,\"violations\":%d,\"trace_length\":%d,"
                 + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
                 + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
-                + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":%d,\"reused_rows\":%d}%n",
+                + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":%d,\"reused_rows\":%d,"
+                + "\"reused_graph\":%b}%n",
                 index, time(ended - started), time(parsed - started), time(prepared - parsed),
                 time(ended - prepared), result.parents().size(), result.violations(),
                 result.counterexample().size(), reuse.evaluations, reuse.hits, reuse.misses, reuse.count(),
                 reuse.certifiedGroups, reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
-                repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows);
+                repair == null ? 0 : repair.retained, repair == null ? 0 : repair.reusedRows,
+                repair != null && repair.reusedGraph);
+            System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));
         }
     }
 }

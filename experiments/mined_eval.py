@@ -19,11 +19,12 @@ from differential import validate
 from experiments.run import performance, stock_tlc
 
 CORRECTNESS_MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
-                     "rows", "repair", "combined")
+                     "rows", "repair", "combined", "graph")
 VARIANTS = (
     ("stock_tlc", "stock_tlc", ("1",)),
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
+    ("graph", "graph", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
     ("combined", "combined", ()),

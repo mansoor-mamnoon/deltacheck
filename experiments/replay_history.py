@@ -17,6 +17,7 @@ VARIANTS = (
     ("stock_tlc", "stock_tlc", ("1",)),
     ("stock_tlc_parallel", "stock_tlc", ("auto",)),
     ("full", "full", ()),
+    ("graph", "graph", ()),
     ("fresh_projected", "fresh_projected", ()),
     ("projected", "projected", ()),
     ("repair", "repair", ()),

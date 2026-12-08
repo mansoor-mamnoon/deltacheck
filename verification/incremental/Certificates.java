@@ -223,7 +223,22 @@ final class Certificates {
      * An unconstrained model has an empty list.
      */
     List<Version> constraints() {
-        var names = model.tool.getModelConfig().getConstraints();
+        return certify(model.tool.getModelConfig().getConstraints());
+    }
+
+    /** Certificates of the configured invariants, or null if one cannot be certified. */
+    List<Version> invariants() {
+        return certify(model.tool.getModelConfig().getInvariants());
+    }
+
+    /** Certificate of the initial predicate, or null. */
+    List<Version> init() {
+        var names = new Vect<String>();
+        names.addElement(model.tool.getModelConfig().getInit());
+        return certify(names);
+    }
+
+    private List<Version> certify(Vect<?> names) {
         var result = new ArrayList<Version>();
         for (int i = 0; i < names.size(); i++) {
             var def = names.elementAt(i) instanceof String name ? root.getOpDef(name) : null;

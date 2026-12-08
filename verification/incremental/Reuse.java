@@ -23,7 +23,7 @@ import static deltacheck.Model.State;
 final class Reuse {
     enum Mode {
         FULL, FRESH_EXACT, EXACT, FRESH_PROJECTED, PROJECTED, PROJECTED_COARSE, PROJECTED_BOUNDED,
-        ROWS, REPAIR, COMBINED
+        ROWS, REPAIR, COMBINED, GRAPH
     }
 
     private record Bucket(Version version, int[] slots, int[] residual, Map<Object, List<State>> entries) {}
@@ -83,7 +83,7 @@ final class Reuse {
                     continue;
                 }
                 certifiedGroups++;
-                if (mode == Mode.FULL || mode == Mode.REPAIR || mode == Mode.ROWS) {
+                if (mode == Mode.FULL || mode == Mode.REPAIR || mode == Mode.ROWS || mode == Mode.GRAPH) {
                     continue;
                 }
                 tables[i] = attach(group.name(), group.version(), select(group.reads(), group.residual(), true),

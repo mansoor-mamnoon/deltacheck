@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from benchmarks.corpus import prepare
 
 MODES = ("full", "fresh_exact", "exact", "fresh_projected", "projected",
-         "projected_coarse", "projected_bounded", "rows", "repair", "combined")
+         "projected_coarse", "projected_bounded", "rows", "repair", "combined", "graph")
 MAX_STATES = 250_000
 
 
