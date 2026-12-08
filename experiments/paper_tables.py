@@ -260,6 +260,8 @@ def main():
             for r in rows:
                 if r["runner"].startswith("stock") and r["revision"] == 0:
                     numbers.append(macro(f"{prefix}ParentStates", thousands(r["states"] or 0)))
+                    tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
+                    numbers.append(macro(f"{prefix}{tag}Parent", f"{r['wall_s']:.0f}"))
                 if r["runner"].startswith("stock") and r["revision"] == 1:
                     tag = "TLCOne" if r["runner"] == "stock-tlc-1" else "TLCEight"
                     numbers.append(macro(f"{prefix}{tag}Child", f"{r['wall_s']:.0f}"))
@@ -276,6 +278,8 @@ def main():
                     numbers.append(macro(f"{prefix}{tag}Child", f"{child['total_ms'] / 1000:.1f}"))
                     numbers.append(macro(f"{prefix}{tag}ChildEvals", thousands(child["evaluations"])))
                     numbers.append(macro(f"{prefix}{tag}Rss", f"{(r['rss_bytes'] or 0) / 2**30:.1f}"))
+                    numbers.append(macro(f"{prefix}{tag}Parent", f"{r['revisions'][0]['total_ms'] / 1000:.0f}"))
+                    numbers.append(macro(f"{prefix}{tag}ParentEvals", thousands(r["revisions"][0]["evaluations"])))
                 if r["runner"] == "process-per-revision" and r["revision"] == 1 and "revisions" in r:
                     numbers.append(macro(f"{prefix}CommitChild", f"{r['wall_s']:.1f}"))
                     persist = r["revisions"][0].get("persist") or {}
