@@ -1,0 +1,27 @@
+# SERVER-47430 committed parent, projected mode, -Xmx5g, live-object histogram
+DC_PROGRESS {"expanded":1000000,"stored":1850463,"seconds":164.1,"store_bytes":548656193}
+34093:
+ num     #instances         #bytes  class name (module)
+-------------------------------------------------------
+   1:      27998220      853124696  [Ltlc2.value.impl.Value;
+   2:       3109899      615510216  [B (java.base@21.0.3)
+   3:       7299544      291981760  tlc2.value.impl.FcnRcdValue
+   4:       5057449      121378776  deltacheck.Model$State
+   5:       3336766      106776512  tlc2.value.impl.SetEnumValue
+   6:       2690725       86103200  java.util.HashMap$Node (java.base@21.0.3)
+   7:       3341782       80202768  tlc2.value.impl.TupleValue
+   8:       3336766       80082384  tlc2.value.impl.ValueVec
+   9:       3109104       74618496  java.lang.String (java.base@21.0.3)
+  10:       3094617       74270808  util.UniqueString
+  11:       2302460       73678720  tlc2.value.impl.RecordValue
+  12:       2302463       58724904  [Lutil.UniqueString;
+  13:       1335375       35436520  [Ljava.lang.Object; (java.base@21.0.3)
+  14:          7870       34110776  [I (java.base@21.0.3)
+  15:            48       33574784  [J (java.base@21.0.3)
+  16:       1156157       27747768  java.util.ImmutableCollections$ListN (java.base@21.0.3)
+  17:          5107       20568128  [Ljava.util.HashMap$Node; (java.base@21.0.3)
+  18:        269223        6461352  java.util.ImmutableCollections$List12 (java.base@21.0.3)
+  19:        176510        4236240  java.util.ArrayList (java.base@21.0.3)
+  20:        176414        4233936  deltacheck.Reuse$WitnessKey
+  21:          8694         417312  java.util.HashMap (java.base@21.0.3)
+  22:          6783         379848  tla2sany.parser.SyntaxTreeNode
