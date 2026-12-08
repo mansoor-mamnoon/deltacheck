@@ -1,0 +1,331 @@
+{
+  "summary": {
+    "source": "tidb",
+    "repository": "https://github.com/pingcap/tla-plus.git",
+    "commit": "5649f86df14c73b0ab8773dda3802bc1937ace8d",
+    "subtree": ".",
+    "budget": 250000,
+    "timeout_seconds": 60,
+    "configurations": 18,
+    "sequences": 3,
+    "revisions": 9
+  },
+  "sequences": [
+    {
+      "config": "CollapseRollbacks/Test1.cfg",
+      "module": "CollapseRollbacks/Test1.tla",
+      "commits": 14,
+      "revisions": [],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "eb4f38a3323ab21e89e17d8c30b087260af87f22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "36aa05a586c0411e027d6e63a1ece975bf060eef": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "e3714440dba348bf2e2a19c41c201374ab6c36ee": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "CollapseRollbacks/Test2.cfg",
+      "module": "CollapseRollbacks/Test2.tla",
+      "commits": 14,
+      "revisions": [
+        {
+          "commit": "eb4f38a3323ab21e89e17d8c30b087260af87f22",
+          "module": "CollapseRollbacks__Test2/000-eb4f38a332/Test2.tla",
+          "config": "CollapseRollbacks__Test2/000-eb4f38a332/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "3ef5ab693976c5a2df171328ce255a44a0a62b773b1b94e5b0a8e4834b4304a6",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "36aa05a586c0411e027d6e63a1ece975bf060eef",
+          "module": "CollapseRollbacks__Test2/001-36aa05a586/Test2.tla",
+          "config": "CollapseRollbacks__Test2/001-36aa05a586/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "47226d1d1ad2339c8baa1b68b6f6d71a51c1c6ef9eaba25e816ea721d85336bc",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "e3714440dba348bf2e2a19c41c201374ab6c36ee",
+          "module": "CollapseRollbacks__Test2/002-e3714440db/Test2.tla",
+          "config": "CollapseRollbacks__Test2/002-e3714440db/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "CollapseRollbacks"
+          ],
+          "fingerprint": "a6516dbf585d1ec9c2e1c13f3b1d6e6a975b0f190c798acd4cf4edba53a487ff",
+          "module_sha256": "8f2e15224491bf44dc093716d5f49bf1797e3d949d1656eef3e0d47b478a521b",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        }
+      ],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "unchanged inputs"
+      }
+    },
+    {
+      "config": "ConcurrentPercolator/Test1.cfg",
+      "module": "ConcurrentPercolator/Test1.tla",
+      "commits": 14,
+      "revisions": [],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "eb4f38a3323ab21e89e17d8c30b087260af87f22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "36aa05a586c0411e027d6e63a1ece975bf060eef": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "e3714440dba348bf2e2a19c41c201374ab6c36ee": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "ConcurrentPercolator/Test2.cfg",
+      "module": "ConcurrentPercolator/Test2.tla",
+      "commits": 14,
+      "revisions": [
+        {
+          "commit": "eb4f38a3323ab21e89e17d8c30b087260af87f22",
+          "module": "ConcurrentPercolator__Test2/000-eb4f38a332/Test2.tla",
+          "config": "ConcurrentPercolator__Test2/000-eb4f38a332/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "3ef5ab693976c5a2df171328ce255a44a0a62b773b1b94e5b0a8e4834b4304a6",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "36aa05a586c0411e027d6e63a1ece975bf060eef",
+          "module": "ConcurrentPercolator__Test2/001-36aa05a586/Test2.tla",
+          "config": "ConcurrentPercolator__Test2/001-36aa05a586/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "47226d1d1ad2339c8baa1b68b6f6d71a51c1c6ef9eaba25e816ea721d85336bc",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "e3714440dba348bf2e2a19c41c201374ab6c36ee",
+          "module": "ConcurrentPercolator__Test2/002-e3714440db/Test2.tla",
+          "config": "ConcurrentPercolator__Test2/002-e3714440db/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "3ef5ab693976c5a2df171328ce255a44a0a62b773b1b94e5b0a8e4834b4304a6",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        }
+      ],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "unchanged inputs"
+      }
+    },
+    {
+      "config": "DistributedTransaction/Test1.cfg",
+      "module": "DistributedTransaction/Test1.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "84639c04220bf94e6f5a35194ac6577be12d7609": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c8aeb14b835b62820437c312c45da9ffe1d557c0": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "92ff853acff341b1c220d57a10cbef909bcc5917": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8128e56c84eacb725d43b64f6b0604fc20c81a53": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6307a6109732565867cde2d4e603b83911e22b7b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fc3c672d3801b135ff4434607019911a34faacb1": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b80ac8342035014ee616c3eb610fb04a535ebd4e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "DistributedTransaction/Test2.cfg",
+      "module": "DistributedTransaction/Test2.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "84639c04220bf94e6f5a35194ac6577be12d7609": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "c8aeb14b835b62820437c312c45da9ffe1d557c0": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "92ff853acff341b1c220d57a10cbef909bcc5917": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "8128e56c84eacb725d43b64f6b0604fc20c81a53": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "6307a6109732565867cde2d4e603b83911e22b7b": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "fc3c672d3801b135ff4434607019911a34faacb1": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "b80ac8342035014ee616c3eb610fb04a535ebd4e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "DistributedTransaction/Test3.cfg",
+      "module": "DistributedTransaction/Test3.tla",
+      "commits": 8,
+      "revisions": [
+        {
+          "commit": "b80ac8342035014ee616c3eb610fb04a535ebd4e",
+          "module": "DistributedTransaction__Test3/000-b80ac83420/Test3.tla",
+          "config": "DistributedTransaction__Test3/000-b80ac83420/Test3.cfg",
+          "states": 1722,
+          "violations": 0,
+          "dependencies": [
+            "DistributedTransaction"
+          ],
+          "fingerprint": "035dfcf86ad4ef6c5dfed0443c53b68793388984fa451674b8d58846ad240bda",
+          "module_sha256": "0bd7c3ef73e864377b14939e2951cbffd6bff34b03ceaa7abea97b1e33687942",
+          "config_sha256": "efe70c48c48489f87b19b70ca4fee3ee4389157a620272e932275a28d223217c"
+        }
+      ],
+      "skipped": {
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "unchanged inputs"
+      }
+    },
+    {
+      "config": "DistributedTransaction/Test4.cfg",
+      "module": "DistributedTransaction/Test4.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "b80ac8342035014ee616c3eb610fb04a535ebd4e": "Fatal errors while parsing TLA+ spec in file Test4",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Fatal errors while parsing TLA+ spec in file Test4"
+      }
+    },
+    {
+      "config": "DistributedTransaction/Test5.cfg",
+      "module": "DistributedTransaction/Test5.tla",
+      "commits": 8,
+      "revisions": [],
+      "skipped": {
+        "b80ac8342035014ee616c3eb610fb04a535ebd4e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "OptimizedCommitTS/Test1.cfg",
+      "module": "OptimizedCommitTS/Test1.tla",
+      "commits": 16,
+      "revisions": [],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "eb4f38a3323ab21e89e17d8c30b087260af87f22": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "402fb50c6ef53ea976071ea3a4850cb68a9ebb1e": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "2b1c387bbb78b78317d84201c03c373d141e211c": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "36aa05a586c0411e027d6e63a1ece975bf060eef": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "e3714440dba348bf2e2a19c41c201374ab6c36ee": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "OptimizedCommitTS/Test2.cfg",
+      "module": "OptimizedCommitTS/Test2.tla",
+      "commits": 16,
+      "revisions": [
+        {
+          "commit": "eb4f38a3323ab21e89e17d8c30b087260af87f22",
+          "module": "OptimizedCommitTS__Test2/000-eb4f38a332/Test2.tla",
+          "config": "OptimizedCommitTS__Test2/000-eb4f38a332/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "ConcurrentPercolator"
+          ],
+          "fingerprint": "3ef5ab693976c5a2df171328ce255a44a0a62b773b1b94e5b0a8e4834b4304a6",
+          "module_sha256": "26f849b987e61079642bdb410e1bc37cec18ff92c91d265ffebcf1c71f267124",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "402fb50c6ef53ea976071ea3a4850cb68a9ebb1e",
+          "module": "OptimizedCommitTS__Test2/001-402fb50c6e/Test2.tla",
+          "config": "OptimizedCommitTS__Test2/001-402fb50c6e/Test2.cfg",
+          "states": 4780,
+          "violations": 0,
+          "dependencies": [
+            "OptimizedCommitTS"
+          ],
+          "fingerprint": "6bc2e1fb05e42ce578c7253d3af2af90bb53733cbd317d849a31f8cc5e505cb9",
+          "module_sha256": "852045113796d3fa7c423317324c9c1387408f698e2c03421cf4aa4ce57fbb6f",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        },
+        {
+          "commit": "2b1c387bbb78b78317d84201c03c373d141e211c",
+          "module": "OptimizedCommitTS__Test2/002-2b1c387bbb/Test2.tla",
+          "config": "OptimizedCommitTS__Test2/002-2b1c387bbb/Test2.cfg",
+          "states": 4546,
+          "violations": 0,
+          "dependencies": [
+            "OptimizedCommitTS"
+          ],
+          "fingerprint": "c2892e5b560841b1582f0fd6008562b9f3320eff7ee3fe30801d4a12ffb0873c",
+          "module_sha256": "852045113796d3fa7c423317324c9c1387408f698e2c03421cf4aa4ce57fbb6f",
+          "config_sha256": "e0c096e7da9952faf7849a24ce36d6d3cd609884b97b875d4dd60fdb8840ada1"
+        }
+      ],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "imports a module found neither in the spec directory nor in the pinned libraries",
+        "36aa05a586c0411e027d6e63a1ece975bf060eef": "unchanged inputs",
+        "e3714440dba348bf2e2a19c41c201374ab6c36ee": "unchanged inputs",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "unchanged inputs"
+      }
+    },
+    {
+      "config": "Percolator/Test1.cfg",
+      "module": "Percolator/Test1.tla",
+      "commits": 11,
+      "revisions": [],
+      "skipped": {
+        "213d71120ba50474e9b1988d9ce4bd54290ef758": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000",
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    },
+    {
+      "config": "Percolator/Test2.cfg",
+      "module": "Percolator/Test2.tla",
+      "commits": 11,
+      "revisions": [
+        {
+          "commit": "213d71120ba50474e9b1988d9ce4bd54290ef758",
+          "module": "Percolator__Test2/000-213d71120b/Test2.tla",
+          "config": "Percolator__Test2/000-213d71120b/Test2.cfg",
+          "states": 3308,
+          "violations": 0,
+          "dependencies": [
+            "Percolator"
+          ],
+          "fingerprint": "f45235a2264a46381455916136c47ac50d74a6408f0d1cdea1c54b957d029d7d",
+          "module_sha256": "7a36da7e033ae125a5f1e7fc42d384a5319a6851551f1b816a1b8e2341d50e81",
+          "config_sha256": "058fdaae4d4106393b0ae7accc81f29f533854cfb83dd1bac11ef2c1e1315d97"
+        }
+      ],
+      "skipped": {
+        "99d2bb9ab4987778bc5b3b5614074550487d0bc5": "unchanged inputs"
+      }
+    },
+    {
+      "config": "ResolvedTS/MC.cfg",
+      "module": "ResolvedTS/MC.tla",
+      "commits": 1,
+      "revisions": [],
+      "skipped": {
+        "8ae629ddf9f5ad8efc763bff93e3e43ce0a3585d": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 250000"
+      }
+    }
+  ],
+  "rejected": {
+    "RaftMerge/Test1.cfg": "no module with the configuration's name",
+    "RaftMerge/Test2.cfg": "no module with the configuration's name",
+    "RaftMerge/Test3.cfg": "no module with the configuration's name",
+    "RaftMerge/Test4.cfg": "no module with the configuration's name"
+  }
+}

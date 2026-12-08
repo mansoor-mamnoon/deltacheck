@@ -1,11 +1,39 @@
 # Research status
 
-- Stage: technical report, artifact, and presentation assembled.
-- Verified correctness: stock TLC agreement on all 103 model revisions. All ten modes agree on complete reachable-state and edge sets and on verdicts in the differential suite. Bounded witness checks cover 118,784 configurations.
-- Verified performance: 630 completed timing jobs, 9 repetitions per method/workload. The largest sequence's strongest projected result is 1.88× over full and 1.05× over fresh projection. Ring differences are small and retained graph rows can lose on high-churn revisions.
-- Hypothesis supported under explicit assumptions: transitive certificates and copy-aware action projections can preserve exact configured finite safety verification. Runtime benefit is workload-dependent.
-- Hardware: Apple M2 Pro, 12 logical CPUs, 16 GiB RAM, macOS 26.0 arm64, about 239 GiB disk free at setup. Java 21.0.3, Python 3.11.4, Tectonic 0.17.0. Java 19.0.2 and 11.0.23, Rust 1.100.0 and Git 2.56.1 are also installed.
-- Resources: about ten minutes of cumulative timed process wall across all 630 jobs. Highest observed peak process RSS was about 773 MiB. An individual JVM had a 2 GiB heap cap and the checker had a state budget.
-- Novelty boundary: ISSE establishes cross-version explicit reuse, and PINS establishes copy-aware transition projection. The remaining claim is the restricted TLC integration and empirical ablation.
-- Residual work for a stronger submission: independent human review, action-changing historical corpus expansion, and fresh-process persistence experiments.
-- Final classification: reproducible technical research report. See [FINAL_REPORT.md](FINAL_REPORT.md).
+Branch `oopsla/submission`, 7 December 2026.
+
+- **Stage:** OOPSLA-format manuscript ([paper/oopsla.tex](paper/oopsla.tex)) with an artifact
+  that regenerates every table and figure (`scripts/reproduce-oopsla.sh`). Independent human
+  review is still required before submission (see below).
+- **Technique:** certified reuse of five objects: projected effect rows keyed by witnesses,
+  freshly evaluated guards, target restrictions (primed bounds and TLC `CONSTRAINT`s),
+  filtered adjacency rows, and reachability witnesses. Tables are content-addressed by
+  certificate in a store with a bounded retired set, and a whole-action table sits in front
+  of each guard/effect plan.
+- **Proofs:** Lean 4 (core only) proves the reuse theorems under two explicit hypotheses:
+  projectability of each memoized effect, and certificate soundness
+  ([theory/lean](theory/lean/README.md)).
+- **Soundness testing:** 141 controlled revisions in 15 series × 10 modes agree with stock
+  TLC on complete state sets, edge sets and verdicts. 10 of 11 certificate and store mutants
+  are killed; the survivor is believed equivalent. Testing found and fixed one real
+  soundness bug (missing inline effect text in certificates) and one test gap (key-position
+  descriptors).
+- **Historical edits** (warm re-check, ratio to fresh projection; medians, 7 or 5
+  repetitions):
+  - MongoDB SERVER-47430: 0 action evaluations; combined 2.44×, retained projection 1.37×;
+    one-worker stock TLC 0.34×.
+  - FLASH control: unchanged 414-state graph; modest gains.
+  - TiDB: an adverse case. Edits rewrite the main actions and reuse does not pay (combined
+    0.86×); multi-worker stock TLC is fastest.
+- **Mined histories:** 53 sequences (221 revisions) from `tlaplus/Examples` and PingCAP's
+  TLA+ repository, each validated against stock TLC before timing. MongoDB's upstream
+  configurations exceed the 250,000-state budget, and etcd's use `VIEW`/action
+  constraints. Mined-corpus timings are in [results/mined](results/mined/) once the
+  campaign finishes.
+- **Measurement caveat:** one workstation that was in interactive use during the campaign.
+  Method order is randomized, ratios are paired, and evaluation counts corroborate the
+  timings.
+- **Not claimed:** temporal properties, symmetry, action constraints, persistence across
+  processes, or acceptance at any venue. Submission requires independent human review of
+  the proofs, code and measurements, and an accurate AI-assistance disclosure
+  ([literature/integrity.md](literature/integrity.md)).

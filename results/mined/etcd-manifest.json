@@ -1,0 +1,49 @@
+{
+  "summary": {
+    "source": "etcd",
+    "repository": "https://github.com/etcd-io/raft.git",
+    "commit": "ae830f4a15a0bdb5f59bb7988e50663e92cc028f",
+    "subtree": "tla",
+    "budget": 250000,
+    "timeout_seconds": 60,
+    "configurations": 3,
+    "sequences": 0,
+    "revisions": 0
+  },
+  "sequences": [
+    {
+      "config": "tla/MCetcdraft.cfg",
+      "module": "tla/MCetcdraft.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "195edd62dbd6d9c9c2d11342b0476ecd64e7ca6f": "uses a state constraint, view, alias or postcondition",
+        "96b36c48655634a04fd9dcd73d71886839f132a5": "uses a state constraint, view, alias or postcondition",
+        "8589848ebc93fa26ce859726ec418ae26efc9319": "uses a state constraint, view, alias or postcondition"
+      }
+    },
+    {
+      "config": "tla/Traceetcdraft.cfg",
+      "module": "tla/Traceetcdraft.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "195edd62dbd6d9c9c2d11342b0476ecd64e7ca6f": "uses a state constraint, view, alias or postcondition",
+        "96b36c48655634a04fd9dcd73d71886839f132a5": "uses a state constraint, view, alias or postcondition",
+        "8589848ebc93fa26ce859726ec418ae26efc9319": "uses a state constraint, view, alias or postcondition"
+      }
+    },
+    {
+      "config": "tla/etcdraft.cfg",
+      "module": "tla/etcdraft.tla",
+      "commits": 3,
+      "revisions": [],
+      "skipped": {
+        "195edd62dbd6d9c9c2d11342b0476ecd64e7ca6f": "uses a state constraint, view, alias or postcondition",
+        "96b36c48655634a04fd9dcd73d71886839f132a5": "uses a state constraint, view, alias or postcondition",
+        "8589848ebc93fa26ce859726ec418ae26efc9319": "uses a state constraint, view, alias or postcondition"
+      }
+    }
+  ],
+  "rejected": {}
+}
