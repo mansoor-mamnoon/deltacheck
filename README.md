@@ -13,12 +13,14 @@ reverts.
 
 | Evidence | Result |
 | --- | --- |
-| Lean 4 proofs | Memo restoration, bound and constraint factoring, guard/effect plans, store validity across revisions, witness-repair exactness ([theory/lean](theory/lean/README.md)) |
+| Lean 4 proofs | Reuse algorithms, plus soundness of the read/copy analysis and certificates for a TLA+ action core, with no `sorry` and standard axioms only ([theory/lean](theory/lean/README.md)) |
 | Differential suite | 148 revisions in 16 series × 10 modes agree with stock TLC on states, edges and verdicts |
 | Fault injection | 12 of 13 certificate and store mutants killed; the survivor is believed equivalent |
 | Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
 | MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
+| Scale | Exact compact state store: MongoDB MoveRange at its committed configuration, unreduced (8,497,872 states), matches stock TLC's count. Committed-configuration runs of SERVER-45853 and SERVER-47430 are in [results/large](results/large/) |
+| Real edits | Every re-check of 122 mined histories classified from certificates ([results/mined/edit-classes-all.json](results/mined/edit-classes-all.json)) |
 
 Acceptance at any venue is decided by peer review.
 
@@ -140,12 +142,32 @@ includes a negative control that exposes stale filtered adjacency. See
   `DELTACHECK_JAVA_OPTS` passes JVM flags, `--work` selects a work directory, and
   `-Ddeltacheck.debug=true` lists each action group's plan and certificate.
 
+### Large workloads, persistence and baselines
+
+- **Compact exact store** (`-Ddeltacheck.compact=true`, optional `-Ddeltacheck.storeDir`). States
+  are stored serialized and indexed by TLC fingerprint, with exact comparison on every match,
+  so collisions are resolved rather than trusted. `-Ddeltacheck.memoCapacity` lifts the
+  300,000-row memo default.
+- **Persistent store** (`-Ddeltacheck.cacheDir`, `-Ddeltacheck.cacheBytes`). Memo tables
+  survive across JVM processes. Files are versioned and bound to the toolchain identity,
+  CRC-checked and written atomically, and eviction is LRU. A corrupt or foreign file is
+  discarded.
+- **Baselines and adaptive reuse.** Mode `graph` reuses the old graph only when no
+  certificate changed. Mode `auto` takes that path when it applies and retained projection
+  otherwise.
+- **Diagnostics.** `-Ddeltacheck.profile=true` reports per-component time,
+  `-Ddeltacheck.classifyOnly=true` classifies edits without searching, and `DC_EDIT` records
+  the edit class of every revision.
+- **Reviewer response.** [reviews/response-matrix.md](reviews/response-matrix.md) maps each
+  reviewer critique to its evidence and states what remains open.
+
 ### Reproducing the OOPSLA evidence
 
     ./scripts/reproduce-oopsla.sh                 # every stage
     ./scripts/reproduce-oopsla.sh suite mutants   # selected stages
 
-The stages are `proofs`, `suite`, `mutants`, `mine`, `mined`, `history` and `paper`.
+The stages are `proofs`, `suite`, `compact`, `persist`, `mutants`, `mine`, `edits`, `mined`,
+`history`, `profile`, `large`, `targeted` and `paper`.
 Each writes its archived outputs under `results/`, and `paper` regenerates
 `paper/generated/` and `paper/oopsla.pdf` from them.
 
