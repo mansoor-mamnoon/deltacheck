@@ -1,0 +1,10 @@
+{
+  "label": "B",
+  "model": "Macmini5,1",
+  "cpu": "Intel(R) Core(TM) i5-2415M CPU @ 2.30GHz",
+  "cores": "4",
+  "memory_bytes": "16136294400",
+  "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "java": "openjdk version \"25.0.5.1\" 2026-11-17",
+  "commit": "1ec08f68f7c6121e3235e633e2997b7a0da47b73"
+}
