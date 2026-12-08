@@ -16,7 +16,7 @@ reverts.
 | Lean 4 proofs | Memo restoration, bound and constraint factoring, guard/effect plans, store validity across revisions, witness-repair exactness ([theory/lean](theory/lean/README.md)) |
 | Differential suite | 148 revisions in 16 series × 10 modes agree with stock TLC on states, edges and verdicts |
 | Fault injection | 12 of 13 certificate and store mutants killed; the survivor is believed equivalent |
-| Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC; timings in [results/mined](results/mined/) |
+| Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
 | MongoDB SERVER-47430 | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection and about 8× one-worker stock TLC |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
 
@@ -149,13 +149,13 @@ The stages are `proofs`, `suite`, `mutants`, `mine`, `mined`, `history` and `pap
 Each writes its archived outputs under `results/`, and `paper` regenerates
 `paper/generated/` and `paper/oopsla.pdf` from them.
 
-### In progress
+### Before submission
 
-- Validating and timing the mined corpus: 46 `tlaplus/Examples` sequences (202
-  revisions) so far, plus MongoDB, TiDB and etcd histories.
-- Re-timing MongoDB, FLASH and TiDB with guard plans, the new ablations and the stock
-  TLC baseline.
-- Rewriting the manuscript around the new results (`paper/oopsla.tex`).
+All evidence in the manuscript is regenerated from `results/` by
+`./scripts/reproduce-oopsla.sh paper`. What remains is outside the artifact:
+independent human review of the proofs, code and measurements, an anonymized artifact
+archive with a DOI, and author-approved AI-assistance disclosure. The OOPSLA 2027 Round 2
+deadline is 7 April 2027 (AoE).
 
 Acceptance at any venue depends on external peer review. This repository can only
 make the evidence complete and reproducible.
