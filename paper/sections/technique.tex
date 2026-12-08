@@ -55,7 +55,7 @@ A raw row for $U$, filtered at lookup by any predicate $B$, equals the successor
 
 TLC's \texttt{CONSTRAINT} directive is the same object in another syntax: TLC discards an initial state or a successor that violates the constraint, so a constraint $C$ restricts the initial predicate to $I \wedge C$ and every action to $T \wedge C'$ (\texttt{constraint\_is\_restriction}). DeltaCheck therefore treats constraints exactly like primed bounds.
 
-Raw rows therefore survive bound and constraint edits, while \emph{adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. The artifact also contains an exhaustive bounded TLA+ model of this situation (16,384 cases) whose negative control exhibits the failure concretely: reusing filtered rows across a relaxed bound loses newly admitted states.
+Raw rows therefore survive bound and constraint edits. Within a revision, and across revisions that leave both the action and the restriction unchanged, DeltaCheck also keeps \emph{filtered rows}, which spare re-evaluating the restriction on every successor; their key must include every slot the restriction reads that the action copies from the source (\texttt{filtered\_projectable}). Raw and filtered rows are kept in separate tables. \emph{Adjacency rows}, which graph repair reuses as already filtered edges, carry a composite certificate over the action and the predicate. The artifact also contains an exhaustive bounded TLA+ model of this situation (16,384 cases) whose negative control exhibits the failure concretely: reusing filtered rows across a relaxed bound loses newly admitted states.
 
 \subsection{A content-addressed store across revisions}
 
