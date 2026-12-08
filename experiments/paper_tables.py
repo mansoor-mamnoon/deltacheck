@@ -47,6 +47,8 @@ HISTORY_ROWS = (
     ("projected_no_guards", "Retained projection, whole actions"),
     ("projected_by_name", "Retained projection, name-keyed"),
     ("projected_plan_only", "Retained projection, plans only"),
+    ("unfactored_fresh_projected", "Fresh projection, no target factoring"),
+    ("unfactored_projected", "Retained projection, no target factoring"),
     ("projected", "Retained projection, plans"),
     ("repair", "Witness repair"),
     ("combined", "Combined"),
@@ -112,7 +114,8 @@ def main():
                 if key in timings and timings[key]["peak_rss_mib"] is not None:
                     numbers.append(macro(f"{name}{label}Rss", f"{timings[key]['peak_rss_mib']:.0f}"))
             for key, label in (("full", "Full"), ("fresh_projected", "Fresh"),
-                               ("fresh_projected_no_guards", "FreshNoGuards")):
+                               ("fresh_projected_no_guards", "FreshNoGuards"),
+                               ("unfactored_fresh_projected", "UnfactoredFresh")):
                 if key in timings:
                     numbers.append(macro(f"{name}{label}Evals", thousands(
                         sum(timings[key]["action_evaluations_per_revision"][1:]))))
