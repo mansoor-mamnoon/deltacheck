@@ -270,6 +270,15 @@ def main():
         numbers.append(macro("LargeMoveRangeRss", f"{moverange['deltacheck_full']['rss_bytes'] / 2**30:.1f}"))
         numbers.append(macro("LargeMoveRangeTLCOne", f"{moverange['stock_tlc_1']['tlc_reported_s']}"))
         numbers.append(macro("LargeMoveRangeTLCEight", f"{moverange['stock_tlc_8']['tlc_reported_s']}"))
+    selection = load(RESULTS / "targeted" / "selection.json")
+    if selection:
+        runs = [json.loads(f.read_text()) for f in sorted((RESULTS / "targeted").glob("*.json")) if f.name != "selection.json"]
+        statuses = [v["status"] for r in runs for v in r["runs"].values()]
+        numbers.append(macro("TargetedSelected", len(selection["selected"])))
+        numbers.append(macro("TargetedSpecs", len({s["sequence"] for s in selection["selected"]})))
+        numbers.append(macro("TargetedTimeouts", statuses.count("timeout")))
+        numbers.append(macro("TargetedFailed", statuses.count("failed")))
+        numbers.append(macro("TargetedCompleted", statuses.count("ok")))
     translation = load(RESULTS / "validation" / "translation.json")
     if translation:
         numbers.append(macro("TranslationInputs", translation["inputs"]))
@@ -297,7 +306,7 @@ def main():
     used = set()
     for tex in (ROOT / "paper").rglob("*.tex"):
         if "generated" not in tex.parts:
-            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large|Translation)\w*)", tex.read_text()))
+            used |= set(re.findall(r"\\((?:Mined|Mongo|Tidb|Flash|Mutants|Suite|Edits|Large|Translation|Targeted)\w*)", tex.read_text()))
     missing = sorted(used - defined)
     numbers += [macro(name, r"\textbf{??}") for name in missing]
     for table in ("mutants-table", "history-table", "mined-table", "edits-table", "large-table", "profile-table"):
