@@ -500,6 +500,11 @@ final class Certificates {
 
     private static int[] reads(Scan scan) {
         var reads = (BitSet) scan.reads.clone();
+        if (!MUTANT.equals("primed-copy-not-read")) {
+            var viaCopy = (BitSet) scan.primed.clone();
+            viaCopy.and(scan.copies);
+            reads.or(viaCopy);
+        }
         if (MUTANT.equals("drop-read") && reads.cardinality() > 1) {
             reads.clear(reads.length() - 1);
         }
@@ -545,6 +550,8 @@ final class Certificates {
         final Set<Visit> visited = new HashSet<>();
         final BitSet reads = new BitSet();
         final BitSet copies = new BitSet();
+        /** Variables that occur primed outside an UNCHANGED copy constraint. */
+        final BitSet primed = new BitSet();
         final Set<String> constants = new TreeSet<>();
 
         Version version() {
@@ -627,7 +634,14 @@ final class Certificates {
             }
             if (opcode == OPCODE_prime && call.getArgs()[0] instanceof OpApplNode referenced
                     && referenced.getOperator().getKind() == VariableDeclKind) {
-                return model.schema.contains(referenced.getOperator().getName().toString());
+                int index = model.schema.indexOf(referenced.getOperator().getName().toString());
+                if (index < 0) {
+                    return false;
+                }
+                // A primed occurrence reads nothing by itself, but if the same action copies the
+                // variable (UNCHANGED v), then v' denotes the source value of v: x' = v' reads v.
+                primed.set(index);
+                return true;
             }
             switch (call.getOperator().getKind()) {
                 case VariableDeclKind -> {

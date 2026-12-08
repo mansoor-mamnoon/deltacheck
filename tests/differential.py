@@ -498,6 +498,43 @@ def configuration_revisions(output):
     return revisions
 
 
+PRIMED = r"""---- MODULE Primed ----
+EXTENDS Naturals
+VARIABLE x, y, z, w
+Init == x = 0 /\ y \in {0, 1, 2} /\ z = 0 /\ w \in {0, 1}
+Frame == <<y, z>>
+\* x' reads the source y only through the copy of y.
+CopyVia == /\ UNCHANGED Frame
+           /\ x' = y' + OFFSET
+           /\ UNCHANGED w
+\* A chain through an assigned variable: w' is computed from z, x' from w'.
+Chain == /\ z' = (z + 1) % 2
+         /\ w' = z'
+         /\ UNCHANGED y
+         /\ x' = w' + y'
+\* A planned action whose effect reads a copied variable through its prime.
+Planned == \E i \in {0, 1} : /\ i # w
+                             /\ UNCHANGED <<y, z, w>>
+                             /\ x' = (y' + i) % 4
+Next == CopyVia \/ Chain \/ Planned
+Safe == x < 9
+====
+"""
+
+
+def primed_revisions(output):
+    """Dependencies that reach the source state only through primed copied variables."""
+    revisions = []
+    for index, offset in enumerate(["0", "0", "1", "0"]):
+        folder = output / str(index)
+        folder.mkdir(parents=True, exist_ok=True)
+        module, cfg = folder / "Primed.tla", folder / "Primed.cfg"
+        module.write_text(PRIMED.replace("OFFSET", offset))
+        cfg.write_text("INIT Init\nNEXT Next\nINVARIANT Safe\nCHECK_DEADLOCK FALSE\n")
+        revisions.append((module, cfg))
+    return revisions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
@@ -516,7 +553,8 @@ def main():
     batches["keys"] = key_revisions(root / "keys-input")
     batches["tlc"] = tlc_revisions(root / "tlc-input")
     batches["configuration"] = configuration_revisions(root / "configuration-input")
-    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration"] if args.smoke else list(batches))
+    batches["primed"] = primed_revisions(root / "primed-input")
+    selected = args.only or (["ring-history", "targeted", "random", "bounds", "witnesses", "modules", "constraints", "keys", "tlc", "configuration", "primed"] if args.smoke else list(batches))
     summary = {}
     for name in selected:
         summary[name] = validate(batches[name], root / name)
