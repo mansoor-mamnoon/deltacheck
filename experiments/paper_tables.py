@@ -98,7 +98,9 @@ def main():
             name = {"mongo": "Mongo", "tidb": "Tidb", "flash": "Flash"}[model]
             timings = summary["timings"]
             for key, label in (("projected", "Projected"), ("combined", "Combined"),
-                               ("projected_no_guards", "ProjectedNoGuards"), ("repair", "Repair")):
+                               ("projected_no_guards", "ProjectedNoGuards"), ("repair", "Repair"),
+                               ("projected_plan_only", "PlanOnly"), ("stock_tlc", "Stock"),
+                               ("stock_tlc_parallel", "StockParallel")):
                 if key in timings:
                     numbers.append(macro(f"{name}{label}Warm",
                                          fmt(timings[key]["warm_pipeline_ratio_to_fresh_projection"]["median"])))
@@ -106,6 +108,9 @@ def main():
                                          fmt(timings[key]["sequence_wall_ratio_to_full"]["median"])))
                     numbers.append(macro(f"{name}{label}Evals", thousands(
                         sum(timings[key]["action_evaluations_per_revision"][1:]))))
+            for key, label in (("projected", "Projected"), ("full", "Full")):
+                if key in timings and timings[key]["peak_rss_mib"] is not None:
+                    numbers.append(macro(f"{name}{label}Rss", f"{timings[key]['peak_rss_mib']:.0f}"))
             for key, label in (("full", "Full"), ("fresh_projected", "Fresh"),
                                ("fresh_projected_no_guards", "FreshNoGuards")):
                 if key in timings:
