@@ -349,6 +349,11 @@ final class Certificates {
         return wholeGroup(def);
     }
 
+    /** For translation validation: whether the configuration replaces this definition. */
+    boolean replacedName(String name) {
+        return replaced(name);
+    }
+
     /** Whether the configuration replaces this definition, by another definition or by a value. */
     private boolean replaced(String name) {
         return overrides.containsKey(name) || (configuration != null && configuration.containsKey(name));

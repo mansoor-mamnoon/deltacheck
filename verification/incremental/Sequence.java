@@ -50,6 +50,9 @@ public final class Sequence {
             long parsed = System.nanoTime();
             var certificates = new Certificates(model, source);
             var groups = certificates.groups();
+            if (Boolean.getBoolean("deltacheck.exportCore")) {
+                CoreExport.export(model, groups, certificates::replacedName, System.out);
+            }
             if (Boolean.getBoolean("deltacheck.debug")) {
                 if (certificates.environmentReason != null) {
                     System.out.println("DC_FALLBACK " + certificates.environmentReason);
