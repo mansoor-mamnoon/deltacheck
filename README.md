@@ -68,10 +68,11 @@ Inputs use TLC INIT and NEXT with state invariants, optional state CONSTRAINTs a
 The historical-revision extension now includes pinned MongoDB, FLASH, and TiDB protocol
 revision series, with provenance and replay instructions in
 [Historical replay and provenance](specs/HISTORICAL_REPLAY.md). The MongoDB vote-guard
-edit and FLASH cache-coherence change have paired measurements; MongoDB's bounded
-reachable state and edge sets were independently matched against stock TLC. FLASH acts
-as a no-semantic-change control. TiDB's three-revision series is implemented, but its
-full independent validation and paired performance analysis are still in progress.
+edit, FLASH cache-coherence change and TiDB's three-revision series all have paired
+measurements, and their bounded reachable state and edge sets were independently matched
+against stock TLC ([results/historical](results/historical/)). FLASH acts as a
+no-semantic-change control, and TiDB is the adverse case in which edits rewrite the main
+actions.
 
 Additional bounded checks exercise target-predicate factoring, including shrink,
 re-expansion, and predicate edits. The bounded TLA+ model explored 16,384 cases and
