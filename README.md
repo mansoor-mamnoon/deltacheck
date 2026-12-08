@@ -151,11 +151,15 @@ Each writes its archived outputs under `results/`, and `paper` regenerates
 
 ### Before submission
 
-All evidence in the manuscript is regenerated from `results/` by
-`./scripts/reproduce-oopsla.sh paper`. What remains is outside the artifact:
-independent human review of the proofs, code and measurements, an anonymized artifact
-archive with a DOI, and author-approved AI-assistance disclosure. The OOPSLA 2027 Round 2
-deadline is 7 April 2027 (AoE).
+Artifact-evaluation instructions are in [ARTIFACT.md](ARTIFACT.md).
+`./scripts/package-artifact.sh` builds `dist/deltacheck-artifact.tar.gz`, an
+anonymized archive of the committed tree. The archive is tested: it builds, passes the
+smoke test, checks the Lean proofs and regenerates the paper with no placeholders. Three
+steps remain for the authors, because they cannot be done from this repository: upload
+that archive (for example to Zenodo) to obtain a DOI for the data-availability
+statement, review the proofs, code and measurements independently, and approve the
+generative-AI disclosure in the manuscript. The OOPSLA 2027 Round 2 deadline is
+7 April 2027 (AoE).
 
 Acceptance at any venue depends on external peer review. This repository can only
 make the evidence complete and reproducible.
