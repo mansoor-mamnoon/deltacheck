@@ -1,53 +1,49 @@
 # Speaker notes
 
-## 1. Research question
+## 1. Title
 
-Explain that the experiment checks revisions of a TLA+ model. Finiteness comes from the configured model. Every search completes its reachable closure, with no depth bound within the selected universe. Introduce the report as a reproducible local study with public upstream models and mostly controlled edits.
+The question is not only whether incremental checking can be sound, but whether it pays on real specification histories.
 
-## 2. Two kinds of validity
+## 2. The problem
 
-Use early commit in two-phase commit. Actions for prepare or receipt still have the same semantics if their definitions and constants are unchanged. The revised commit guard can change which states enter the graph. Some states also lose their last path if the coordinator abort action is removed. Our experiment includes both effects and checks a state invariant expressing agreement.
+Every commit to a TLA+ specification triggers a full TLC run. Most of the state space and most action evaluations repeat the previous run. The talk asks which work survives an edit, how to reuse it soundly, and what reuse buys in practice.
 
-## 3. Prior art and contribution boundary
+## 3. Separate what an edit can affect
 
-ISSE already stores transition computations across versions, with Java code changes and matching of dynamically allocated program states. PINS has grouped actions, projected input and copy dependencies. Remix uses granularity and conformance to scale verification of implementations. Specula uses generated specifications and checking workflows. In Apalache the inspected incremental SMT context supports stack-level reuse while executing symbolic checks. The narrow question is the implementation, certainty and profitability of crossing a TLA+ revision boundary with projected action results.
+The key move is to stop treating "the action" as the unit of reuse. Effect rows, guards, target restrictions, filtered rows and the reachable graph each have their own validity condition. Each carries a certificate computed from resolved source text, so a renamed action keeps its table and an edited helper invalidates every caller.
 
-## 4. Formal model
+## 4. The reuse rule
 
-Start with the empty set and repeatedly add initial states and all action successors. Finiteness gives closure if evaluation terminates. Safety is the universal state predicate over the closed set. Two checkers can return distinct valid traces if there are multiple paths or violated states. Explicit self-edges belong to graph comparison. TLC prints a state label for the external oracle, while Java checks complete TLC values after hashing.
+If an action reads only R and copies C, two states that agree on R have the same successors up to the copied slots. Soundness depends entirely on R and C being right, which motivates the next slide.
 
-## 5. Revision certification
+## 5. Four independent checks
 
-An action might call a helper whose text changed without any edits to the action itself. SANY supplies the resolved dependency, and comparing its source slice triggers invalidation. Include configured constants conservatively, regardless of whether a specific group uses them. The accepted standard operators come from a pinned implementation. Point out the scope restrictions in the paper and show how a Next form that cannot be split falls back to native TLC partitions.
+The Lean proofs cover the algorithms and the analysis on a core. Translation validation connects them to the Java code on every input: all keys Java actually uses pass a check proved to imply soundness. Differential testing compares complete state and edge sets with stock TLC, and fault injection shows that the tests catch planted bugs. Mention that testing and the formalization each found a real bug.
 
-## 6. Projection proof
+## 6. What real edits look like
 
-If an action has an unconditional copy clause for y, the output field must equal the input field. It can be omitted from the memo key unless the remaining action observes it somewhere else. Scan the rest for state reads, conservatively including prime mentions. The proof compares possible residual outputs at states agreeing on the key. A disabled action has zero residuals. A nondeterministic action keeps every residual. This transformation changes evaluation cost and never discards concrete reached states.
+Most commits change no action certificate at all. Guard-only edits, the case the most sophisticated mechanism targets, are rare. This predicts that simple reuse captures most of the benefit.
 
-## 7. Graph repair proof
+## 7. Mined histories
 
-A naive incoming-edge counter can keep a cycle even if its only root path disappeared. A retained witness must begin at a current root and proceed through already retained parents. Induct on parent order. The seeds include all new roots and are a subset of the true revised reachable set. Completing closure from the seeds gives exactly the reference set. A previously dropped state can be rediscovered through a surviving alternate path. The algorithm still reads reachable adjacency rows on an ordinary changed revision.
+Retention gives about 1.3× over a fresh run of the same checker, with a confidence interval clearly above one. A trivial graph-reuse baseline captures nearly all of it. Guard plans cost a few percent. Present this as a finding, not a failure.
 
-## 8. Benchmarks and alternatives
+## 8. Per-sequence picture
 
-Two-phase commit supplies agreement, ring election supplies correctness of the winner, and alternating bit supplies type safety for bounded queues. The latter cannot establish end-to-end delivery. The historical pair removes a dead program-label option from TypeOK. Label the remaining edits controlled. The experiment travels through additions, removals and restorations. All variants use the same evaluator and exact-state representation. Fresh projected caching receives the within-run memoization benefit while forfeiting cross-revision retention.
+The distribution is skewed: a minority of sequences give the large ratios.
 
-## 9. Validation
+## 9. Against stock TLC
 
-Stock TLC and the experimental verifier share SANY and the evaluator, while the stock process has its own traversal and storage. The verifier compares full labels and edges and checks label uniqueness. With an unsafe configuration, TLC diagnoses the verdict first, and an invariant-free replay exports the complete graph. The bounded TLA+ model tests the graph lemma against a separate synchronous fixed-point calculation. The targeted regression is a case where total state counts agreed while edges differed, exposing global interned definition indexes.
+This is the honest comparison. Most of the advantage over stock TLC comes from the engine; the persistent store adds an amount indistinguishable from zero across processes. Do not quote the resident 6.7× as the headline.
 
-## 10. Reading the results
+## 10. At scale
 
-Use the left panel for cumulative pipeline ratios. Right of one favors the reuse method. Each horizontal interval bootstraps paired repetitions of that workload. The right panel reports evaluator calls as a share of fresh search. It can move independently of elapsed time because parsing, invariant checks, matching and reconstructing outputs all consume time. Refer to the paper and raw measurements for per-revision times, wall-clock including JVM launch and resident set size.
+Invariant-only edits are the clear win: seconds instead of minutes. For the large guard edit, interning makes the run fit in memory, and the re-check evaluates no action, yet a fresh projected run is faster because lookups and exact storage dominate.
 
-## 11. Ablations
+## 11. Where reuse does not pay
 
-Fresh exact tables have little reuse because a group is enumerated once for each exact state. They test overhead. Fresh projected tables instead hit across distinct states in the same run. Compare FreshProj with Proj before attributing speedup to revision reuse. Rows versus Repair tests adding witness-derived seed retention. Combined also adds projected reuse when row lookup cannot answer. The memory cap applies to key count. Different keys can store differently sized outcomes.
+List the negative results plainly: TiDB, the large guard edit, cross-process persistence, cold-run cost and the lack of parallelism.
 
-## 12. Historical protocol fixes
+## 12. Takeaways
 
-These are real upstream edits, replayed from pinned commits and matched against stock TLC. On MongoDB the vote-guard fix leaves every action group's effect table valid, so the revised model is re-checked with no action evaluation. FLASH is a control whose bounded graph does not change. TiDB is the adverse case: its commits rewrite the main actions, so little can be reused, and multi-worker stock TLC wins. Ratios are medians of paired repetitions on one workstation that was in interactive use.
-
-## 13. Limits and next result
-
-The manuscript is a research report. The mined and historical results answer the earlier open question about real histories: reuse tracks how much of the certified state an edit leaves intact, not the size of the diff. The next experiment prices disk serialization and subsequent calls from separate CI processes. The work requires human review and course permission where applicable. Disclose AI assistance when presenting the work.
+Reuse can be made provably sound and validated against the implementation. Real edits make the cheap mechanism the important one. Next steps are parallel search and a larger benchmark of real edit histories. Read the AI-assistance disclosure.
