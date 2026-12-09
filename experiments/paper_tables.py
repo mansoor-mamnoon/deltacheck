@@ -5,6 +5,7 @@ results/mined/summary.json and results/validation/summary.json. Outputs go to pa
 """
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -284,6 +285,48 @@ def main():
                     numbers.append(macro(f"{prefix}CommitChild", f"{r['wall_s']:.1f}"))
                     persist = r["revisions"][0].get("persist") or {}
                     numbers.append(macro(f"{prefix}CommitIo", f"{persist.get('io_ms', 0) / 1000:.1f}"))
+    # SERVER-47430 profiles, from the DC_PROFILE / DC_SEQUENCE / DC_INTERNED lines of the runs.
+    def dc_lines(name, tag):
+        path = RESULTS / "large" / name
+        if not path.exists():
+            return []
+        return [json.loads(line.split(" ", 1)[1]) for line in path.read_text().splitlines()
+                if line.startswith(tag + " ")]
+    resident_profile = dc_lines("mongo-server47430-interned-resident.log", "DC_PROFILE")
+    resident_sequence = dc_lines("mongo-server47430-interned-resident.log", "DC_SEQUENCE")
+    cold_profile = dc_lines("mongo-server47430-cold-fresh_projected-interned.log", "DC_PROFILE")
+    cold_sequence = dc_lines("mongo-server47430-cold-fresh_projected-interned.log", "DC_SEQUENCE")
+    interned = dc_lines("mongo-server47430-interned-resident.log", "DC_INTERNED")
+    if len(resident_profile) == 2 and cold_profile and len(resident_sequence) == 2 and cold_sequence:
+        child, cold = resident_profile[1], cold_profile[0]
+        numbers.append(macro("LargeMongoLookupRetained", f"{child['lookup_ms'] / 1000:.0f}"))
+        numbers.append(macro("LargeMongoLookupCold", f"{cold['lookup_ms'] / 1000:.0f}"))
+        numbers.append(macro("LargeMongoStoreRetained", f"{child['store_ms'] / 1000:.0f}"))
+        numbers.append(macro("LargeMongoStoreCold", f"{cold['store_ms'] / 1000:.0f}"))
+        numbers.append(macro("LargeMongoEffectCold", f"{cold['effect_ms'] / 1000:.0f}"))
+        numbers.append(macro("LargeMongoEntriesRetained", f"{resident_sequence[1]['entries'] / 1e6:.1f}"))
+        numbers.append(macro("LargeMongoEntriesCold", f"{cold_sequence[0]['entries'] / 1e6:.1f}"))
+        numbers.append(macro("LargeMongoParentStoreGb", f"{resident_sequence[0]['store_bytes'] / 1e9:.1f}"))
+        child_s = resident_sequence[1]["total_ms"] / 1000
+        stock = {r["runner"]: r for r in large.get("mongo-server47430", [])
+                 if r["runner"].startswith("stock") and r["revision"] == 1}
+        if "stock-tlc-1" in stock and "stock-tlc-8" in stock:
+            numbers.append(macro("LargeMongoVsTLCOne", f"{stock['stock-tlc-1']['wall_s'] / child_s:.1f}"))
+            numbers.append(macro("LargeMongoVsTLCEight", f"{child_s / stock['stock-tlc-8']['wall_s']:.1f}"))
+    if interned:
+        numbers.append(macro("LargeMongoInternedValues", thousands(interned[-1]["values"])))
+    # Huang: the largest ratio against stock TLC, and the commit-workflow ratio without it.
+    mined_summary = load(RESULTS / "mined" / "summary.json")
+    if mined_summary:
+        sequences = mined_summary["sequences"]
+        huang = sequences.get("examples/Huang/Huang", {}).get("warm_ms", {})
+        if huang:
+            numbers.append(macro("MinedHuangColdVsStock", f"{huang['stock_tlc'] / huang['full_commit']:.2f}"))
+            numbers.append(macro("MinedHuangCommitVsStock", f"{huang['stock_tlc'] / huang['projected_commit']:.2f}"))
+            ratios = [v["warm_ms"]["stock_tlc"] / v["warm_ms"]["projected_commit"]
+                      for k, v in sequences.items() if "Huang" not in k]
+            numbers.append(macro("MinedCommitWorkflowVsStockTlcNoHuang",
+                                 f"{math.exp(sum(map(math.log, ratios)) / len(ratios)):.2f}"))
     moverange = load(RESULTS / "large" / "moverange-head.json")
     if moverange:
         numbers.append(macro("LargeMoveRangeStates", thousands(moverange["deltacheck_full"]["states"])))
