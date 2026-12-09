@@ -1,10 +1,27 @@
 {
   "inputs": 428,
   "export_timeouts": [],
-  "distinct_actions_checked": 317,
-  "passed": 317,
+  "distinct_actions_checked": 366,
+  "passed": 366,
   "failed": 0,
   "failures": [],
+  "by_kind": {
+    "whole": {
+      "checked": 317,
+      "passed": 317,
+      "failed": 0
+    },
+    "plan": {
+      "checked": 44,
+      "passed": 44,
+      "failed": 0
+    },
+    "filtered": {
+      "checked": 5,
+      "passed": 5,
+      "failed": 0
+    }
+  },
   "skipped_outside_core": {
     "$SquareAct": 1
   },
