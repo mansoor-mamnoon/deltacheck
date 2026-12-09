@@ -14,7 +14,7 @@ for m in (a, b):
     print(m["label"], m["model"], m["cpu"], int(m["memory_bytes"]) // 2**30, "GiB", m["java"], m.get("commit"))
 # Both machines must time the same checker; mined_eval also records a digest of its sources.
 import glob
-digests = {json.load(open(f))["checker"] for f in glob.glob("results/split/*/mined/timing-manifest-*.json")}
+digests = {json.dumps(json.load(open(f))["checker"]) for f in glob.glob("results/split/*/mined/timing-manifest-*.json")}
 if len(digests) != 1:
     raise SystemExit(f"Machines timed different checker sources: {sorted(digests)}")
 EOF
@@ -22,6 +22,17 @@ merged=.work/mined-merged
 rm -rf "$merged" && mkdir -p "$merged"
 cp results/split/*/mined/* "$merged/"
 cp .work/mined-eval/correctness*.json "$merged/" 2> /dev/null || true
+# Keep repetitions 0..REPEATS-1 of every workload on both machines (the same rule for all).
+REPEATS=${REPEATS:-3}
+python3 - "$merged" "$REPEATS" <<'EOF2'
+import json, pathlib, sys
+merged, keep = pathlib.Path(sys.argv[1]), int(sys.argv[2])
+for path in merged.glob("timings-*.jsonl"):
+    rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    kept = [r for r in rows if r["repeat"] < keep]
+    path.write_text("".join(json.dumps(r) + "\n" for r in kept))
+    print(path.name, len(rows), "->", len(kept), "rows")
+EOF2
 for role in A B; do
     for dir in results/split/$role/historical/*/; do
         model=$(basename "$dir")

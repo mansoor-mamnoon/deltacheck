@@ -95,6 +95,18 @@ def main():
                              env=dict(os.environ, LEAN_PATH=str(LEAN_DIR)), capture_output=True, text=True)
     verdicts = checked.stdout.splitlines()
     failures = [v for v in verdicts if v.startswith(("FAIL", "ERROR"))]
+
+    def kind(name):
+        # Whole-action keys carry the bare group name; plan effects and filtered rows are prefixed.
+        group = name.split("::", 1)[-1]
+        return group.split(":", 1)[0] if group.startswith(("plan:", "filtered:")) else "whole"
+    by_kind = {k: {"checked": 0, "passed": 0, "failed": 0} for k in ("whole", "plan", "filtered")}
+    for line in lines:
+        by_kind[kind(line.split(" ", 2)[1])]["checked"] += 1
+    for verdict in verdicts:
+        parts = verdict.split(" ")
+        if parts[0] in ("PASS", "FAIL") and len(parts) > 1:
+            by_kind[kind(parts[1])]["passed" if parts[0] == "PASS" else "failed"] += 1
     summary = {
         "inputs": inputs,
         "export_timeouts": failed_exports,
@@ -102,6 +114,7 @@ def main():
         "passed": sum(v.startswith("PASS") for v in verdicts),
         "failed": len(failures),
         "failures": failures[:50],
+        "by_kind": by_kind,
         "skipped_outside_core": dict(skipped.most_common()),
         "mutant": args.mutant,
         "keys_changed_by_mutant": changed,

@@ -17,8 +17,8 @@ reverts.
 | Differential suite | 152 revisions in 17 series × 12 modes (incl. graph reuse and adaptive) agree with stock TLC on states, edges and verdicts |
 | Java ↔ Lean | Translation validation: every certified whole-action key Java uses on 428 suite and mined revisions (317 distinct) passes a Lean check proved to imply projectability (`Core.projectable_of_check`); planted analysis bugs are rejected ([tests/translation_validate.py](tests/translation_validate.py)) |
 | Fault injection | 15 of 16 mutants killed; the survivor is believed equivalent |
-| Mined histories | 53 sequences (221 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC. 63% of groups certified; 81 of 168 re-checks need no action evaluation; retention 1.31× fresh projection by geometric mean (up to 7.38×) ([results/mined](results/mined/)) |
-| MongoDB SERVER-47430 (reduced) | Revised model checked with 0 action evaluations; re-check 2.54× fresh projection (same engine) |
+| Mined histories | 54 sequences (224 revisions) from TLA+ Examples and PingCAP, all validated against stock TLC; 13 variants × 3 repetitions on one M2 Pro. 56% of groups certified; 81 of 170 re-checks need no action evaluation; retention 1.29× fresh projection by geometric mean (95% CI 1.16–1.46, up to 6.64×). Commit workflow 1.16× stock TLC, but cold DeltaCheck is already 1.14×: across processes the store adds 1.02× (CI 0.98–1.08). Graph reuse captures nearly all of retention (projected vs. graph 1.03×); guard plans 0.97×, other ablations ≈1.00× ([results/mined](results/mined/)) |
+| MongoDB SERVER-47430 (reduced) | Revised model checked with 0 action evaluations; re-check 1.79× fresh projection (same engine) |
 | TiDB, FLASH | Adverse case and control: reuse does not pay when edits rewrite the main actions |
 | Scale | Exact compact state store: MongoDB MoveRange at its committed configuration, unreduced (8,497,872 states), matches stock TLC's count. SERVER-45853 (371,368 states, invariant-only edit): child re-check 5.4 s with graph reuse/`auto` vs 108 s stock TLC (1 worker) and 37 s (8 workers); retained projection 33 s. SERVER-47430 at its committed configuration (22.0M / 14.4M states): stock TLC 2,780 s / 2,065 s (1 worker), 640 s / 512 s (8 workers). With object tables DeltaCheck exhausted 16 GiB; with interned tables it completes (6.5 GiB peak, same state counts), and the guard-only child re-check evaluates no action: 1,100 s vs 2,065 s (TLC, 1 worker) and 512 s (TLC, 8 workers), but a cold fresh-projected child run is faster (935 s) than the retained one, so at this scale projection pays (full traversal: 2,004 s) and retention does not ([results/large](results/large/)) |
 | Resident TLC | Not a sound baseline: a second in-process TLC run reuses the first revision ([experiments/resident_tlc](experiments/resident_tlc/README.md)) |
@@ -26,7 +26,7 @@ reverts.
 
 Acceptance at any venue is decided by peer review.
 
-The final timing campaign can be split across two machines: see [SPLIT.md](SPLIT.md).
+The final timing campaign was run in two halves ([SPLIT.md](SPLIT.md)), both on the same machine, and merged with `scripts/merge-split.sh`.
 
 Earlier technical-report material (630 timing runs on controlled sequences) remains
 available:

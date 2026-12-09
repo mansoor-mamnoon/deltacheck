@@ -1,0 +1,10 @@
+{
+  "label": "A",
+  "model": "Mac14,9",
+  "cpu": "Apple M2 Pro",
+  "cores": "12",
+  "memory_bytes": "17179869184",
+  "os": "macOS-26.0-arm64-arm-64bit",
+  "java": "openjdk version \"21.0.3\" 2024-04-16 LTS",
+  "commit": "471eb0fce9da41b144efbdcdb1c6200f86029f50"
+}
