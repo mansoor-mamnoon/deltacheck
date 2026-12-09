@@ -245,6 +245,12 @@ def main():
         numbers.append(macro("EditsAllBound", counts.get("bound or constraint edit", 0)))
         numbers.append(macro("EditsAllRevert", counts.get("revert to an earlier revision", 0)))
         numbers.append(macro("EditsAllRename", counts.get("rename only", 0)))
+        unchanged = sum(counts.get(c, 0) for c in ("no semantic change to certified objects",
+                                                    "invariant-only edit", "revert to an earlier revision"))
+        numbers.append(macro("EditsAllNoActionChange", unchanged))
+        numbers.append(macro("EditsAllInside", len(all_edits) - counts.get("outside certified fragment", 0)))
+        numbers.append(macro("EditsAllOutside", counts.get("outside certified fragment", 0)))
+        numbers.append(macro("EditsAllAction", counts.get("action edited", 0) + counts.get("actions added or removed", 0)))
         corpus_counts = Counter(e["class"] for e in corpus_edits)
         numbers.append(macro("EditsCorpusNoChange", corpus_counts.get("no semantic change to certified objects", 0)))
         numbers.append(macro("EditsCorpusAction", corpus_counts.get("action edited", 0)))
