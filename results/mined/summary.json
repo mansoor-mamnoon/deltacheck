@@ -147,6 +147,48 @@
       "slower": 14,
       "evaluation_geomean": 3.3569695320317585
     },
+    "Cold DeltaCheck vs. stock TLC": {
+      "baseline": "stock_tlc",
+      "candidate": "full_commit",
+      "sequences": 54,
+      "geomean": 1.1366893760736367,
+      "geomean_ci95": [
+        1.0312816988346933,
+        1.2881180411414248
+      ],
+      "median": 1.0480187003528263,
+      "by_size": {
+        "small (<10k states)": {
+          "sequences": 44,
+          "geomean": 1.0862088305403916,
+          "geomean_ci95": [
+            1.0269791101592538,
+            1.193987578525218
+          ]
+        },
+        "medium (10k-100k)": {
+          "sequences": 6,
+          "geomean": 1.828431969977279,
+          "geomean_ci95": [
+            1.0042045767808523,
+            3.5054797762174426
+          ]
+        },
+        "large (>=100k)": {
+          "sequences": 4,
+          "geomean": 0.9183315022723619,
+          "geomean_ci95": [
+            0.8537864784254948,
+            1.0317907070399774
+          ]
+        }
+      },
+      "min": 0.8441847642511039,
+      "max": 6.7471795913731425,
+      "faster": 26,
+      "slower": 8,
+      "evaluation_geomean": null
+    },
     "Graph reuse vs. full": {
       "baseline": "full",
       "candidate": "graph",

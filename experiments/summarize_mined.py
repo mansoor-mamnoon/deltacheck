@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPARISONS = (
     ("Commit workflow vs. stock TLC", "stock_tlc", "projected_commit"),
     ("Commit workflow vs. cold DeltaCheck", "full_commit", "projected_commit"),
+    ("Cold DeltaCheck vs. stock TLC", "stock_tlc", "full_commit"),
     ("Graph reuse vs. full", "full", "graph"),
     ("Adaptive vs. fresh projection", "fresh_projected", "auto"),
     ("Adaptive vs. full", "full", "auto"),
