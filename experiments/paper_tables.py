@@ -306,8 +306,11 @@ def main():
         numbers.append(macro("TranslationChecked", translation["distinct_actions_checked"]))
         numbers.append(macro("TranslationPassed", translation["passed"]))
         numbers.append(macro("TranslationSkipped", sum(translation["skipped_outside_core"].values())))
+        for kind, tag in (("whole", "Whole"), ("plan", "Plan"), ("filtered", "Filtered")):
+            numbers.append(macro(f"Translation{tag}Checked", translation.get("by_kind", {}).get(kind, {}).get("checked", "??")))
         for mutant, tag in (("drop-read", "DropRead"), ("extra-copy", "ExtraCopy"),
-                            ("primed-copy-not-read", "PrimedCopy"), ("ignore-overrides", "IgnoreOverrides")):
+                            ("primed-copy-not-read", "PrimedCopy"), ("ignore-overrides", "IgnoreOverrides"),
+                            ("filtered-without-predicate-reads", "FilteredReads")):
             result = load(RESULTS / "validation" / f"translation-{mutant}.json")
             if result:
                 numbers.append(macro(f"Translation{tag}Failed", result["failed"]))

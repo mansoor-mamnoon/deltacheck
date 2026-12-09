@@ -19,9 +19,9 @@ Branch `oopsla/submission` (merged into `main`), 8 December 2026.
 - **Proofs:** Lean 4 (core only, axioms `propext`/`Quot.sound`): the reuse theorems, and for a
   TLA+ action core, soundness of the read/copy analysis and of certificates
   ([theory/lean](theory/lean/README.md)).
-- **Java ↔ Lean:** translation validation. On 428 suite and mined revisions, all 317 distinct
-  certified whole-action keys pass a Lean check proved to imply projectability; 1 action is
-  outside the core. Read/copy mutants are rejected statically.
+- **Java ↔ Lean:** translation validation. On 428 suite and mined revisions, all 366 distinct
+  certified keys (317 whole-action, 44 plan-effect, 5 filtered-row) pass a Lean check proved to
+  imply projectability; 1 action is outside the core. Read/copy mutants are rejected statically.
 - **Soundness testing:** 152 controlled revisions in 17 series × 12 modes agree with stock TLC on
   complete state sets, edge sets and verdicts, in one JVM and with one JVM per revision. 16 of
   17 mutants are killed; the survivor is believed equivalent. Testing and formalization each

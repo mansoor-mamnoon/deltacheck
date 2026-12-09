@@ -1,18 +1,22 @@
 {
   "inputs": 428,
   "export_timeouts": [],
-  "distinct_actions_checked": 317,
-  "passed": 91,
-  "failed": 226,
+  "distinct_actions_checked": 366,
+  "passed": 123,
+  "failed": 243,
   "failures": [
     "FAIL suite/primed-input/0/Primed::Chain missing-reads=[z] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/primed-input/0/Primed::Planned missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/0/Witness::Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/0/Witness::plan:Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/10/Witness::BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/10/Witness::plan:BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/11/Witness::BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/11/Witness::plan:BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/2/Witness::Step missing-reads=[z] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/3/Witness::Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/5/Witness::Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/5/Witness::plan:Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/6/Witness::Step missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL suite/witnesses-input/7/Witness::BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL mined/examples/specifications__Chameneos__Chameneos/000-45a020523c/Chameneos.tla::Next#0 missing-reads=[numMeetings] extra-copies=[] dropped-copies-not-read=[]",
@@ -50,16 +54,29 @@
     "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/000-ff820b37b2/MCFlashWithMutex.tla::ABS_NI_Remote_GetX_PutX_src_dst missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/000-ff820b37b2/MCFlashWithMutex.tla::ABS_NI_InvAck missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
     "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/001-c64a8d49cd/MCFlashWithMutex.tla::Next#2 missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
-    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/001-c64a8d49cd/MCFlashWithMutex.tla::Next#4 missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
-    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/002-5c772c170e/MCFlashWithMutex.tla::System missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
-    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/002-5c772c170e/MCFlashWithMutex.tla::Environment missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
-    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/003-65b18dc1bc/MCFlashWithMutex.tla::System missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]",
-    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/003-65b18dc1bc/MCFlashWithMutex.tla::Environment missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]"
+    "FAIL mined/examples/specifications__FlashProtocol__MCFlashWithMutex/001-c64a8d49cd/MCFlashWithMutex.tla::Next#4 missing-reads=[Home] extra-copies=[] dropped-copies-not-read=[]"
   ],
+  "by_kind": {
+    "whole": {
+      "checked": 317,
+      "passed": 91,
+      "failed": 226
+    },
+    "plan": {
+      "checked": 44,
+      "passed": 27,
+      "failed": 17
+    },
+    "filtered": {
+      "checked": 5,
+      "passed": 5,
+      "failed": 0
+    }
+  },
   "skipped_outside_core": {
     "$SquareAct": 1
   },
   "mutant": "drop-read",
-  "keys_changed_by_mutant": 226,
+  "keys_changed_by_mutant": 243,
   "theorem": "DeltaCheck.Core.projectable_of_check"
 }

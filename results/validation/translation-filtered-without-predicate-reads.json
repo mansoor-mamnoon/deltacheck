@@ -1,0 +1,37 @@
+{
+  "inputs": 428,
+  "export_timeouts": [],
+  "distinct_actions_checked": 366,
+  "passed": 361,
+  "failed": 5,
+  "failures": [
+    "FAIL suite/bounds-input/0/Fixture::filtered:BoundStep missing-reads=[y] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/bounds-input/0/Fixture::filtered:BoundToggle missing-reads=[x] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/10/Witness::filtered:BoundStep missing-reads=[z] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/11/Witness::filtered:BoundStep missing-reads=[z] extra-copies=[] dropped-copies-not-read=[]",
+    "FAIL suite/witnesses-input/7/Witness::filtered:BoundStep missing-reads=[z] extra-copies=[] dropped-copies-not-read=[]"
+  ],
+  "by_kind": {
+    "whole": {
+      "checked": 317,
+      "passed": 317,
+      "failed": 0
+    },
+    "plan": {
+      "checked": 44,
+      "passed": 44,
+      "failed": 0
+    },
+    "filtered": {
+      "checked": 5,
+      "passed": 0,
+      "failed": 5
+    }
+  },
+  "skipped_outside_core": {
+    "$SquareAct": 1
+  },
+  "mutant": "filtered-without-predicate-reads",
+  "keys_changed_by_mutant": 5,
+  "theorem": "DeltaCheck.Core.projectable_of_check"
+}
