@@ -217,10 +217,10 @@ We also compare with stock TLC when both checkers start a new JVM for each revis
 \subsection{Published configurations}
 \label{sec:scale}
 
-\Cref{tab:large} reports two MongoDB edits at the configurations published with them, without symmetry reduction. Each mode ran once; the deterministic evaluation counts agree with the timings. Exact state identity costs time: on MongoDB's MoveRange specification (\LargeMoveRangeStates{} states), DeltaCheck's full search takes \LargeMoveRangeSeconds\,s against \LargeMoveRangeTLCOne\,s for single-worker TLC.
+\Cref{tab:large} reports two MongoDB edits at the configurations published with them, without symmetry reduction. The two SERVER-47430 runs that compare retained and fresh tables ran \LargeMongoRuns{} times each; every other mode ran once, and the deterministic evaluation counts agree with the timings. Exact state identity costs time: on MongoDB's MoveRange specification (\LargeMoveRangeStates{} states), DeltaCheck's full search takes \LargeMoveRangeSeconds\,s against \LargeMoveRangeTLCOne\,s for single-worker TLC.
 
 \begin{table}[t]
-\caption{MongoDB edits at published configurations (one run per mode, one M2 Pro). Seconds for the re-check after the edit; ``cold'' checks the revised specification alone in a fresh process.}
+\caption{MongoDB edits at published configurations (one M2 Pro). Seconds for the re-check after the edit; ``cold'' checks the revised specification alone in a fresh process. $^\ast$Median of \LargeMongoRuns{} runs; other rows one run.}
 \label{tab:large}
 \centering
 \small
@@ -234,8 +234,8 @@ SERVER-45853 (invariants only) & Stock TLC, 1 / 8 workers & \LargeRaftTLCOneChil
  & DeltaCheck, graph reuse & \LargeRaftGraphChild & \LargeRaftGraphChildEvals\\
 \midrule
 SERVER-47430 (guard edit) & Stock TLC, 1 / 8 workers & \LargeMongoTLCOneChild{} / \LargeMongoTLCEightChild & n/a\\
-\LargeMongoStates{} states & DeltaCheck, retained tables & \LargeMongoProjectedChild & \LargeMongoProjectedChildEvals\\
- & DeltaCheck, fresh tables (cold) & \LargeMongoColdFreshProjectedChild & \LargeMongoColdFreshProjectedChildEvals\\
+\LargeMongoStates{} states & DeltaCheck, retained tables$^\ast$ & \LargeMongoRetainedMedian & \LargeMongoProjectedChildEvals\\
+ & DeltaCheck, fresh tables (cold)$^\ast$ & \LargeMongoFreshMedian & \LargeMongoColdFreshProjectedChildEvals\\
  & DeltaCheck, full search (cold) & \LargeMongoColdFullChild & \LargeMongoColdFullChildEvals\\
 \bottomrule
 \end{tabular}
@@ -243,7 +243,7 @@ SERVER-47430 (guard edit) & Stock TLC, 1 / 8 workers & \LargeMongoTLCOneChild{} 
 
 SERVER-45853 enables two more invariants on RaftMongo and changes no action, so graph reuse applies. In a running process it re-checks the revision in \LargeRaftGraphChild\,s, against \LargeRaftTLCOneChild\,s for single-worker TLC and \LargeRaftTLCEightChild\,s for eight workers. Started as a new process per revision with its persistent store, DeltaCheck takes \LargeRaftCommitChild\,s, of which \LargeRaftCommitIo\,s is table input and output. Retained tables alone still reconstruct every successor and take \LargeRaftProjectedChild\,s.
 
-SERVER-47430 at its published configuration has \LargeMongoParentStates{} states before the edit and \LargeMongoStates{} after, and its edit is in a guard, so graph reuse does not apply. With interned tables the run fits in memory (\LargeMongoProjectedRss\,GiB peak). The re-check with retained tables evaluates no action and takes \LargeMongoProjectedChild\,s, \LargeMongoVsTLCOne$\times$ faster than single-worker TLC and \LargeMongoVsTLCEight$\times$ slower than eight-worker TLC. A cold run with fresh tables was faster, at \LargeMongoColdFreshProjectedChild\,s. In its profile, fresh effect evaluations take \LargeMongoEffectCold\,s, because the tables already share most of them within the run. The time goes to table lookups (\LargeMongoLookupCold\,s cold, \LargeMongoLookupRetained\,s retained) and to the exact state store (\LargeMongoStoreCold\,s cold, \LargeMongoStoreRetained\,s retained); the retained tables hold \LargeMongoEntriesRetained\,M entries against \LargeMongoEntriesCold\,M for fresh ones.
+SERVER-47430 at its published configuration has \LargeMongoParentStates{} states before the edit and \LargeMongoStates{} after, and its edit is in a guard, so graph reuse does not apply. With interned tables the run fits in memory (\LargeMongoProjectedRss\,GiB peak). We ran the retained and the fresh re-check \LargeMongoRuns{} times each. The re-check with retained tables evaluates no action and takes a median of \LargeMongoRetainedMedian\,s (range \LargeMongoRetainedRange\,s), between single-worker TLC (\LargeMongoTLCOneChild\,s) and eight-worker TLC (\LargeMongoTLCEightChild\,s). A cold run with fresh tables was faster in every run, with a median of \LargeMongoFreshMedian\,s (range \LargeMongoFreshRange\,s). In the profile of the first runs, fresh effect evaluations take \LargeMongoEffectCold\,s, because the tables already share most of them within the run. The time goes to table lookups (\LargeMongoLookupCold\,s cold, \LargeMongoLookupRetained\,s retained) and to the exact state store (\LargeMongoStoreCold\,s cold, \LargeMongoStoreRetained\,s retained); the retained tables hold \LargeMongoEntriesRetained\,M entries against \LargeMongoEntriesCold\,M for fresh ones.
 
 \section{Related work}
 \label{sec:related}
@@ -274,7 +274,7 @@ DeltaCheck & Reachable graph, action tables & TLA+ revisions & Certificates & Le
 \section{Limitations}
 \label{sec:limitations}
 
-We did not prove the Java compiler correct. Translation validation covers the read and copy sets of every key we used; how the checker combines guards, witnesses and bounds is covered by the algorithm-level theorems and by testing. SANY's name resolution and TLC's evaluator are trusted by both DeltaCheck and the stock TLC oracle. DeltaCheck checks invariants only; we did not measure liveness checking or symmetry reduction, and the mined configurations were normalized to drop them, so our graphs are larger than what an upstream run with symmetry explores. The timed corpus has \MinedSequences{} sequences of small and medium models, timed \MinedRepeat{} times each on one laptop that was not idle. The partial-edit result rests on \MinedPartial{} revisions from \MinedPartialSequences{} sequences of small specifications. The published configurations ran once per mode, and only SERVER-47430 gives a partial edit at full size, where per-action tables did not pay. DeltaCheck's search is single-threaded, and we did not compare it with a parallel version.
+We did not prove the Java compiler correct. Translation validation covers the read and copy sets of every key we used; how the checker combines guards, witnesses and bounds is covered by the algorithm-level theorems and by testing. SANY's name resolution and TLC's evaluator are trusted by both DeltaCheck and the stock TLC oracle. DeltaCheck checks invariants only; we did not measure liveness checking or symmetry reduction, and the mined configurations were normalized to drop them, so our graphs are larger than what an upstream run with symmetry explores. The timed corpus has \MinedSequences{} sequences of small and medium models, timed \MinedRepeat{} times each on one laptop that was not idle. The partial-edit result rests on \MinedPartial{} revisions from \MinedPartialSequences{} sequences of small specifications. Apart from the SERVER-47430 retained and fresh runs, the published configurations ran once per mode, and only SERVER-47430 gives a partial edit at full size, where per-action tables did not pay in any of \LargeMongoRuns{} runs. DeltaCheck's search is single-threaded, and we did not compare it with a parallel version.
 
 \section{Conclusion}
 
