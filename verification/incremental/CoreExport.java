@@ -68,35 +68,115 @@ final class CoreExport {
             if (group.version() == null) {
                 continue;
             }
-            int[] reads = group.witnesses() == null ? group.reads() : group.wholeReads();
-            int[] residual = group.witnesses() == null ? group.residual() : group.wholeResidual();
+            var plan = group.witnesses();
+            // Whole-action key. A planned group's action is the inner conjunction, so its peeled
+            // existentials, calls and LETs are rebuilt around it: their domains and arguments are read.
+            int[] reads = plan == null ? group.reads() : group.wholeReads();
+            int[] residual = plan == null ? group.residual() : group.wholeResidual();
             if (reads == null || residual == null) {
                 out.println("DC_CORE_SKIP " + group.name() + " no-whole-key");
-                continue;
+            } else {
+                exporter.emit(out, group.name(), reads, residual,
+                    () -> plan == null ? exporter.action(group.action().pred, new HashMap<>(), List.of(), 0)
+                        : exporter.wrap(plan.steps(), 0, new HashMap<>(), List.of(), group.action().pred));
             }
-            String term;
-            try {
-                term = exporter.action(group.action().pred, new HashMap<>(), List.of(), 0);
-            } catch (Outside outside) {
-                out.println("DC_CORE_SKIP " + group.name() + " " + outside.getMessage().replace(' ', '_'));
-                continue;
+            // Effect key of a plan: the effect conjuncts, with every peeled key symbol free. Core's
+            // theorem holds in any environment, i.e. for every value of the keys.
+            if (plan != null) {
+                exporter.emit(out, "plan:" + group.name(), group.reads(), group.residual(),
+                    () -> exporter.effect(group.action().pred, plan));
             }
-            var copies = new ArrayList<String>();
-            var written = new java.util.BitSet();
-            for (int slot : residual) {
-                written.set(slot);
+            // Filtered-row key: the transition, restricted to targets satisfying the predicate.
+            if (group.filteredVersion() != null && group.targetPredicate() != null) {
+                exporter.emit(out, "filtered:" + group.name(), group.filteredReads(), group.filteredResidual(),
+                    () -> "(C " + (plan == null ? exporter.action(group.action().pred, new HashMap<>(), List.of(), 0)
+                        : exporter.wrap(plan.steps(), 0, new HashMap<>(), List.of(), group.action().pred))
+                        + " (G " + exporter.expression(group.targetPredicate().pred, true, new HashMap<>(), List.of(), 0)
+                        + "))");
             }
-            for (int slot = 0; slot < exporter.schema.size(); slot++) {
-                if (!written.get(slot)) {
-                    copies.add(exporter.schema.get(slot));
+        }
+    }
+
+    private void emit(PrintStream out, String name, int[] reads, int[] residual, java.util.function.Supplier<String> term) {
+        String text;
+        try {
+            text = term.get();
+        } catch (Outside outside) {
+            out.println("DC_CORE_SKIP " + name + " " + outside.getMessage().replace(' ', '_'));
+            return;
+        }
+        var written = new java.util.BitSet();
+        for (int slot : residual) {
+            written.set(slot);
+        }
+        var copies = new ArrayList<String>();
+        for (int slot = 0; slot < schema.size(); slot++) {
+            if (!written.get(slot)) {
+                copies.add(schema.get(slot));
+            }
+        }
+        var readNames = new ArrayList<String>();
+        for (int slot : reads) {
+            readNames.add(schema.get(slot));
+        }
+        out.println("DC_CORE " + name + " " + list(readNames) + " " + list(copies) + " " + text);
+    }
+
+    /** Rebuilds the layers a plan peeled (existentials, root calls, LETs) around its conjunction. */
+    private String wrap(List<Certificates.Step> steps, int index, Map<SymbolNode, Binding> scope,
+                        List<SymbolNode> binders, SemanticNode body) {
+        if (index == steps.size()) {
+            return action(body, scope, binders, 0);
+        }
+        var step = steps.get(index);
+        if (step instanceof Certificates.Exists exists) {
+            var apply = exists.quantifier();
+            var symbols = apply.getBdedQuantSymbolLists();
+            var bounds = apply.getBdedQuantBounds();
+            var domains = new ArrayList<String>();
+            var inner = new ArrayList<>(binders);
+            for (int i = 0; i < symbols.length; i++) {
+                for (FormalParamNode symbol : symbols[i]) {
+                    domains.add(expression(bounds[i], false, scope, shifted(binders, inner.size() - binders.size()), 0));
+                    inner.add(symbol);
                 }
             }
-            var readNames = new ArrayList<String>();
-            for (int slot : reads) {
-                readNames.add(exporter.schema.get(slot));
+            String result = wrap(steps, index + 1, scope, inner, body);
+            for (int i = domains.size() - 1; i >= 0; i--) {
+                result = "(E " + domains.get(i) + " " + result + ")";
             }
-            out.println("DC_CORE " + group.name() + " " + list(readNames) + " " + list(copies) + " " + term);
+            return result;
         }
+        if (step instanceof Certificates.Apply call) {
+            var inner = new HashMap<>(scope);
+            var params = call.definition().getParams();
+            for (int i = 0; i < params.length; i++) {
+                inner.put(params[i], new Binding(call.arguments().get(i), scope));
+            }
+            return wrap(steps, index + 1, inner, binders, body);
+        }
+        return wrap(steps, index + 1, scope, binders, body);
+    }
+
+    /** The effect conjuncts of a plan (its conjunction without the guards), keys free. */
+    private String effect(SemanticNode body, Certificates.Witnesses plan) {
+        var conjuncts = new ArrayList<ExprOrOpArgNode>();
+        flatten(body, conjuncts);
+        var guards = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+        guards.addAll(plan.guards());
+        var effects = conjuncts.stream().filter(conjunct -> !guards.contains(conjunct)).toArray(ExprOrOpArgNode[]::new);
+        return fold("C", effects, new HashMap<>(), List.copyOf(plan.keys()), 0);
+    }
+
+    private static void flatten(SemanticNode node, List<ExprOrOpArgNode> conjuncts) {
+        if (node instanceof OpApplNode call && (call.getOperator().getName().toString().equals("\\land")
+                || call.getOperator().getName().toString().equals("$ConjList"))) {
+            for (var argument : call.getArgs()) {
+                flatten(argument, conjuncts);
+            }
+            return;
+        }
+        conjuncts.add((ExprOrOpArgNode) node);
     }
 
     private static String list(List<String> names) {
