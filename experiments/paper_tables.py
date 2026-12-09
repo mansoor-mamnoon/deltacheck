@@ -252,6 +252,9 @@ def main():
         numbers.append(macro("EditsAllNoActionChange", unchanged))
         numbers.append(macro("EditsAllInside", len(all_edits) - counts.get("outside certified fragment", 0)))
         numbers.append(macro("EditsAllOutside", counts.get("outside certified fragment", 0)))
+        partial_all = [e for e in all_edits if e["class"] != "outside certified fragment" and e["edit"]["same"] > 0
+                       and sum(e["edit"].get(k, 0) for k in ("changed", "guard_only", "restriction", "added", "removed")) > 0]
+        numbers.append(macro("EditsAllPartial", len(partial_all)))
         acted = counts.get("action edited", 0) + counts.get("actions added or removed", 0)
         numbers.append(macro("EditsAllOther", len(all_edits) - counts.get("outside certified fragment", 0) - unchanged - acted))
         numbers.append(macro("EditsAllAction", counts.get("action edited", 0) + counts.get("actions added or removed", 0)))
@@ -332,6 +335,60 @@ def main():
     if graph_rows:
         numbers.append(macro("MinedGraphReused", sum(1 for r in graph_rows for v in r["revisions"][1:]
                                                      if v.get("reused_graph"))))
+    # Per-revision view of the mined corpus: median over the first three repetitions of each
+    # revision's time. "No graph" revisions are the warm revisions on which graph reuse did not
+    # apply; "partial" revisions keep at least one action group and change, add, remove or
+    # guard-edit at least one other (the case per-action tables target).
+    timing_rows = [json.loads(line) for path in sorted((RESULTS / "mined").glob("timings-*.jsonl"))
+                   for line in path.read_text().splitlines() if line.strip()]
+    timing_rows = [r for r in timing_rows if r.get("repeat", 0) < 3]
+    if timing_rows:
+        import random
+        import statistics
+        times, evals, reused, edits = {}, {}, {}, {}
+        for r in timing_rows:
+            for i, v in enumerate(r["revisions"]):
+                times.setdefault((r["workload"], r["mode"], i), []).append(v["total_ms"])
+                evals[(r["workload"], r["mode"], i)] = v.get("evaluations")
+                if r["mode"] == "graph":
+                    reused[(r["workload"], i)] = v.get("reused_graph")
+                if r["mode"] == "projected":
+                    edits[(r["workload"], i)] = v.get("edit") or {}
+        med = lambda w, m, i: statistics.median(times[(w, m, i)])
+        geo = lambda xs: math.exp(sum(map(math.log, xs)) / len(xs))
+
+        def ci(xs):
+            rng = random.Random(480211)
+            boots = sorted(geo([rng.choice(xs) for _ in xs]) for _ in range(10000))
+            return f"{boots[249]:.2f}--{boots[9749]:.2f}"
+
+        no_graph = [(w, i) for (w, i), flag in reused.items() if i > 0 and flag is False]
+        touched = lambda e: sum(e.get(k, 0) for k in ("changed", "guard_only", "restriction", "added", "removed"))
+        partial = [(w, i) for (w, i) in no_graph if edits[(w, i)].get("same", 0) > 0 and touched(edits[(w, i)]) > 0]
+        numbers.append(macro("MinedGraphApplies", sum(1 for (w, i), f in reused.items() if i > 0 and f)))
+        numbers.append(macro("MinedNoGraph", len(no_graph)))
+        for tag, subset in (("NoGraph", no_graph), ("Partial", partial)):
+            retention = [med(w, "fresh_projected", i) / med(w, "projected", i) for w, i in subset]
+            vs_graph = [med(w, "graph", i) / med(w, "projected", i) for w, i in subset]
+            numbers.append(macro(f"Mined{tag}RetentionGeo", f"{geo(retention):.2f}"))
+            numbers.append(macro(f"Mined{tag}RetentionCi", ci(retention)))
+            numbers.append(macro(f"Mined{tag}VsGraphGeo", f"{geo(vs_graph):.2f}"))
+            numbers.append(macro(f"Mined{tag}VsGraphCi", ci(vs_graph)))
+            numbers.append(macro(f"Mined{tag}RetentionMax", f"{max(retention):.2f}"))
+            fresh_evals = sum(evals[(w, "fresh_projected", i)] for w, i in subset)
+            kept_evals = sum(evals[(w, "projected", i)] for w, i in subset)
+            numbers.append(macro(f"Mined{tag}FreshEvals", thousands(fresh_evals)))
+            numbers.append(macro(f"Mined{tag}KeptEvals", thousands(kept_evals)))
+        numbers.append(macro("MinedPartial", len(partial)))
+        numbers.append(macro("MinedPartialSequences", len({w for w, _ in partial})))
+        for name, tag in (("examples/LoopInvariance/MCQuicksort", "Quicksort"),
+                          ("examples/MisraReachability/MCParReach", "ParReach")):
+            cases = [(w, i) for w, i in partial if w == name]
+            if cases:
+                w, i = max(cases, key=lambda k: med(k[0], "fresh_projected", k[1]) / med(k[0], "projected", k[1]))
+                numbers.append(macro(f"Mined{tag}Retention", f"{med(w, 'fresh_projected', i) / med(w, 'projected', i):.2f}"))
+                numbers.append(macro(f"Mined{tag}FreshEvals", thousands(evals[(w, 'fresh_projected', i)])))
+                numbers.append(macro(f"Mined{tag}KeptEvals", thousands(evals[(w, 'projected', i)])))
     # Huang: the largest ratio against stock TLC, and the commit-workflow ratio without it.
     mined_summary = load(RESULTS / "mined" / "summary.json")
     if mined_summary:
