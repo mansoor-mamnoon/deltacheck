@@ -39,6 +39,21 @@ def main():
         except RuntimeError as error:
             return {"status": "failed", "reason": str(error)[-1500:]}
 
+    if "--repeat" in sys.argv:
+        # Further repetitions of the two runs the retained-versus-fresh comparison rests on:
+        # resident retained projection over parent and child, and fresh projection on the child
+        # alone, both with interned tables. The first run of each is repetition 0.
+        count = int(sys.argv[sys.argv.index("--repeat") + 1])
+        large.EXTRA_OPTIONS = ["-Ddeltacheck.internedTables=true", "-Ddeltacheck.tableDir={work}/tables"]
+        for repetition in range(1, count + 1):
+            for directory in ("projected-interned", "cold-fresh_projected-interned"):
+                shutil.rmtree(work / directory, ignore_errors=True)
+            record({"runner": "resident", "mode": "projected", "tables": "interned", "repetition": repetition,
+                    **guarded("projected", revisions, work / "projected-interned", "8g")})
+            record({"runner": "cold-child", "mode": "fresh_projected", "tables": "interned",
+                    "repetition": repetition,
+                    **guarded("fresh_projected", [revisions[1]], work / "cold-fresh_projected-interned", "8g")})
+        return
     if "--interned" in sys.argv:
         # Tables as interned value ids in memory-mapped int chunks (InternedTable). The
         # process-per-revision workflow is not run: persisting tens of millions of entries
