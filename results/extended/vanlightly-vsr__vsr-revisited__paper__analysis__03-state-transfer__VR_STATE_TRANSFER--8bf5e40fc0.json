@@ -1,0 +1,31 @@
+{
+  "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/03-state-transfer/VR_STATE_TRANSFER",
+  "commit": "8bf5e40fc0378b994dace73a0f2ad485dff00234",
+  "class": "guard-only edit",
+  "kind": "partial",
+  "edit": {
+    "revision": 6,
+    "groups": 16,
+    "same": 12,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 1,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 3,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "failed",
+        "reason": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 3000000",
+        "wall_s": 532.4536127500469
+      }
+    }
+  ]
+}

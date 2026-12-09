@@ -1,0 +1,31 @@
+{
+  "sequence": "vanlightly-vsr/vsr-revisited/paper/analysis/04-application-state/VR_APP_STATE",
+  "commit": "ec8119d6e995edbc89314d99a1753781c67bda78",
+  "class": "invariant-only edit",
+  "kind": "graph-eligible",
+  "edit": {
+    "revision": 1,
+    "groups": 16,
+    "same": 10,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 0,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 6,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "failed",
+        "reason": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 3000000",
+        "wall_s": 569.5936763340142
+      }
+    }
+  ]
+}

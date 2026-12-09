@@ -1,0 +1,31 @@
+{
+  "sequence": "examples/Bakery-Boulangerie/MCBoulanger",
+  "commit": "84d948a59fdb788475f151d336486fbd06e0c2cb",
+  "class": "no semantic change to certified objects",
+  "kind": "graph-eligible",
+  "edit": {
+    "revision": 3,
+    "groups": 1,
+    "same": 1,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 0,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 0,
+    "init_changed": false,
+    "invariants_changed": false,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "failed",
+        "reason": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 3000000",
+        "wall_s": 89.88413050002418
+      }
+    }
+  ]
+}

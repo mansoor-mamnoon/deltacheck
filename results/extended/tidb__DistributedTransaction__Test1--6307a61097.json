@@ -1,0 +1,30 @@
+{
+  "sequence": "tidb/DistributedTransaction/Test1",
+  "commit": "6307a6109732565867cde2d4e603b83911e22b7b",
+  "class": "no semantic change to certified objects",
+  "kind": "graph-eligible",
+  "edit": {
+    "revision": 3,
+    "groups": 10,
+    "same": 10,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 0,
+    "restriction": 0,
+    "changed": 0,
+    "uncertified": 0,
+    "init_changed": false,
+    "invariants_changed": false,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "timeout",
+        "wall_s": 600.4685700000264
+      }
+    }
+  ]
+}
