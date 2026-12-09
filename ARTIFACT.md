@@ -46,7 +46,10 @@ in two halves on it (`./scripts/split-run.sh A|B`, merged by `./scripts/merge-sp
 `SPLIT.md`), and the merge refuses halves timed with different checker sources. The
 deterministic action-evaluation counts in the same files corroborate the timings. Repetition
 counts: 3 for the mined corpus (the merge keeps the first 3 of every sequence), and 7, 5 and 7
-for MongoDB, TiDB and FLASH.
+for MongoDB, TiDB and FLASH. The timing manifests record a digest of the checker sources at timing time. After the
+campaign only `verification/incremental/CoreExport.java` changed (commit cf1b118); it runs only
+with `-Ddeltacheck.exportCore=true`, which no timed run sets, so a rerun's digest differs but its
+timings measure the same code path.
 
 Mining keeps a revision only if full traversal finishes within 60 seconds, so a slower
 machine can keep fewer revisions (a 4-core Linux workstation kept 205 of the 212
