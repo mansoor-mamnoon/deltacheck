@@ -22,11 +22,11 @@ A predecessor forest gives one old path from a root to any old reached state. A 
 
 ## Which correctness claims are mechanically checked?
 
-The bounded TLA+ model checks a graph-level theorem through exact finite configurations on two and three nodes. It uses synchronous reachability independently of the Java queue. The Java program, projection proof and certificate scanner are not machine-proved. The differential suite checks the concrete Java result for seeded and public revisions and checks replayed traces. This evidence is complementary to the mathematical proof.
+Lean 4 proves the reuse theorems (projection, plans, filtered rows, repair), and, for a core of TLA+ actions, proves that the executable read/copy analysis and the certificates are sound. Only `propext` and `Quot.sound` are used as axioms. The Java scanner is not extracted from Lean. Instead, translation validation exports every certified key Java uses (whole-action, plan-effect and filtered-row) together with the action in Core syntax, and a Lean checker proved to imply projectability accepts all 366 distinct keys over 428 revisions. Planted read/copy bugs are rejected statically. What remains trusted: the translator's rendering of TLC semantics, SANY's name resolution, TLC's evaluator, and how the checker combines guards, witnesses and target predicates. Those are covered by algorithm-level theorems and by differential testing against stock TLC.
 
 ## Why no benchmark ranking against JPF, Apalache, or stock TLC?
 
-JPF's explored states contain Java heaps and scheduler states. Applying its original change-marking pipeline would change the comparison input. Apalache explores a symbolic, path-length-bounded encoding. Stock TLC has different queue, fingerprint and fail-fast behavior. The artifact uses the same evaluator and state semantics for every timed method, measures a row-reuse baseline inspired by ISSE, and uses stock TLC as a correctness oracle. Any ranking across tool implementations would require separate matching semantics and cost studies.
+JPF and Apalache explore different state spaces (Java heaps; bounded symbolic paths), so a ranking would compare different problems. Stock TLC is compared directly, in two settings. In the commit workflow, both sides start one JVM per revision. DeltaCheck with its persistent store is 1.16× stock TLC by geometric mean, but DeltaCheck with no reuse is already 1.14×, so the store adds only 1.02× (CI 0.98–1.08). The resident comparison (6.74×) mostly measures JVM start-up and is not a headline. At scale, 8-worker TLC beats every DeltaCheck mode on SERVER-47430, because DeltaCheck's search is single-threaded.
 
 ## Why should someone care that fresh projection is fast?
 
@@ -38,7 +38,7 @@ An entry cap bounds only how many keys are retained. Cache values have variable 
 
 ## How do revisions affect the strength of the performance result?
 
-Causal comparisons within a workload are strong enough to distinguish work avoided from measured runtime. Generalization is limited by six controlled sequences, a single historical invariant edit, single-machine execution and one process per sequence. In particular, type safety on the bounded alternating-bit model says little about end-to-end behavior. Real action-changing model histories and cold-process persistence are separate work.
+The mined corpus has 54 sequences (224 revisions), timed with 13 variants × 3 repetitions on one shared laptop. 95% bootstrap CIs are reported, and the median repetition spread is ≤5%. The edit study classifies all 341 re-checks of 97 public histories. Large workloads (MoveRange 8.5M states, SERVER-45853, SERVER-47430 at 22M/14M states) were run once per mode, and the deterministic evaluation counts corroborate them. Limits: few large guard-only edits exist, and the one measured at scale (SERVER-47430) shows that retention does not beat fresh projection there.
 
 ## Can an edited specification be represented as new authority about code?
 
