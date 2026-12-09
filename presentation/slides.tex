@@ -209,9 +209,10 @@ Each history timed \MinedRepeat{} times on one laptop; speed-up over DeltaCheck'
 \centering
 \begin{tabular}{@{}lrc@{}}
 \toprule
-Reuse & Speed-up & 95\% interval\\
+Reuse & Speed-up & Interval / range\\
 \midrule
 Level 1: reuse the whole graph (all \MinedSequences{} histories) & \win{\MinedGraphReuseVsFullGeo$\times$} & \MinedGraphReuseVsFullCi\\
+Level 1, larger models (\ExtGraphDone{} re-checks, $\le$1.4M states) & \win{\ExtGraphGraphVsFullGeo$\times$} & \ExtGraphGraphVsFullMin--\ExtGraphGraphVsFullMax\\
 Level 2: per-action results (\MinedPartial{} partial edits) & \win{\MinedPartialRetentionGeo$\times$} & \MinedPartialRetentionSeqCi\\
 \midrule
 Level 2: actions evaluated on the partial edits & \multicolumn{2}{c}{\win{\MinedPartialFreshEvals{} $\to$ \MinedPartialKeptEvals}}\\
@@ -245,8 +246,8 @@ DeltaCheck, new process & \LargeRaftCommitChild\,s & \\
 \begin{frame}{Did it work?}
 \begin{itemize}
 \item Never give a wrong answer: yes on everything we tested, with the core rules proved in Lean
-\item Faster re-checks: yes when no action changed (Level 1), \MinedGraphReuseVsFullGeo$\times$ over DeltaCheck's own full search on small models, and seconds instead of minutes at MongoDB's size when the checker stays running
-\item Per-action reuse (Level 2): helps on the minority of edits that keep some actions, but not at 14 million states
+\item Faster re-checks: yes when no action changed (Level 1), \MinedGraphReuseVsFullGeo$\times$ over DeltaCheck's own full search on small models and \ExtGraphGraphVsFullGeo$\times$ on larger ones, and seconds instead of minutes at MongoDB's size when the checker stays running
+\item Per-action reuse (Level 2): helps on the minority of edits that keep some actions, but not on the larger models we ran
 \item Large specifications: DeltaCheck finishes, but TLC on eight cores is faster, since DeltaCheck searches on one core
 \end{itemize}
 \closing{When is a stored result worth keeping, if looking it up can cost more than recomputing it?}

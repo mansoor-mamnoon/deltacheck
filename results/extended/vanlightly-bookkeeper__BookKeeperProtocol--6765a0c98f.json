@@ -1,0 +1,31 @@
+{
+  "sequence": "vanlightly-bookkeeper/BookKeeperProtocol",
+  "commit": "6765a0c98f1f573f640e3e7aab48626af5796a41",
+  "class": "actions added or removed",
+  "kind": "partial",
+  "edit": {
+    "revision": 2,
+    "groups": 23,
+    "same": 15,
+    "renamed": 0,
+    "added": 0,
+    "removed": 2,
+    "guard_only": 0,
+    "restriction": 0,
+    "changed": 8,
+    "uncertified": 0,
+    "init_changed": true,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "failed",
+        "reason": "Exception in thread \"main\" java.lang.IllegalStateException: Reached state budget of 3000000",
+        "wall_s": 451.43434204207733
+      }
+    }
+  ]
+}

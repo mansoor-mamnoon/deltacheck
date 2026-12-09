@@ -1,0 +1,30 @@
+{
+  "sequence": "tidb/DistributedTransaction/Test1",
+  "commit": "fc3c672d3801b135ff4434607019911a34faacb1",
+  "class": "action edited",
+  "kind": "partial",
+  "edit": {
+    "revision": 4,
+    "groups": 10,
+    "same": 9,
+    "renamed": 0,
+    "added": 0,
+    "removed": 0,
+    "guard_only": 0,
+    "restriction": 0,
+    "changed": 1,
+    "uncertified": 0,
+    "init_changed": false,
+    "invariants_changed": true,
+    "constraints_changed": false,
+    "revert_of": -1
+  },
+  "repetitions": [
+    {
+      "full": {
+        "status": "timeout",
+        "wall_s": 600.4971913750051
+      }
+    }
+  ]
+}
