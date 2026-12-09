@@ -35,7 +35,7 @@ University of California, Berkeley}
 \lhead{CS 264 final project}
 
 \begin{abstract}
-TLA+ specifications of production systems change with the code they describe, and each revision is usually followed by a full run of the TLC model checker. On MongoDB's reconfiguration protocol, one edited guard costs \LargeMongoTLCOneChild\,s to re-check with one worker. We ask which parts of a TLC run an edit leaves valid and when reusing them shortens the re-check. Our checker, DeltaCheck, computes a certificate for each part of the run: the source text of every definition the part depends on, with the configured constants. When the certificates of the initial predicate, the actions and the constraints are unchanged, DeltaCheck reuses the whole previous reachable graph and checks only the invariants. When some actions change, it reuses per-action successor tables for the others. We prove the reuse rules and the read and copy analysis in Lean for a core of TLA+, check the analysis results of the Java implementation against that core on \TranslationInputs{} revisions, and compare every mode with stock TLC. On \MinedSequences{} public specification histories, a sound test that compares module files allows whole-graph reuse on none of \MinedWarmRevisions{} re-checks; certificates allow it on \MinedGraphApplies{} and make re-checks \MinedGraphReuseVsFullGeo$\times$ faster than a full search (95\% CI \MinedGraphReuseVsFullCi). Per-action tables pay on the re-checks that keep some actions and change others: \MinedPartialRetentionGeo$\times$ against fresh tables (CI \MinedPartialRetentionSeqCi). At a MongoDB configuration published with its specification, an invariant-only edit is re-checked in \LargeRaftGraphChild\,s, against \LargeRaftTLCEightChild\,s for TLC with eight workers.
+TLA+ specifications of production systems change with the code they describe, and each revision is usually followed by a full run of the TLC model checker. On MongoDB's reconfiguration protocol, one edited guard costs \LargeMongoTLCOneChild\,s to re-check with one worker. We ask which parts of a TLC run an edit leaves valid and when reusing them shortens the re-check. Our checker, DeltaCheck, computes a certificate for each part of the run: the source text of every definition the part depends on, with the configured constants. When the certificates of the initial predicate, the actions and the constraints are unchanged, DeltaCheck reuses the whole previous reachable graph and checks only the invariants. When some actions change, it reuses per-action successor tables for the others. We prove the reuse rules and the read and copy analysis in Lean for a core of TLA+, check the analysis results of the Java implementation against that core on \TranslationInputs{} revisions, and compare every mode with stock TLC. On \MinedSequences{} public specification histories, a sound test that compares module files allows whole-graph reuse on none of \MinedWarmRevisions{} re-checks; certificates allow it on \MinedGraphApplies{} and make re-checks \MinedGraphReuseVsFullGeo$\times$ faster than DeltaCheck's own full search (95\% CI \MinedGraphReuseVsFullCi). Per-action tables pay on the re-checks that keep some actions and change others: \MinedPartialRetentionGeo$\times$ against fresh tables (CI \MinedPartialRetentionSeqCi). At a MongoDB configuration published with its specification, an invariant-only edit is re-checked in \LargeRaftGraphChild\,s by a running checker, against \LargeRaftTLCEightChild\,s for TLC with eight workers.
 \end{abstract}
 
 \section{Introduction}
@@ -57,7 +57,7 @@ DeltaCheck decides what changed with a \emph{certificate}: the source text of ev
 \node[box, right=of test] (graph) {Reuse previous graph;\\check invariants};
 \node[box, below=of test, text width=26mm] (search) {Search; unchanged actions\\read stored tables};
 \node[box, below=of graph] (out) {Reachable graph\\and verdict};
-\node[box, below=of comp, text width=26mm] (lean) {Lean check of each read and copy set};
+\node[box, below=of comp, text width=26mm, dashed] (lean) {Separate test step: Lean checks each read and copy set};
 \node[box, below=of rev] (old) {Tables of earlier\\revisions};
 \draw[arr] (rev) -- (comp);
 \draw[arr] (comp) -- (test);
@@ -65,10 +65,10 @@ DeltaCheck decides what changed with a \emph{certificate}: the source text of ev
 \draw[arr] (test) -- node[left, font=\tiny] {no} (search);
 \draw[arr] (graph) -- (out);
 \draw[arr] (search) -- (out);
-\draw[arr] (comp) -- (lean);
+\draw[arr, dashed] (comp) -- (lean);
 \draw[arr] (old) to[bend right=12] (search.south west);
 \end{tikzpicture}
-\caption{DeltaCheck checks one revision. Certificates decide whether the reachable graph can have changed. If not, the previous graph is reused. If so, the search reuses the stored tables of every action whose certificate is unchanged. The read and copy sets that key every table are checked against a Lean analysis.}
+\caption{DeltaCheck checks one revision. Certificates decide whether the reachable graph can have changed. If not, the previous graph is reused. If so, the search reuses the stored tables of every action whose certificate is unchanged. In a separate test step (dashed), the read and copy sets that key the tables are checked against a Lean analysis.}
 \label{fig:overview}
 \end{figure}
 
@@ -76,9 +76,9 @@ Both levels are only as sound as the analysis behind them. We prove the reuse ru
 
 \begin{itemize}
 \item On every input we checked, the certificate test is sound. All \TranslationChecked{} distinct table keys pass the Lean check, every mode matches stock TLC on every revision, and the tests detect \MutantsKilled{} of \MutantsTotal{} planted faults, including certificates that drop definition text or constants (\cref{sec:soundness}).
-\item On \MinedSequences{} mined histories the certificate test allows whole-graph reuse on \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks, where a file-level test allows none. Graph mode makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than a full search, although it is slower on \MinedGraphReuseVsFullSlower{} of the \MinedSequences{} sequences (\cref{sec:cost}).
+\item On \MinedSequences{} mined histories the certificate test allows whole-graph reuse on \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks, where a file-level test allows none. Graph mode makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than DeltaCheck's own full search, although it is slower on \MinedGraphReuseVsFullSlower{} of the \MinedSequences{} sequences (\cref{sec:cost}).
 \item Per-action tables pay on one kind of edit. On the \MinedPartial{} re-checks that keep some actions and change others, they are \MinedPartialRetentionGeo$\times$ faster than fresh tables and cut action evaluations by more than half. These specifications are small, and such edits are \EditsAllPartial{} of \EditsAll{} re-checks in the histories we mined, so the tables leave the corpus-wide time unchanged (\cref{sec:partial}).
-\item At published MongoDB configurations, graph reuse turns an invariant-only re-check into seconds, while retained per-action tables did not shorten a guard edit at \LargeMongoStates{} states (\cref{sec:scale}).
+\item At published MongoDB configurations, graph reuse in a running checker turns an invariant-only re-check into seconds, while retained per-action tables did not shorten a guard edit at \LargeMongoStates{} states (\cref{sec:scale}).
 \end{itemize}
 DeltaCheck checks invariants of finite configurations. It does not check temporal properties or use symmetry reduction, and its search runs on one core.
 
@@ -87,7 +87,7 @@ DeltaCheck checks invariants of finite configurations. It does not check tempora
 
 A TLA+ specification declares state variables, an initial predicate \texttt{Init} and a next-state relation \texttt{Next} over unprimed (current) and primed (next) variables. TLC checks safety by breadth-first search. It enumerates the initial states; for each reached state it evaluates each disjunct of \texttt{Next}, which we call an \emph{action group}, to produce successors; and it checks the invariants on every new state. A configuration fixes the constants to finite values and may add a \texttt{CONSTRAINT}, a state predicate that discards states outside a finite region.
 
-\Cref{fig:mongo} shows MongoDB's election action and the SERVER-47430 edit. A server becomes leader if a quorum can vote for it; the action then updates terms and roles. The edit changes \texttt{CanVoteFor}, a helper that only the third guard uses. The text of \texttt{BecomeLeader} itself does not change, so a test that compares action text would wrongly reuse its old results. After the edit, a different set of (server, quorum) pairs is enabled at each state, and the reachable graph changes. For every pair that stays enabled, the successor comes from the same effect applied to the same inputs.
+\Cref{fig:mongo} shows MongoDB's election action and the SERVER-47430 edit. A server becomes leader if a quorum can vote for it; the action then updates terms and roles. The edit replaces the helper \texttt{IsNewerConfig}, which lets a node vote for a candidate whose configuration is at least as new as its own, by \texttt{HasSameConfig}, which requires the same configuration, and switches \texttt{CanVoteFor}, used only by the third guard, to the new helper. The text of \texttt{BecomeLeader} itself does not change, so a test that compares action text would wrongly reuse its old results. After the edit, a different set of (server, quorum) pairs is enabled at each state, and the reachable graph changes. For every pair that stays enabled, the successor comes from the same effect applied to the same inputs.
 
 \begin{figure}[t]
 \begin{lstlisting}
@@ -104,8 +104,11 @@ BecomeLeader(i) ==
 CanVoteFor(voter, candidate, term) == ...
 -   /\ IsNewerConfig(candidate, voter)        \* before SERVER-47430
 +   /\ HasSameConfig(candidate, voter)        \* after
+- IsNewerConfig(i, j) == \/ configTerm[i] > configTerm[j]
+-                        \/ configTerm[i] = configTerm[j] /\ configVersion[i] >= configVersion[j]
++ HasSameConfig(i, j) == configTerm[i] = configTerm[j] /\ configVersion[i] = configVersion[j]
 \end{lstlisting}
-\caption{MongoDB's election action (abridged) and the SERVER-47430 edit. The edit is in a helper, so the action's own text is unchanged while its certificate changes. DeltaCheck evaluates the three guards at every state and stores the effect under the values of the variables the effect reads and of \texttt{i} and \texttt{voteQuorum}.}
+\caption{MongoDB's election action (abridged) and the SERVER-47430 edit. The edit is in helpers, so the action's own text is unchanged while its certificate changes. DeltaCheck evaluates the three guards at every state and stores the effect under the values of the variables the effect reads and of \texttt{i} and \texttt{voteQuorum}.}
 \label{fig:mongo}
 \end{figure}
 
@@ -120,7 +123,7 @@ The compiler works on SANY's resolved syntax tree. A certificate of a definition
 
 \subsection{Whole-graph reuse}
 
-The reachable graph of a revision depends only on the initial predicate, the action groups and the constraints. If none of their certificates changed, the graph equals the previous one, and DeltaCheck reuses it and evaluates the invariants on its states. A revision that edits only invariants, comments, other files or unreferenced definitions takes this path. An \emph{adaptive} mode takes it whenever it applies and falls back to the per-action tables below otherwise.
+The reachable graph of a revision depends only on the initial predicate, the action groups and the constraints. If none of their certificates changed, the graph equals the previous one, and DeltaCheck reuses it and evaluates the invariants on its states. A revision that edits only invariants, other files, unreferenced definitions, or comments outside the definitions these parts use takes this path. A certificate copies the source text of each definition, so a comment inside a used definition changes it; the test errs on the safe side. An \emph{adaptive} mode takes it whenever it applies and falls back to the per-action tables below otherwise.
 
 \subsection{Per-action tables}
 
@@ -275,7 +278,7 @@ We did not prove the Java compiler correct. Translation validation covers the re
 
 \section{Conclusion}
 
-Certificates let a TLA+ model checker decide which parts of a run an edit can affect, with proofs for a core of the language and checks on every input we ran. On \MinedSequences{} public histories they allow whole-graph reuse on \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks, where a file-level test allows none, and graph mode makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than a full search. Per-action tables add \MinedPartialRetentionGeo$\times$ on the re-checks that keep some actions and change others, which are \EditsAllPartial{} of \EditsAll{} in the histories we mined. On an invariant-only edit at a published MongoDB configuration, graph reuse re-checks in \LargeRaftGraphChild\,s against \LargeRaftTLCEightChild\,s for eight-worker TLC.
+Certificates let a TLA+ model checker decide which parts of a run an edit can affect, with proofs for a core of the language and checks on every input we ran. On \MinedSequences{} public histories they allow whole-graph reuse on \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks, where a file-level test allows none, and graph mode makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than a full search. Per-action tables add \MinedPartialRetentionGeo$\times$ on the re-checks that keep some actions and change others, which are \EditsAllPartial{} of \EditsAll{} in the histories we mined. On an invariant-only edit at a published MongoDB configuration, graph reuse in a running checker re-checks in \LargeRaftGraphChild\,s against \LargeRaftTLCEightChild\,s for eight-worker TLC; started as a new process, DeltaCheck takes \LargeRaftCommitChild\,s.
 
 \section*{Reproducibility statement}
 
