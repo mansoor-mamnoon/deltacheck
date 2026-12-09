@@ -167,7 +167,7 @@ We mined pinned repositories: TLA+ Examples, MongoDB, PingCAP (TiDB), etcd, and 
 \subsection{Re-check cost}
 \label{sec:cost}
 
-Revisions that a full search finishes within 250,000 states and 60\,s form the mined corpus: \MinedSequences{} sequences with \MinedRevisions{} revisions, with no further selection. For every variant, the median relative spread between repetitions is at most \MinedSpreadMax\%; on single sequences it reaches \MinedSpreadWorst\%, which is why we compare medians and report bootstrap intervals over sequences. \Cref{tab:mined} and \cref{fig:mined} report warm-time ratios.
+Revisions that a full search finishes within 250,000 states and 60\,s form the mined corpus: \MinedSequences{} sequences with \MinedRevisions{} revisions, with no further selection. These models are small: the median sequence reaches \MinedMedianStates{} states, \MinedUnderThousand{} of the \MinedSequences{} sequences stay under 1,000 states and \MinedOverHundredK{} reach 100,000, and the median warm re-check by full search takes \MinedMedianFullMs\,ms. Larger re-checks of the same histories are measured separately (\cref{sec:extended}). For every variant, the median relative spread between repetitions is \MinedSpreadMax\% or less; on single sequences it reaches \MinedSpreadWorst\%, which is why we compare medians and report bootstrap intervals over sequences. \Cref{tab:mined} and \cref{fig:mined} report warm-time ratios.
 
 \begin{table}[t]
 \caption{Warm-time ratios on the mined corpus (one M2 Pro, median of \MinedRepeat{} repetitions). Rows above the line are geometric means over sequences; rows below are over the warm revisions of the stated subset. 95\% bootstrap intervals resample sequences, except for the no-graph rows and the partial-edit row against graph mode, which resample revisions.}
@@ -259,14 +259,14 @@ System & Reused object & Setting & Validity & Correctness evidence\\
 ISSE & Recorded transitions & Java programs & Change marks & Experiments\\
 Extreme MC & Abstract reachability tree & C programs & Proof re-check & Re-check\\
 Regression MC & Explicit-state search & Java programs & Change impact & Experiments\\
-LTSmin PINS & Transitions by reads & One model & Dependency matrix & Within one run\\
+LTSmin PINS & Transitions by reads & One model & Dependency matrix & Experiments\\
 Leino--W\"ustholz & Proof obligations & Boogie programs & Checksums & Verifier\\
 DeltaCheck & Reachable graph, action tables & TLA+ revisions & Certificates & Lean proof, validation, tests\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Incremental computation maintains results under changes to inputs: self-adjusting computation tracks dynamic dependences \citep{selfadjust}, and differential dataflow and dynamic reachability maintain fixed points under input or edge updates \citep{differential,dynamic}. In our setting the change is a new specification text, and the edge changes are unknown until successors are recomputed. Apalache \citep{apalache} checks bounded TLA+ executions with an SMT solver and solves incrementally within one run. TLC can checkpoint a run, but a checkpoint belongs to one specification and is not reused after an edit.
+\citet{mci} maintain the results of local model checking for the modal mu-calculus under insertions and deletions of transitions in a labeled transition system; DeltaCheck receives a new specification text, and the changed transitions are unknown until it recomputes successors. Memoized symbolic execution \citep{memoise} stores the symbolic execution tree of one program version in a trie and reuses it for the next version, exploring only paths a change may affect; DeltaCheck's tables play the same role for an explicit-state search. Incremental computation maintains results under changes to inputs: self-adjusting computation tracks dynamic dependences \citep{selfadjust}, and differential dataflow and dynamic reachability maintain fixed points under input or edge updates \citep{differential,dynamic}. Apalache \citep{apalache} checks bounded TLA+ executions with an SMT solver and solves incrementally within one run. TLC can checkpoint a run, but a checkpoint belongs to one specification and is not reused after an edit.
 
 \section{Limitations}
 \label{sec:limitations}

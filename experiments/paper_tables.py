@@ -218,9 +218,24 @@ def main():
         numbers.append(macro("MinedRepeat", mined.get("repetitions", "??")))
         if mined.get("dispersion"):
             spreads = [v["median_relative_spread"] for v in mined["dispersion"].values()]
-            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.0f}"))
+            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.1f}"))
             worst = [v["max_relative_spread"] for v in mined["dispersion"].values()]
             numbers.append(macro("MinedSpreadWorst", f"{100 * max(worst):.0f}"))
+        # Size of the corpus: states per sequence and the full search's warm time.
+        import statistics as _st
+        seq_states = [v["max_states"] for v in mined["sequences"].values()]
+        numbers.append(macro("MinedMedianStates", thousands(round(_st.median(seq_states)))))
+        numbers.append(macro("MinedUnderThousand", sum(x < 1000 for x in seq_states)))
+        numbers.append(macro("MinedOverHundredK", sum(x >= 100000 for x in seq_states)))
+        numbers.append(macro("MinedMedianFullMs", f"{_st.median(v['warm_ms']['full'] for v in mined['sequences'].values()):.0f}"))
+        strata = {"small (<10k states)": "Small", "medium (10k-100k)": "Medium", "large (>=100k)": "Large"}
+        for title, key in (("Graph reuse vs. full", "GraphVsFull"), ("Projected vs. graph reuse", "TablesVsGraph")):
+            for stratum, tag in strata.items():
+                entry = mined["comparisons"][title]["by_size"].get(stratum)
+                if entry:
+                    numbers.append(macro(f"Mined{key}{tag}", f"{entry['geomean']:.2f}"))
+                    numbers.append(macro(f"Mined{key}{tag}Ci", f"{entry['geomean_ci95'][0]:.2f}--{entry['geomean_ci95'][1]:.2f}"))
+                    numbers.append(macro(f"Mined{tag}Sequences", entry["sequences"]))
         for title, comparison in mined["comparisons"].items():
             key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
@@ -416,6 +431,55 @@ def main():
     file_rule = load(RESULTS / "mined" / "file-rule.json")
     if file_rule:
         numbers.append(macro("MinedFileRuleApplies", file_rule["file_rule_applies"]))
+    geo = lambda xs: math.exp(sum(map(math.log, xs)) / len(xs))
+    # SERVER-47430 repetitions: retained (resident child) and fresh (cold child) re-check times.
+    reps = large.get("mongo-server47430", [])
+    retained = [r["revisions"][1]["total_ms"] / 1000 for r in reps
+                if r.get("runner") == "resident" and r.get("tables") == "interned" and len(r.get("revisions", [])) == 2]
+    fresh = [r["revisions"][0]["total_ms"] / 1000 for r in reps
+             if r.get("runner") == "cold-child" and r.get("mode") == "fresh_projected" and r.get("revisions")]
+    if len(retained) > 1 and len(fresh) > 1:
+        import statistics as _st
+        numbers.append(macro("LargeMongoRuns", min(len(retained), len(fresh))))
+        numbers.append(macro("LargeMongoRetainedMedian", f"{_st.median(retained):.0f}"))
+        numbers.append(macro("LargeMongoRetainedRange", f"{min(retained):.0f}--{max(retained):.0f}"))
+        numbers.append(macro("LargeMongoFreshMedian", f"{_st.median(fresh):.0f}"))
+        numbers.append(macro("LargeMongoFreshRange", f"{min(fresh):.0f}--{max(fresh):.0f}"))
+    # Extended study: larger real re-checks at published configurations.
+    extended_dir = RESULTS / "extended"
+    if (extended_dir / "selection.json").exists():
+        import statistics as _st
+        selection = json.loads((extended_dir / "selection.json").read_text())
+        records = [json.loads(f.read_text()) for f in sorted(extended_dir.glob("*--*.json"))]
+        numbers.append(macro("ExtSelected", len(selection["selected"])))
+        numbers.append(macro("ExtRun", len(records)))
+        child = lambda run: run["revisions"][1]["total_ms"]
+        for kind, tag in (("graph-eligible", "Graph"), ("partial", "Partial")):
+            chosen = [r for r in records if r["kind"] == kind]
+            done = [r for r in chosen if r["repetitions"] and all(v["status"] == "ok" for v in r["repetitions"][0].values())]
+            numbers.append(macro(f"Ext{tag}Selected", sum(1 for e in selection["selected"] if e["kind"] == kind)))
+            numbers.append(macro(f"Ext{tag}Done", len(done)))
+            numbers.append(macro(f"Ext{tag}Failed", len(chosen) - len(done)))
+            if not done:
+                continue
+            def median_child(record, label):
+                return _st.median(child(rep[label]) for rep in record["repetitions"] if rep.get(label, {}).get("status") == "ok")
+            states = [r["repetitions"][0]["full"]["revisions"][1]["states"] for r in done]
+            numbers.append(macro(f"Ext{tag}MedianStates", thousands(round(_st.median(states)))))
+            numbers.append(macro(f"Ext{tag}MaxStates", thousands(max(states))))
+            numbers.append(macro(f"Ext{tag}MedianFullS", f"{_st.median(median_child(r, 'full') for r in done) / 1000:.1f}"))
+            pairs = {"GraphVsFull": ("full", "graph"), "Retention": ("fresh_projected", "projected"),
+                     "TablesVsGraph": ("graph", "projected")}
+            for name, (base, cand) in pairs.items():
+                ratios = [median_child(r, base) / median_child(r, cand) for r in done]
+                numbers.append(macro(f"Ext{tag}{name}Geo", f"{geo(ratios):.2f}"))
+                numbers.append(macro(f"Ext{tag}{name}Min", f"{min(ratios):.2f}"))
+                numbers.append(macro(f"Ext{tag}{name}Max", f"{max(ratios):.2f}"))
+                numbers.append(macro(f"Ext{tag}{name}Faster", sum(x > 1.05 for x in ratios)))
+                numbers.append(macro(f"Ext{tag}{name}Slower", sum(x < 0.95 for x in ratios)))
+            evals = lambda r, label: r["repetitions"][0][label]["revisions"][1]["evaluations"]
+            numbers.append(macro(f"Ext{tag}FreshEvals", thousands(sum(evals(r, "fresh_projected") for r in done))))
+            numbers.append(macro(f"Ext{tag}KeptEvals", thousands(sum(evals(r, "projected") for r in done))))
     # Huang: the largest ratio against stock TLC, and the commit-workflow ratio without it.
     mined_summary = load(RESULTS / "mined" / "summary.json")
     if mined_summary:
