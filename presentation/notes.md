@@ -1,59 +1,59 @@
-# Speaker notes (15 minutes)
+# Speaker notes (15 minutes including questions)
 
-Times are cumulative targets.
+Times are cumulative targets; leave about 2 minutes for questions.
 
 ## 1. Title (0:00)
 
-Introduce the project in one sentence: checking a specification again after every edit repeats most of the work, and DeltaCheck reuses what is still valid.
+One sentence: every edit to a TLA+ specification makes the checker redo all its work, and DeltaCheck reuses the parts that provably did not change.
 
-## 2. What is TLA+? (0:30)
+## 2. What is TLA+? (0:20)
 
-Define the four words the rest of the talk uses: state, action, guard, effect. Use the election action as the example of an action: its guard is "a quorum will vote for this server", its effect is "this server becomes leader and the terms go up".
+Define state, action, guard, effect and invariant. Use the election as the running example: the guard is "a quorum will vote for this server", the effect is "this server becomes leader and the terms go up".
 
-## 3. What is TLC? (1:30)
+## 3. What is TLC? (1:10)
 
-Walk through the loop: start states, try every action at every state, check the invariant, stop when nothing new appears. The point to land is that TLC visits every reachable state, which is why it finds every bug in that configuration, and why it is slow.
+Walk through the loop. Introduce "reachable graph": all reachable states and the steps between them. TLC finds every bug in the configuration because it visits every state, which is also why it is slow.
 
-## 4. Consider one change (2:30)
+## 4. Consider one change (2:00)
 
-Point at the two changed lines. Read the numbers: 22 million states, about 34 minutes on one core for the re-check.
+Point at the two changed lines. The edit is in a helper; the action's own text is the same. Read the number: 2,065 seconds to re-check on one core.
 
-## 5. What is the problem? (3:30)
+## 5. What is the problem? (2:50)
 
-One guard changed, everything else is identical, and TLC starts over. Then the risk: wrong reuse means a missed bug. Pause on the question.
+Redoing everything is wasteful; reusing wrongly misses bugs. Comparing files never allows reuse on our histories (0 of 170); comparing action text would miss this helper edit. End on the question.
 
-## 6. Reusing the result of an action (4:30)
+## 6. A certificate for each piece (3:50)
 
-Use the x and y example before the symbols. R is what the action reads, C is what it copies. Two states that agree on R get the same change.
+A certificate is the text of a definition and everything it calls, plus the constants. Unchanged certificate means unchanged behavior. Comments, invariants and unused definitions do not count.
 
-## 7. Knowing when a stored result is still valid (5:45)
+## 7. Architecture (4:50)
 
-A certificate is the text of the action and everything it uses, plus the constants. Same certificate after an edit means the stored results are still right. Mention helper edits and renames. End on the problem: the MongoDB edit changes the election action's certificate.
+Left to right: compute certificates, ask whether the initial states, actions and constraints are unchanged. Yes: Level 1 reuses the old graph and only checks invariants. No: Level 2 searches again, and unchanged actions use stored results. Lean checks the key of every stored result.
 
-## 8. Splitting an action into guard and effect (6:45)
+## 8. Level 2 (5:50)
 
-Guards are rechecked every time, effects are stored. The MongoDB edit only touches a guard, so the re-check runs no effect at all on the small configuration.
+Use the x and y example before the symbols. R is what the action reads, C is what it copies. Store results under the values of R. Guards are always rechecked, so a guard edit keeps the stored effects.
 
-## 9. When no action changed (7:45)
+## 9. What we proved (6:50)
 
-Invariant-only edits keep the whole reachable graph. Only the new invariant is checked.
+Go through the table row by row in plain words. cert_sound_iff justifies Level 1; memo_restore and plan_correct justify Level 2; hit_correct covers the store; projectable says our R and C computation is right for a core of TLA+.
 
-## 10. Making sure reuse never changes the answer (8:30)
+## 10. Code matches proofs (8:00)
 
-Three kinds of evidence, in plain terms: a machine-checked proof, a check that the code's R and C meet the proof's conditions on every specification we ran, and comparison against TLC on 152 edited specifications plus planted bugs.
+Proofs are about a model; the checker is Java. Three checks: Lean checks the R and C the code uses (366 of 366), comparison with TLC on 152 edited specs, and 16 of 17 planted bugs caught.
 
-## 11. What do real edits change? (9:45)
+## 11. What real edits change (8:50)
 
-Of the revisions DeltaCheck can handle, more than half (142 of 239) leave every action alone; guard-only edits are rare. Define a revert as a revision that restores an earlier version.
+142 of the 239 edits we can handle change no action, so Level 1 applies. Only 28 of 341 keep some actions and change others, the case for Level 2. This predicts the results.
 
-## 12. How much faster are re-checks? (10:45)
+## 12. Results (9:40)
 
-About 1.3x from keeping tables. Keeping just the graph gets almost all of it. Against TLC with a new process per revision, most of the 1.16x comes from DeltaCheck's engine, and the saved tables add very little.
+Level 1 applies to 70 of 170 re-checks and gives 1.22x over a full search. Level 2 adds nothing measurable overall, but 1.34x on the 11 partial edits. Mention that these models are small.
 
-## 13. At MongoDB's full size (12:00)
+## 13. MongoDB at full size (10:50)
 
-Invariant-only edit: seconds instead of minutes. Guard edit: it fits in memory after the fix and runs no action, but starting fresh is faster and eight-core TLC is faster still.
+Invariant-only edit: 5.4 s against 108 s and 37 s. Guard edit at 14 million states: Level 2 runs no action but is slower than starting fresh; lookups and exact storage dominate.
 
-## 14. Did it work? (13:15)
+## 14. Did it work? (11:50)
 
-Go through the four goals. Leave the closing question for discussion (about 1.5 minutes).
+Go through the four lines, then leave the closing question for discussion.
