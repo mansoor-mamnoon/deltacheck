@@ -270,6 +270,7 @@ def main():
         partial_all = [e for e in all_edits if e["class"] != "outside certified fragment" and e["edit"]["same"] > 0
                        and sum(e["edit"].get(k, 0) for k in ("changed", "guard_only", "restriction", "added", "removed")) > 0]
         numbers.append(macro("EditsAllPartial", len(partial_all)))
+        numbers.append(macro("EditsAllRest", len(all_edits) - counts.get("outside certified fragment", 0) - unchanged - len(partial_all)))
         acted = counts.get("action edited", 0) + counts.get("actions added or removed", 0)
         numbers.append(macro("EditsAllOther", len(all_edits) - counts.get("outside certified fragment", 0) - unchanged - acted))
         numbers.append(macro("EditsAllAction", counts.get("action edited", 0) + counts.get("actions added or removed", 0)))

@@ -14,6 +14,8 @@
 \setbeamerfont{frametitle}{size=\LARGE}
 \setbeamerfont{title}{size=\LARGE}
 \setlength{\leftmargini}{1.2em}
+\definecolor{win}{RGB}{0,110,90}
+\newcommand{\win}[1]{\textcolor{win}{#1}}
 \newcommand{\closing}[1]{\par\vspace{0.6em}{\large #1}}
 \input{../paper/metrics}
 \input{../paper/generated/numbers}
@@ -182,32 +184,66 @@ The proofs are about a model of TLA\textsuperscript{+}; the checker is Java code
 \end{frame}
 
 \begin{frame}{What do real edits change?}
-We looked at \EditsAll{} revisions from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
-\begin{itemize}
-\item \EditsAllOutside{} use features DeltaCheck does not handle
-\item Of the other \EditsAllInside{}, \EditsAllNoActionChange{} change no action's certificate: they edit comments, invariants, or revert to an earlier version. Level 1 applies to these
-\item \EditsAllPartial{} keep some actions and change others. This is where Level 2 can help
-\end{itemize}
-\closing{So Level 1 should matter most, and Level 2 should matter on a minority of edits.}
+\EditsAll{} revisions from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
+\vspace{0.6em}
+
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+Kind of revision & Revisions\\
+\midrule
+\win{Changes no action (comments, invariants, reverts): Level 1} & \win{\EditsAllNoActionChange}\\
+\win{Keeps some actions and changes others: Level 2} & \win{\EditsAllPartial}\\
+Other edits to actions, guards or bounds & \EditsAllRest\\
+Uses features DeltaCheck does not handle & \EditsAllOutside\\
+\bottomrule
+\end{tabular}
+\raggedright
+\closing{Most of the edits DeltaCheck handles leave every action unchanged, so Level 1 matters most.}
 \end{frame}
 
 \begin{frame}{Results on \MinedSequences{} real histories}
-Each history timed \MinedRepeat{} times on one laptop; these models are small (median \MinedMedianStates{} states).
-\begin{itemize}
-\item Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks and makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than DeltaCheck's own full search (95\% interval \MinedGraphReuseVsFullCi)
-\item Across all histories, Level 2 adds no measurable gain over Level 1 (\MinedProjectedVsGraphReuseGeo$\times$)
-\item On the \MinedPartial{} re-checks that keep some actions and change others, Level 2 is \MinedPartialRetentionGeo$\times$ faster than starting the tables fresh, and runs less than half as many actions
-\item Guard plans cost 3\% on average, because guards are rechecked at every state
-\end{itemize}
-These ratios compare DeltaCheck with itself. Against stock TLC, with a new process for every version, DeltaCheck is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster, but \MinedColdDeltacheckVsStockTlcGeo$\times$ of that comes from its search engine without any reuse; stored results add \MinedCommitWorkflowVsColdDeltacheckGeo$\times$, which is within noise.
+Each history timed \MinedRepeat{} times on one laptop; speed-up over DeltaCheck's own search without reuse.
+\vspace{0.6em}
+
+\centering
+\begin{tabular}{@{}lrc@{}}
+\toprule
+Reuse & Speed-up & 95\% interval\\
+\midrule
+Level 1: reuse the whole graph (all \MinedSequences{} histories) & \win{\MinedGraphReuseVsFullGeo$\times$} & \MinedGraphReuseVsFullCi\\
+Level 2: per-action results (\MinedPartial{} partial edits) & \win{\MinedPartialRetentionGeo$\times$} & \MinedPartialRetentionSeqCi\\
+\midrule
+Level 2: actions evaluated on the partial edits & \multicolumn{2}{c}{\win{\MinedPartialFreshEvals{} $\to$ \MinedPartialKeptEvals}}\\
+\bottomrule
+\end{tabular}
+\raggedright
+\vspace{0.5em}
+
+{\small Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks. Elsewhere Level 2 adds no measurable gain, and against stock TLC most of the gain comes from the search engine.}
 \end{frame}
 
 \begin{frame}{At MongoDB's full size}
-\begin{itemize}
-\item Invariant-only edit (SERVER-45853, \LargeRaftStates{} states): in a process that is already running, Level 1 re-checks in \LargeRaftGraphChild\,s, against \LargeRaftTLCOneChild\,s for TLC on one core and \LargeRaftTLCEightChild\,s on eight. Started as a new process, DeltaCheck takes \LargeRaftCommitChild\,s, about the same as eight-core TLC
-\item Guard edit (SERVER-47430, \LargeMongoStates{} states): Level 2 runs no action and takes \LargeMongoProjectedChild\,s. Starting the tables fresh takes \LargeMongoColdFreshProjectedChild\,s, and TLC on eight cores takes \LargeMongoTLCEightChild\,s
-\end{itemize}
-\closing{At this size, looking up stored results and storing every full state cost more than recomputing the actions.}
+Re-check time after the edit, on one laptop:
+\vspace{0.6em}
+
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Invariant-only edit & Guard edit\\
+ & SERVER-45853 & SERVER-47430\\
+ & \LargeRaftStates{} states & \LargeMongoStates{} states\\
+\midrule
+TLC, 1 core & \LargeRaftTLCOneChild\,s & \LargeMongoTLCOneChild\,s\\
+TLC, 8 cores & \LargeRaftTLCEightChild\,s & \LargeMongoTLCEightChild\,s\\
+\win{DeltaCheck, running checker} & \win{\LargeRaftGraphChild\,s} & \win{\LargeMongoProjectedChild\,s}\\
+DeltaCheck, new process & \LargeRaftCommitChild\,s & \\
+\bottomrule
+\end{tabular}
+\raggedright
+\vspace{0.5em}
+
+{\small On the guard edit, DeltaCheck runs no action at all, but starting its tables fresh was faster (\LargeMongoColdFreshProjectedChild\,s): at this size, lookups and storage cost more than the actions they save.}
 \end{frame}
 
 \begin{frame}{Did it work?}
