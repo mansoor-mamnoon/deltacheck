@@ -1,135 +1,177 @@
 \documentclass[aspectratio=169,11pt]{beamer}
-\usepackage{amsmath,booktabs,graphicx}
-\usecolortheme{dove}
+\usepackage{amsmath,booktabs,graphicx,fontspec}
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}[Scale=0.85]
 \setbeamertemplate{navigation symbols}{}
-\definecolor{ink}{RGB}{22,38,55}
-\definecolor{teal}{RGB}{0,100,107}
-\setbeamercolor{frametitle}{fg=ink}
-\setbeamercolor{title}{fg=ink}
-\setbeamercolor{structure}{fg=teal}
+\setbeamertemplate{footline}{\hfill\scriptsize\color{gray}\insertframenumber\hspace*{1em}\vspace*{0.6em}}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamercolor{itemize subitem}{fg=black}
+\setbeamertemplate{itemize items}[circle]
+\setbeamerfont{frametitle}{size=\LARGE}
+\setbeamerfont{title}{size=\LARGE}
+\setlength{\leftmargini}{1.2em}
+\newcommand{\closing}[1]{\par\vspace{0.6em}{\large #1}}
 \input{../paper/metrics}
 \input{../paper/generated/numbers}
-\title{When Does It Pay to Verify Again?}
-\subtitle{Certified reuse of model-checking work across TLA\textsuperscript{+} revisions}
-\author{Graduate systems research discussion}
-\date{December 2026}
+
+\title{DeltaCheck: Reusing Model-Checking Work\\Across Edits to a TLA\textsuperscript{+} Specification}
+\author{Presenter: Mansoor Mamnoon}
+\date{}
 
 \begin{document}
+
 \begin{frame}
 \titlepage
 \end{frame}
 
-\begin{frame}{The problem}
+\begin{frame}{What is TLA\textsuperscript{+}?}
 \begin{itemize}
-\item Specifications of production systems change with every commit.
-\item Each change is followed by a full TLC run from scratch.
-\item Most of that work is identical to the previous run.
-\end{itemize}
-\medskip
-\textbf{Questions.} Which work survives an edit? How can we reuse it soundly? And does reuse actually pay on real histories?
-\end{frame}
-
-\begin{frame}{Separate what an edit can affect}
-Successor generation is split into objects with their own validity conditions:
-\begin{itemize}
-\item \textbf{Effect rows}, keyed by an action's projected reads and its witness values.
-\item \textbf{Guards}, re-evaluated at every state rather than cached.
-\item \textbf{Target restrictions} (constraints), applied after reconstruction, and \textbf{filtered rows}.
-\item \textbf{The reachable graph}, reused only when no certificate changed.
-\end{itemize}
-Each object carries a \emph{certificate} computed from the resolved source text. Tables are stored by certificate, not by action name.
-\end{frame}
-
-\begin{frame}{The reuse rule}
-\[
- T_a(s)=\{\, s|_C\oplus d \;:\; d\in D_a(s|_R)\,\}
-\]
-\begin{itemize}
-\item \(R\): every variable the action may observe. \(C\): variables it provably copies.
-\item Two states that agree on \(R\) have the same successors, up to the copied slots.
-\item So a row computed at one state is restored at any state that agrees on \(R\).
-\end{itemize}
-Soundness rests entirely on \(R\) and \(C\) being right.
-\end{frame}
-
-\begin{frame}{Is it sound? Four independent checks}
-\begin{itemize}
-\item \textbf{Proofs (Lean 4).} The reuse theorems, plus a proof that the read/copy analysis is sound for a TLA\textsuperscript{+} action core. Axioms: \texttt{propext}, \texttt{Quot.sound}.
-\item \textbf{Java $\leftrightarrow$ Lean.} On \TranslationInputs\ revisions, all \TranslationChecked\ distinct keys Java uses (\TranslationWholeChecked\ whole-action, \TranslationPlanChecked\ plan, \TranslationFilteredChecked\ filtered) pass a Lean check proved to imply soundness.
-\item \textbf{Differential testing.} \SuiteRevisions\ revisions in \SuiteSeries\ series agree with stock TLC on states, edges and verdicts, in every mode.
-\item \textbf{Fault injection.} \MutantsKilled\ of \MutantsTotal\ planted bugs are caught; the survivor is believed equivalent.
-\end{itemize}
-Testing and formalization each found a real soundness bug, now fixed.
-\end{frame}
-
-\begin{frame}{What real edits look like}
-\EditsAll\ re-checks from \EditsAllSequences\ public histories, classified by certificate:
-\begin{itemize}
-\item Most commits change \emph{no} action certificate at all.
-\item Guard-only edits, the case guard plans target, are rare: \EditsAllGuardOnly\ commits, plus \EditsAllGuardGroups\ commits with guard-only groups.
-\item \EditsAllRevert\ reverts, \EditsAllBound\ bound or constraint edits, \EditsAllRename\ renames.
-\end{itemize}
-\medskip
-This already predicts the results: simple reuse covers the common case.
-\end{frame}
-
-\begin{frame}{Mined histories: does reuse pay?}
-\MinedSequences\ sequences, \MinedRevisions\ revisions, all matching stock TLC; \MinedRepeat\ repetitions on one laptop.
-\begin{itemize}
-\item \textbf{Retention vs.\ fresh:} \MinedRetentionGeo$\times$ (95\% CI \MinedRetentionCi, up to \MinedRetentionMax$\times$).
-\item \MinedZeroEval\ of \MinedWarmRevisions\ re-checks need no action evaluation at all.
-\item \textbf{A simple graph-reuse baseline captures nearly all of it:} projection is only \MinedProjectedVsGraphReuseGeo$\times$ faster.
-\item \textbf{Guard plans: \MinedGuardPlansRetainedGeo$\times$} (CI \MinedGuardPlansRetainedCi), a small slowdown. Other mechanisms are neutral.
+\item A language for describing how a system behaves, used at Amazon, Microsoft and MongoDB to design distributed protocols
+\item A specification has variables (the state), a set of initial states, and actions
+\item An action is one kind of step the system can take, such as ``server i becomes leader''
+\item Each action has a guard, the condition under which it can happen, and an effect, the new values it gives to variables
+\item An invariant is a property every reachable state must satisfy, such as ``at most one leader per term''
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Per-sequence picture}
-\centering
-\IfFileExists{../paper/generated/mined.pdf}{\includegraphics[width=\textwidth,height=.8\textheight,keepaspectratio]{../paper/generated/mined.pdf}}{\fbox{figure missing}}
+\begin{frame}{What is TLC?}
+TLC is the standard model checker for TLA\textsuperscript{+}. Given small values for the constants (say 3 servers), it:
+\begin{itemize}
+\item Starts from the initial states
+\item For every state it reaches, tries every action: checks the guard, and if it holds, computes the effect to get the next state
+\item Checks the invariant on every new state
+\item Stops when no new states appear, so it has visited every reachable state
+\end{itemize}
+\closing{If a bug exists in that configuration, TLC finds it. The cost is that it has to visit every state, and real specifications have millions.}
 \end{frame}
 
-\begin{frame}{Against stock TLC: engine, not reuse}
-One JVM per commit on both sides (the realistic CI setting):
-\begin{itemize}
-\item DeltaCheck with its persistent store: \MinedCommitWorkflowVsStockTlcGeo$\times$ stock TLC (CI \MinedCommitWorkflowVsStockTlcCi).
-\item DeltaCheck with \emph{no} reuse: already \MinedColdDeltacheckVsStockTlcGeo$\times$.
-\item So the store itself adds \MinedCommitWorkflowVsColdDeltacheckGeo$\times$ (CI \MinedCommitWorkflowVsColdDeltacheckCi): not distinguishable from zero.
-\end{itemize}
-\medskip
-JVM start-up and table I/O eat what retention saves on small models. The resident \MinedProjectedVsStockTlcGeo$\times$ mostly measures start-up, so it is not the headline.
-\end{frame}
+\begin{frame}[fragile]{Consider one commit}
+MongoDB's election action, and the one-line change made by commit SERVER-47430:
+{\scriptsize
+\begin{verbatim}
+BecomeLeader(i) ==
+  \E voteQuorum \in Quorums(config[i]) :
+    /\ i \in config[i]                                       \* guard
+    /\ \A v \in voteQuorum : CanVoteFor(v, i, newTerm)       \* guard
+    /\ currentTerm' = ...                                    \* effect
+    /\ state' = ...                                          \* effect
 
-\begin{frame}{At scale: MongoDB's committed configurations}
+CanVoteFor(voter, candidate, term) == ...
+-   /\ IsNewerConfig(candidate, voter)
++   /\ HasSameConfig(candidate, voter)
+\end{verbatim}
+}
 \begin{itemize}
-\item \textbf{SERVER-45853} (\LargeRaftStates\ states, invariant-only edit): re-check \LargeRaftGraphChild\,s with graph reuse, vs.\ \LargeRaftTLCOneChild\,s TLC (1 worker) and \LargeRaftTLCEightChild\,s (8 workers).
-\item \textbf{SERVER-47430} (\LargeMongoStates\ states, guard edit): interned tables make it fit in 16\,GiB.
-\begin{itemize}
-\item Retained re-check: \LargeMongoProjectedChildEvals\ action evaluations, \LargeMongoProjectedChild\,s.
-\item But a fresh projected run is faster: \LargeMongoColdFreshProjectedChild\,s. Full traversal: \LargeMongoColdFullChild\,s.
-\item 8-worker TLC: \LargeMongoTLCEightChild\,s.
-\end{itemize}
-\end{itemize}
-At this scale lookups and exact state storage dominate, so projection pays and retention does not.
-\end{frame}
-
-\begin{frame}{Where reuse does not pay}
-\begin{itemize}
-\item \textbf{TiDB:} edits rewrite the main actions; multi-worker TLC is fastest (\TidbStockParallelWarm$\times$).
-\item \textbf{Large guard edit:} zero evaluations, still slower than fresh projection.
-\item \textbf{Across processes:} the persistent store adds almost nothing.
-\item \textbf{Cold runs:} exact state identity costs about 2$\times$ single-worker TLC.
-\item \textbf{Single-threaded:} 8-worker TLC beats every DeltaCheck mode at scale.
+\item At MongoDB's own configuration, TLC visits \LargeMongoParentStates{} states before the edit and \LargeMongoStates{} after
+\item Re-checking after the commit takes \LargeMongoTLCOneChild\,s on one core and \LargeMongoTLCEightChild\,s on eight
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Takeaways}
+\begin{frame}{What is the problem?}
 \begin{itemize}
-\item Reuse can be made \emph{provably} sound, and checked against the implementation on every input.
-\item Real edits mostly leave actions untouched, so the cheap mechanism (graph reuse) gets most of the benefit.
-\item Within a run, retention gives a real but moderate \MinedRetentionGeo$\times$; across processes it barely helps.
-\item Invariant-only edits are the clear win: seconds instead of minutes at scale.
-\item Next: parallel search, and a larger benchmark of real edit histories.
+\item The edit changed one condition in one guard
+\item The effects, and every other action, are word for word the same as before
+\item TLC still starts from scratch and recomputes every action at every state
+\item Reusing old results is risky. If we reuse a result that the edit made wrong, the checker can silently miss a bug
 \end{itemize}
-\small OpenAI Codex substantially assisted the research and drafting. Independent academic review is required.
+\closing{Which results from the previous run are still correct after an edit, and how can a checker tell?}
 \end{frame}
+
+\begin{frame}{Reusing the result of an action}
+\begin{itemize}
+\item Suppose an action adds 1 to a variable $x$ and leaves $y$ alone
+\item At the state $(x{=}1, y{=}7)$ it produces $(x{=}2, y{=}7)$
+\item At $(x{=}1, y{=}9)$ it does the same thing to $x$, so we can reuse that work and keep $y{=}9$
+\end{itemize}
+In general, for an action we compute two sets of variables from its text:
+\begin{itemize}
+\item $R$, the variables the action reads (here $\{x\}$)
+\item $C$, the variables it copies unchanged into the next state (here $\{y\}$)
+\end{itemize}
+\closing{Two states that agree on $R$ get the same changes. We store each result in a table under the values of $R$, and fill in the variables in $C$ from the current state.}
+\end{frame}
+
+\begin{frame}{Knowing when a stored result is still valid}
+\begin{itemize}
+\item For each action, DeltaCheck records the full text of the action and of every definition it uses, plus the constant values. We call this record the action's certificate
+\item After an edit, if an action's certificate is unchanged, its stored results are still correct and are kept
+\item Editing a helper definition changes the certificate of every action that calls it
+\item Renaming an action does not, because tables are stored under certificates, not under names
+\end{itemize}
+\closing{In the MongoDB commit, the edit is inside a guard, so the election action's certificate changes and its whole table would be thrown away. Can we keep part of it?}
+\end{frame}
+
+\begin{frame}{Splitting an action into guard and effect}
+\begin{itemize}
+\item DeltaCheck splits an action into its guards and its effect, each with its own certificate
+\item Guards are checked again at every state and never stored, so a changed guard cannot give a stale answer
+\item Effects are stored, under the values of the variables they read and of the choices the action made (here, the server and the quorum)
+\item In the MongoDB commit only a guard changed, so every stored effect is still valid
+\end{itemize}
+\closing{On a small MongoDB configuration, the re-check after this commit runs no effect at all: \MongoProjectedEvals{} action evaluations, against \MongoFullEvals{} for a full check.}
+\end{frame}
+
+\begin{frame}{When no action changed}
+\begin{itemize}
+\item Many commits only add or change an invariant
+\item Then every action has the same certificate, so the set of reachable states and the steps between them (the reachable graph) are the same as before
+\item DeltaCheck keeps that graph and only checks the new invariant on each stored state
+\item An adaptive mode uses this when no certificate changed, and the stored tables otherwise
+\end{itemize}
+\closing{This is the simplest kind of reuse. On the histories we measured, it gives most of the speedup.}
+\end{frame}
+
+\begin{frame}{Making sure reuse never changes the answer}
+A checker that skips work must still find every bug. We tested this in three ways:
+\begin{itemize}
+\item A proof, checked by the Lean theorem prover, that if $R$ and $C$ are correct, reuse produces the same states and steps as checking from scratch
+\item On every specification we ran, the $R$ and $C$ that DeltaCheck computes were checked against the proof's requirements: all \TranslationChecked{} distinct tables passed
+\item On \SuiteRevisions{} edited specifications, DeltaCheck and TLC found the same states, steps and bugs. We then planted \MutantsTotal{} bugs in DeltaCheck, and these tests caught \MutantsKilled{}
+\end{itemize}
+\closing{The proof and the testing each found a real bug in an earlier version of DeltaCheck, which we fixed.}
+\end{frame}
+
+\begin{frame}{What do real commits change?}
+We looked at \EditsAll{} commits from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
+\begin{itemize}
+\item Most change no action's certificate: for example, they edit comments or invariants
+\item Only \EditsAllGuardOnly{} commits change a guard and nothing else, the case the guard/effect split was built for
+\item \EditsAllRevert{} commits are reverts, which restore an earlier version of the specification, and \EditsAllBound{} change only a bound or constraint
+\end{itemize}
+\closing{If most commits leave every action alone, how much does the more detailed reuse add over keeping the graph?}
+\end{frame}
+
+\begin{frame}{How much faster are re-checks?}
+\MinedSequences{} specification histories (\MinedRevisions{} versions), each timed \MinedRepeat{} times:
+\begin{itemize}
+\item Keeping tables across versions makes re-checks \MinedRetentionGeo$\times$ faster than DeltaCheck starting fresh (average; up to \MinedRetentionMax$\times$)
+\item \MinedZeroEval{} of \MinedWarmRevisions{} re-checks run no action at all
+\item Keeping only the reachable graph is almost as fast. The detailed tables are \MinedProjectedVsGraphReuseGeo$\times$ faster than that
+\item The guard/effect split is \MinedGuardPlansRetainedGeo$\times$, slightly slower, because guards are rechecked at every state
+\end{itemize}
+Against TLC, with a new process for every commit, DeltaCheck is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster. DeltaCheck without any reuse is already \MinedColdDeltacheckVsStockTlcGeo$\times$, so the saved tables add only \MinedCommitWorkflowVsColdDeltacheckGeo$\times$.
+\end{frame}
+
+\begin{frame}{At MongoDB's full size}
+\begin{itemize}
+\item Invariant-only edit (SERVER-45853, \LargeRaftStates{} states): the re-check takes \LargeRaftGraphChild\,s by reusing the graph, against \LargeRaftTLCOneChild\,s for TLC on one core and \LargeRaftTLCEightChild\,s on eight
+\item Guard edit (SERVER-47430, \LargeMongoStates{} states): the stored tables first ran out of memory on a 16\,GB laptop. Storing each value once and referring to it by number fixed that
+\item The re-check then runs no action and takes \LargeMongoProjectedChild\,s. Starting fresh with the same tables takes \LargeMongoColdFreshProjectedChild\,s, and TLC on eight cores takes \LargeMongoTLCEightChild\,s
+\end{itemize}
+\closing{At this size, looking up stored results and storing every full state (instead of a hash of it) cost more than recomputing the actions.}
+\end{frame}
+
+\begin{frame}{Did it work?}
+\begin{itemize}
+\item Never give a wrong answer: yes, on everything we tested, with the core of the analysis proved in Lean
+\item Faster re-checks: modestly. About 1.3$\times$ on typical histories, and large only when no action changed
+\item Detailed reuse (guard/effect split): no measured benefit on real histories, because the edits it targets are rare
+\item Large specifications: DeltaCheck finishes at 22 million states, but TLC on eight cores is faster, since DeltaCheck runs on one core
+\end{itemize}
+\closing{When is a stored result worth keeping, if looking it up can cost more than recomputing it?}
+\end{frame}
+
 \end{document}
