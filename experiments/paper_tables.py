@@ -483,6 +483,10 @@ def main():
         records = [json.loads(f.read_text()) for f in sorted(extended_dir.glob("*--*.json"))]
         numbers.append(macro("ExtSelected", len(selection["selected"])))
         numbers.append(macro("ExtRun", len(records)))
+        first = [r["repetitions"][0]["full"] for r in records if r["repetitions"]]
+        numbers.append(macro("ExtBudget", sum("state budget" in str(x.get("reason", "")) for x in first)))
+        numbers.append(macro("ExtTimeout", sum(x["status"] == "timeout" for x in first)))
+        numbers.append(macro("ExtDone", sum(1 for r in records if r["repetitions"] and all(v["status"] == "ok" for v in r["repetitions"][0].values()))))
         child = lambda run: run["revisions"][1]["total_ms"]
         for kind, tag in (("graph-eligible", "Graph"), ("partial", "Partial")):
             chosen = [r for r in records if r["kind"] == kind]
