@@ -32,6 +32,7 @@ Earlier technical-report material (630 timing runs on controlled sequences) rema
 available:
 - [Technical report PDF](paper/paper.pdf), [final report](FINAL_REPORT.md), [research log](RESEARCH_LOG.md)
 - [Specification provenance](specs/README.md), [soundness argument](theory/correctness.md), and [literature audit](literature/related_work.md)
+- [Course paper in ICLR 2026 format](paper-iclr/main.pdf) (CS 262A final paper; source `paper-iclr/main.tex`)
 - [Presentation PDF](presentation/slides.pdf), [speaker notes](presentation/notes.md), and [technical defense](presentation/technical-defense.md)
 - [Raw measurements](results/raw/) and [processed results](results/processed/)
 

@@ -1,0 +1,293 @@
+\documentclass{article}
+\usepackage{iclr2026_conference,times}
+\input{math_commands.tex}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\newtheorem{theorem}{Theorem}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,showstringspaces=false}
+
+% Every reported number is a macro generated from the raw results by
+% experiments/paper_tables.py (python3 experiments/paper_tables.py) into
+% paper/generated/numbers.tex.
+\input{../paper/generated/numbers}
+
+\title{Certified Reuse of Model-Checking Work\\Across Revisions of TLA+ Specifications}
+
+\author{Mansoor Mamnoon \& Vignesh Nydhruva \\
+University of California, Berkeley}
+
+\iclrfinalcopy
+\begin{document}
+\maketitle
+% The class submission follows the ICLR format; it is not an ICLR publication.
+\lhead{CS 262A final project, in ICLR 2026 format}
+
+\begin{abstract}
+TLA+ specifications of production systems change with the code they describe, and each commit is usually followed by a full run of the TLC model checker. On MongoDB's reconfiguration protocol, one edited guard costs \LargeMongoTLCOneChild\,s to re-check with one worker. We ask which parts of a TLC run remain valid after an edit and when reusing them shortens the re-check. Our checker, DeltaCheck, splits successor generation into objects with separate validity conditions: effect rows keyed by the variables an action reads, guards evaluated afresh, target restrictions applied after reconstruction, and the reachable graph. Each object carries a certificate computed from the resolved source text. We prove the reuse rules in Lean, prove the read and copy analysis sound for a core of TLA+ actions, and check the read and copy sets of the Java implementation against that core: all \TranslationChecked{} distinct keys from \TranslationInputs{} revisions pass. On \MinedSequences{} public specification histories, every mode agrees with stock TLC, and keeping tables across revisions makes re-checks \MinedRetentionGeo$\times$ faster than the same engine run fresh (95\% CI \MinedRetentionCi). Reusing the reachable graph accounts for most of this gain. At a MongoDB configuration committed upstream, an invariant-only edit is re-checked in \LargeRaftGraphChild\,s in a running process, against \LargeRaftTLCOneChild\,s for TLC with one worker and \LargeRaftTLCEightChild\,s with eight. For a guard edit at \LargeMongoStates{} states, the retained re-check evaluates no action but was slower than a fresh run, because table lookups and exact state storage dominate.
+\end{abstract}
+
+\section{Introduction}
+
+TLA+ \citep{tlc} is used to design distributed protocols, and its specifications live in the same repositories as the systems they model. MongoDB, TiDB and the TLA+ Examples collection \citep{examples} each have specifications with long commit histories. After each commit, engineers rerun the TLC model checker on the same finite configuration. TLC treats each run on its own: it enumerates every reachable state again and evaluates every action at every state. MongoDB commit SERVER-47430 changed one guard of the election action. At the configuration committed with it, TLC re-checks the revised specification in \LargeMongoTLCOneChild\,s with one worker and \LargeMongoTLCEightChild\,s with eight, although the effects of every action are unchanged.
+
+Reusing work across versions has a long history. Incremental state-space exploration records the transitions of a Java program and re-executes those a change may affect \citep{isse}. Extreme model checking and regression model checking reuse abstract reachability results across program versions \citep{extreme,rmc}. LTSmin caches transitions keyed by the variables a transition group reads \citep{pins}, and deductive verifiers cache proof obligations of unchanged code \citep{leino2015}. Two gaps remain for a specification language. First, a TLA+ action is a single formula that mixes witness choices, enabling conditions, next-state equations and model bounds, so an edit to one part invalidates a whole-action cache even when most of the cached work is still correct. Second, a reused result is only as sound as the analysis that decided it was still valid, and that analysis runs on the source text of each new revision.
+
+DeltaCheck addresses both. It splits the work of a TLC run into objects, gives each object a validity condition, and decides reuse per object from a \emph{certificate}: the text of every definition the object depends on, together with the configured constants (\cref{fig:overview}). Guards are re-evaluated at every state and never stored, so an edit confined to a guard keeps every stored effect. Tables are stored under certificates, so they survive renames and return when an edit is reverted. When no certificate changes, the previous reachable graph is reused and only the invariants are checked.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, text width=24mm},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[box] (rev) {Revision $v$\\TLA+ modules + config};
+\node[box, right=of rev] (comp) {Certificate compiler\\(SANY tree)};
+\node[box, right=of comp] (store) {Store: tables filed\\under certificates};
+\node[box, right=of store] (explore) {Search: guards fresh,\\effects from tables};
+\node[box, below=of explore] (out) {Reachable graph\\and verdict};
+\node[box, below=of comp, text width=30mm] (keys) {Per action group: plan, certificates, read set $R$, copy set $C$};
+\node[box, below=of store] (old) {Tables of earlier\\revisions};
+\node[box, below=of rev] (lean) {Lean check of\\each $(R, C)$};
+\draw[arr] (rev) -- (comp);
+\draw[arr] (comp) -- (store);
+\draw[arr] (store) -- (explore);
+\draw[arr] (explore) -- (out);
+\draw[arr] (comp) -- (keys);
+\draw[arr] (keys) -- (lean);
+\draw[arr] (old) -- (store);
+\draw[arr] (explore.north) to[bend right=14] node[above, font=\tiny] {new rows} (store.north);
+\draw[arr, dashed] (comp.north) to[bend left=20] node[above, font=\tiny] {no certificate changed: reuse previous graph, check invariants only} (out.north east);
+\end{tikzpicture}
+\caption{DeltaCheck checks one revision. The compiler certifies each action group from the resolved source text. Tables are found by certificate, so a table may come from any earlier revision. The read and copy sets that key every table are checked against a Lean analysis.}
+\label{fig:overview}
+\end{figure}
+
+We prove the reuse rules in Lean~4 and prove that the read and copy analysis is sound for a core of TLA+ actions. The Java implementation is not extracted from Lean, so we validate its output: on every revision we ran, the read and copy sets of each table key it uses are checked by a Lean program proved to imply soundness. We also compare DeltaCheck with stock TLC on the complete state and edge sets of \SuiteRevisions{} edited revisions.
+
+We report four findings.
+\begin{itemize}
+\item Per-object certificates make cross-revision reuse sound in practice. All \TranslationChecked{} distinct table keys pass the Lean check, every mode matches stock TLC on every revision, and the test suite detects \MutantsKilled{} of \MutantsTotal{} planted faults (\cref{sec:soundness}).
+\item On \MinedSequences{} mined histories, keeping tables makes re-checks \MinedRetentionGeo$\times$ faster than the same engine run fresh. A baseline that reuses only the reachable graph reaches \MinedGraphReuseVsFullGeo$\times$ against full traversal, and the finer tables show no detectable gain over it (\cref{sec:cost}).
+\item The finer mechanisms do not change the aggregate time. Guard/effect plans remove every action evaluation on the guard edits they target, but such edits are rare, and on the mined corpus plans cost \MinedGuardPlansRetainedGeo$\times$ (\cref{sec:cost}).
+\item On a guard edit at \LargeMongoStates{} states, retention did not pay: lookups and exact state storage cost more than the action evaluations they replaced (\cref{sec:scale}, one run per mode).
+\end{itemize}
+DeltaCheck checks invariants of finite configurations. It does not check temporal properties or use symmetry reduction, and its search runs on one core.
+
+\section{Background}
+\label{sec:background}
+
+A TLA+ specification declares state variables, an initial predicate \texttt{Init} and a next-state relation \texttt{Next} over unprimed (current) and primed (next) variables. TLC checks safety by breadth-first search. It enumerates the initial states; for each reached state it evaluates each disjunct of \texttt{Next}, which we call an \emph{action group}, to produce successors; and it checks the invariants on every new state. A configuration fixes the constants to finite values and may add a \texttt{CONSTRAINT}, a state predicate that discards states outside a finite region.
+
+\Cref{fig:mongo} shows MongoDB's election action and the SERVER-47430 edit. A server becomes leader if a quorum can vote for it; the action then updates terms and roles. The edit changes \texttt{CanVoteFor}, which only the third guard uses. After the edit, a different set of (server, quorum) pairs is enabled at each state, so the reachable graph changes. For every pair that stays enabled, the successor comes from the same effect applied to the same inputs. A cache keyed on the whole action must discard everything for \texttt{BecomeLeader}.
+
+\begin{figure}[t]
+\begin{lstlisting}
+BecomeLeader(i) ==
+  LET newTerm == currentTerm[i] + 1 IN
+  \E voteQuorum \in Quorums(config[i]) :
+    /\ i \in config[i]                                       \* guard
+    /\ i \in voteQuorum                                      \* guard
+    /\ \A v \in voteQuorum : CanVoteFor(v, i, newTerm)       \* guard (edited)
+    /\ currentTerm' = [s \in Server |-> IF s \in voteQuorum THEN newTerm ELSE currentTerm[s]]
+    /\ state' = [s \in Server |-> IF s = i THEN Leader ELSE ...]
+    /\ configTerm' = [configTerm EXCEPT ![i] = newTerm]
+    /\ UNCHANGED <<log, config, configVersion, immediatelyCommitted>>
+CanVoteFor(voter, candidate, term) == ...
+-   /\ IsNewerConfig(candidate, voter)        \* before SERVER-47430
++   /\ HasSameConfig(candidate, voter)        \* after
+\end{lstlisting}
+\caption{MongoDB's election action (abridged) and the SERVER-47430 edit. DeltaCheck evaluates the three guards at every state and stores the effect under the values of the variables the effect reads and of \texttt{i} and \texttt{voteQuorum}.}
+\label{fig:mongo}
+\end{figure}
+
+\section{Method}
+\label{sec:method}
+
+DeltaCheck returns the reachable graph of a revision $v$ (every reachable state and every edge from a reachable state) and the invariant verdict, with a replayable counterexample when an invariant fails. States are total maps from variables to TLC values and are compared by value; a fingerprint match alone never identifies two states.
+
+\subsection{Projected effect rows}
+
+For an action $A$, the \emph{copy set} $C$ holds the variables that $A$ leaves unchanged, and the \emph{read set} $R$ holds every variable whose current value the rest of $A$ can observe. Write $s|_R$ for the values of $R$ in state $s$, and $\mathit{restore}_C(s,t)$ for the state that takes the variables in $C$ from $s$ and all others from $t$. $A$ is \emph{projectable} along $(R,C)$ when every successor keeps the copied variables, $A(s,t) \Rightarrow t|_C = s|_C$, and when successors transfer between states that agree on $R$:
+$s|_R = s'|_R \wedge A(s,t) \Rightarrow A(s', \mathit{restore}_C(s',t))$.
+
+\begin{theorem}[\texttt{memo\_restore}]\label{thm:restore}
+If $A$ is projectable along $(R,C)$ and $s|_R = s'|_R$, then $A(s',t') \iff \exists t.\ A(s,t) \wedge t' = \mathit{restore}_C(s',t)$.
+\end{theorem}
+
+A table keyed by $s|_R$ that stores the non-copied part of each successor therefore returns the full successor set of every state with the same key, including the empty set when the action is disabled. LTSmin uses the same structure within one model \citep{pins}. The rest of this section gives the conditions under which a table computed for one revision is still valid for the next.
+
+\subsection{Guard/effect plans}
+
+Specifications nest the expensive part of an action under quantifiers and calls. Abstractly, an action is $T(s,t) \iff \exists w.\ D(s,w) \wedge G(s,w) \wedge E(s,w,t)$, where $w$ holds witness values (quantified variables and parameters), $D$ enumerates candidate witnesses, $G$ is the guard and $E$ is the effect. A \emph{plan} evaluates $D$ and $G$ at every state and stores only $E$, keyed by $(s|_{R_E}, w)$, where $R_E$ is the read set of the effect alone. We prove that fresh guards plus a valid effect table yield $T$, and that recording a freshly computed effect keeps the table valid (\texttt{plan\_correct}, \texttt{memo\_insert}). The certificate of an effect table covers the effect's text, the definitions it reaches and how each key position is bound, but not $D$ or $G$. An edit confined to guards therefore keeps every effect row. A newly enabled witness misses and is computed; a newly disabled one is never looked up. Evaluating guards at every state has a cost, so each planned group first consults a whole-action table keyed by the reads of the entire action and falls back to the plan on a miss.
+
+\subsection{Target restrictions}
+
+Models are often bounded by conjoining a primed state predicate to an action, as in \texttt{Step /\textbackslash\ Bound'}. TLC's \texttt{CONSTRAINT} has the same meaning: it restricts the initial predicate to $I \wedge B$ and every action to $T \wedge B'$ (\texttt{constraint\_is\_restriction}). DeltaCheck stores the raw successors of \texttt{Step}, reconstructs each target, and only then evaluates the bound. A raw row filtered at lookup equals the successor set under any bound (\texttt{raw\_row\_survives\_bound}), so raw rows survive edits to bounds and constraints. A row that was filtered by one bound is in general wrong for another (\texttt{filtered\_row\_unsound}); filtered rows are therefore kept only while both the action and the bound are unchanged, under a key that adds every variable the bound reads from the current state (\texttt{filtered\_projectable}).
+
+\subsection{Certificates and the content-addressed store}
+
+The compiler works on SANY's resolved semantic tree. For each action group it peels bounded existentials, calls to user-defined actions and \texttt{LET} definitions down to a conjunction, takes the maximal prefix of state-level conjuncts as guards and the rest as the effect, and computes $R$ and $C$. A certificate lists the source text of every definition the object reaches, qualified by module, the configured values of the constants it uses, configuration overrides, and the state schema. Because SANY resolves every identifier, equal certificates under equal constants denote the same operator. Any construct the compiler does not handle, such as \texttt{INSTANCE} substitutions or effectful TLC operators, makes the group fall back to native evaluation with no reuse.
+
+The store files each table under its certificate and key layout, not under the action's name. A revision attaches, for each group, the table filed under the group's current certificate, whether the previous revision, an earlier one (a revert), or a group with another name (a rename) recorded it. Unused tables are evicted least recently used first. We prove that any sequence of lookups, recordings and evictions keeps the store valid, and that every hit returns the current revision's result when certificates are sound (\texttt{run\_valid}, \texttt{hit\_correct}). When no certificate of the initial predicate, the action groups or the constraints changed, the reachable graph is the same, so DeltaCheck reuses it and checks only the invariants. We call this \emph{graph reuse}; an \emph{adaptive} mode takes it when it applies and uses the tables otherwise.
+
+\subsection{Checking the analysis}
+
+The reuse theorems assume that $(R,C)$ is projectable and that equal certificates denote equal effects. We prove both for a core of TLA+ actions in Lean~4: guards, assignments, \texttt{UNCHANGED}, conjunction, disjunction, bounded existentials, \texttt{LET} and calls to named definitions. Over this core we define the executable analysis that the Java compiler implements and prove that it establishes projectability for every core action (\texttt{projectable}), and that definition tables agreeing on every reached definition give an action the same successors (\texttt{cert\_sound\_iff}). The proofs use no axioms beyond \texttt{propext} and \texttt{Quot.sound}.
+
+We connect the proof to the Java code by translation validation. On request, DeltaCheck exports each table key it uses, meaning the read and copy sets of a whole action, a plan's effect or a filtered row, together with the action translated into the core's syntax by a walker that is independent of the compiler. A Lean program checks that Java's reads contain the core's read set, that Java's copies lie within the core's copy set, and that every core copy Java does not copy is among Java's reads. We prove that a passing check makes Java's own key projectable in any binding of the witness variables (\texttt{projectable\_of\_check}).
+
+\subsection{Implementation}
+
+DeltaCheck runs on the unmodified TLC~1.8.0 JAR and uses TLC's evaluator for initial states, successors, guards and invariants. For large models it keeps reached states as serialized bytes in memory-mapped chunks indexed by fingerprint; a fingerprint match is confirmed by comparing bytes or values, so distinct states with equal fingerprints are both kept. Effect tables can intern every value once and store entries as integer records in memory-mapped chunks, which keeps tables of tens of millions of states within 16\,GiB. A persistent store saves tables between processes under the hash of their full key, with a format version, the toolchain identity and a checksum.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\textbf{Setup.} All runs use one Apple M2 Pro laptop (12 cores, 16\,GiB), OpenJDK~21.0.3 and TLC~1.8.0; the machine was not dedicated to the experiments. The mined corpus was timed in two halves on this laptop with identical checker sources, verified by a digest. Every timed job checks a whole revision sequence in a fresh JVM. Variants run in a seeded random order within each repetition, and we report the median over \MinedRepeat{} repetitions per mined sequence. \emph{Warm time} is the time of every revision after the first. Ratios are baseline time over candidate time, so a value above one means the candidate is faster. We summarize sequences by the geometric mean with a 95\% bootstrap interval over sequences. The main same-engine baseline is \emph{fresh projection}: the same checker with plans and projection, with the store cleared before each revision. It isolates the effect of keeping tables across revisions. We also rerun stock TLC with one and eight workers on the same machine.
+
+\subsection{Soundness}
+\label{sec:soundness}
+
+For every revision, each mode must produce the same reachable states, edges and verdict as DeltaCheck's full traversal, and the full traversal must match a separate stock TLC process that dumps its state graph. The controlled suite has \SuiteRevisions{} revisions in \SuiteSeries{} series: protocol families at two scales, seeded random edits, and series that target initial states, constants, bounds, plans, key layouts, multi-module edits, constraints and configuration overrides. All modes agree on all revisions, in one JVM and with one JVM per revision through the persistent store. Each mined revision is checked against stock TLC before it is timed.
+
+To test the oracle, we planted \MutantsTotal{} faults, each weakening one obligation of the compiler, the store, the plans or the graph baseline. The suite detects \MutantsKilled{}. The remaining mutant drops the module name from source slices; we believe it is equivalent, because modules combined by \texttt{EXTENDS} share one namespace.
+
+Translation validation covers \TranslationInputs{} revisions, the inputs of the differential suite and of the mined corpus. All \TranslationChecked{} distinct keys pass (\TranslationWholeChecked{} whole-action, \TranslationPlanChecked{} plan and \TranslationFilteredChecked{} filtered-row keys); \TranslationSkipped{} action is outside the core. The check rejects every key changed by a mutant of the analysis: \TranslationDropReadFailed{} of \TranslationDropReadChanged{} when the read set loses a variable, \TranslationExtraCopyFailed{} of \TranslationExtraCopyChanged{} when the copy set gains a written variable, \TranslationPrimedCopyFailed{} of \TranslationPrimedCopyChanged{} when a variable read only through its prime is dropped, and \TranslationFilteredReadsFailed{} of \TranslationFilteredReadsChanged{} when a filtered key omits the bound's reads. The check runs on one revision per key; the differential suite detects a wrong key only on a state space that exercises it.
+
+\subsection{What real edits change}
+\label{sec:edits}
+
+We mined pinned repositories: TLA+ Examples, MongoDB, PingCAP (TiDB), etcd, and published Kafka, Raft, BookKeeper, VSR, Ceph and FPaxos specifications. For each configuration, the miner materializes every commit that touched the specification, with the modules it imports, and drops temporal properties and symmetry so that DeltaCheck and TLC check the same unreduced graph. Comparing certificates with the previous revision classifies each re-check. Of \EditsAll{} re-checks in \EditsAllSequences{} histories, \EditsAllOutside{} use constructs outside the certified fragment. Of the \EditsAllInside{} inside it, \EditsAllNoActionChange{} change no action certificate (edits to comments, invariants, other files, or reverts) \EditsAllAction{} edit, add or remove actions, and \EditsAllOther{} change only guards, bounds or the initial predicate. Only \EditsAllGuardOnly{} change nothing but guards, the case plans are built for; \EditsAllGuardGroups{} contain at least one group whose change is confined to its guards. We found \EditsAllRename{} pure renames.
+
+\subsection{Re-check cost}
+\label{sec:cost}
+
+Revisions that full traversal finishes within 250,000 states and 60\,s form the mined corpus: \MinedSequences{} sequences with \MinedRevisions{} revisions, with no further selection. For every variant, the median relative spread between repetitions (maximum minus minimum, over the median) is at most \MinedSpreadMax\%; on single sequences it reaches \MinedSpreadWorst\%, which is why we compare medians and report bootstrap intervals. \Cref{tab:mined} and \cref{fig:mined} report warm-time ratios.
+
+\begin{table}[t]
+\caption{Warm-time ratios on the mined corpus (\MinedSequences{} sequences, one M2 Pro, median of \MinedRepeat{} repetitions). Geometric mean over sequences, 95\% bootstrap interval, and the number of sequences more than 5\% faster or slower.}
+\label{tab:mined}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrcrr@{}}
+\toprule
+Candidate & Baseline & Ratio & 95\% CI & Faster & Slower\\
+\midrule
+Retained projection & Fresh projection & \MinedRetentionGeo & \MinedRetentionCi & \MinedRetentionFaster & \MinedRetentionSlower\\
+Retained projection & Full traversal & \MinedProjectedVsFullGeo & \MinedProjectedVsFullCi & \MinedProjectedVsFullFaster & \MinedProjectedVsFullSlower\\
+Graph reuse & Full traversal & \MinedGraphReuseVsFullGeo & \MinedGraphReuseVsFullCi & \MinedGraphReuseVsFullFaster & \MinedGraphReuseVsFullSlower\\
+Retained projection & Graph reuse & \MinedProjectedVsGraphReuseGeo & \MinedProjectedVsGraphReuseCi & \MinedProjectedVsGraphReuseFaster & \MinedProjectedVsGraphReuseSlower\\
+Adaptive & Fresh projection & \MinedAdaptiveVsFreshProjectionGeo & \MinedAdaptiveVsFreshProjectionCi & \MinedAdaptiveVsFreshProjectionFaster & \MinedAdaptiveVsFreshProjectionSlower\\
+\midrule
+With plans & Without plans & \MinedGuardPlansRetainedGeo & \MinedGuardPlansRetainedCi & \MinedGuardPlansRetainedFaster & \MinedGuardPlansRetainedSlower\\
+With content addressing & Tables by name & \MinedContentAddressingGeo & \MinedContentAddressingCi & \MinedContentAddressingFaster & \MinedContentAddressingSlower\\
+With whole-action table & Plans only & \MinedWholeActionTableFirstGeo & \MinedWholeActionTableFirstCi & \MinedWholeActionTableFirstFaster & \MinedWholeActionTableFirstSlower\\
+With filtered rows & Raw rows only & \MinedFilteredRowsGeo & \MinedFilteredRowsCi & \MinedFilteredRowsFaster & \MinedFilteredRowsSlower\\
+\midrule
+DeltaCheck with store & Stock TLC (per commit) & \MinedCommitWorkflowVsStockTlcGeo & \MinedCommitWorkflowVsStockTlcCi & \MinedCommitWorkflowVsStockTlcFaster & \MinedCommitWorkflowVsStockTlcSlower\\
+DeltaCheck, no store & Stock TLC (per commit) & \MinedColdDeltacheckVsStockTlcGeo & \MinedColdDeltacheckVsStockTlcCi & \MinedColdDeltacheckVsStockTlcFaster & \MinedColdDeltacheckVsStockTlcSlower\\
+DeltaCheck with store & DeltaCheck, no store & \MinedCommitWorkflowVsColdDeltacheckGeo & \MinedCommitWorkflowVsColdDeltacheckCi & \MinedCommitWorkflowVsColdDeltacheckFaster & \MinedCommitWorkflowVsColdDeltacheckSlower\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Keeping tables makes re-checks \MinedRetentionGeo$\times$ faster than fresh projection, up to \MinedRetentionMax$\times$, with \MinedRetentionEvalGeo$\times$ fewer action evaluations. \MinedZeroEval{} of \MinedWarmRevisions{} warm re-checks evaluate no action. They are the re-checks in which no action certificate changed since the previous revision (graph reuse applies to \MinedGraphReused{} of them) and reverts whose tables are still stored. Graph reuse reaches \MinedGraphReuseVsFullGeo$\times$ against full traversal. Between retained projection and graph reuse we find no detectable difference (\MinedProjectedVsGraphReuseGeo$\times$, CI \MinedProjectedVsGraphReuseCi). The adaptive mode reaches \MinedAdaptiveVsFreshProjectionGeo$\times$ against fresh projection. A few sequences produce the large ratios (\cref{fig:mined}).
+
+The ablations in the middle of \cref{tab:mined} disable one mechanism each. Plans slow retained projection by 3\% (\MinedGuardPlansRetainedGeo$\times$, interval below one), because guards are evaluated at every state and guard-only edits are rare in the corpus. Content addressing, the whole-action table and filtered rows have intervals that include one. On the edit plans target, they work as intended: on SERVER-47430 at a reduced configuration, keeping whole-action tables still costs \MongoProjectedNoGuardsEvals{} action evaluations, because the edited group is recomputed at every state, while plans need \MongoProjectedEvals{} (full traversal: \MongoFullEvals{}), and the warm phase is \MongoProjectedWarm$\times$ faster than fresh projection with plans. We also selected every re-check with a guard-only group at its committed configuration (\TargetedSelected{} re-checks in \TargetedSpecs{} specifications). None finished within a budget of 5 million states and 30 minutes: \TargetedTimeouts{} hit the time limit, \TargetedOom{} ran out of memory and \TargetedBudget{} exceeded the state budget. Beyond SERVER-47430 (\cref{sec:scale}), plans therefore have no measurement on a real guard edit at full size.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{../paper/generated/mined.pdf}
+\caption{Per-sequence warm-time ratios on the mined corpus: against stock TLC run per commit (circles) and against fresh projection (triangles). Points above the dashed line are faster with DeltaCheck.}
+\label{fig:mined}
+\end{figure}
+
+The bottom of \cref{tab:mined} compares with stock TLC in the setting of a commit hook, where both checkers start a new JVM for each revision. DeltaCheck with its persistent store is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster than single-worker TLC. Most of this comes from the engine. DeltaCheck without any store is already \MinedColdDeltacheckVsStockTlcGeo$\times$ faster, and between the runs with and without the store we find no detectable difference (\MinedCommitWorkflowVsColdDeltacheckGeo$\times$, CI \MinedCommitWorkflowVsColdDeltacheckCi). The largest ratio against TLC comes from the Huang specification, where single-worker TLC spends most of its time in an invariant that sums dyadic rationals, and DeltaCheck without a store is \MinedHuangColdVsStock$\times$ faster; without Huang, the store-enabled ratio is \MinedCommitWorkflowVsStockTlcNoHuang$\times$.
+
+\subsection{Committed configurations}
+\label{sec:scale}
+
+\Cref{tab:large} reports two MongoDB edits at the configurations committed with them, without symmetry reduction; each mode ran once, and the deterministic evaluation counts agree with the timings. A compact exact store lets DeltaCheck check MongoDB's MoveRange specification at \LargeMoveRangeStates{} states, matching TLC's count. Exact state identity costs time on this model: DeltaCheck's full traversal takes \LargeMoveRangeSeconds\,s against \LargeMoveRangeTLCOne\,s for single-worker TLC.
+
+\begin{table}[t]
+\caption{MongoDB edits at committed configurations (one run per mode, one M2 Pro). Seconds for the re-check after the commit; ``cold'' checks the revised specification alone in a fresh process.}
+\label{tab:large}
+\centering
+\small
+\begin{tabular}{@{}p{3.1cm}lrr@{}}
+\toprule
+Edit & Checker & Re-check (s) & Evaluations\\
+\midrule
+SERVER-45853 (invariants only) & Stock TLC, 1 / 8 workers & \LargeRaftTLCOneChild{} / \LargeRaftTLCEightChild & n/a\\
+\LargeRaftStates{} states & DeltaCheck, full traversal & \LargeRaftFullChild & \LargeRaftFullChildEvals\\
+ & DeltaCheck, retained projection & \LargeRaftProjectedChild & \LargeRaftProjectedChildEvals\\
+ & DeltaCheck, graph reuse & \LargeRaftGraphChild & \LargeRaftGraphChildEvals\\
+\midrule
+SERVER-47430 (guard edit) & Stock TLC, 1 / 8 workers & \LargeMongoTLCOneChild{} / \LargeMongoTLCEightChild & n/a\\
+\LargeMongoStates{} states & DeltaCheck, retained projection & \LargeMongoProjectedChild & \LargeMongoProjectedChildEvals\\
+ & DeltaCheck, fresh projection (cold) & \LargeMongoColdFreshProjectedChild & \LargeMongoColdFreshProjectedChildEvals\\
+ & DeltaCheck, full traversal (cold) & \LargeMongoColdFullChild & \LargeMongoColdFullChildEvals\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+SERVER-45853 enables two more invariants on RaftMongo and changes no action. Graph reuse in a running process re-checks it in \LargeRaftGraphChild\,s, against \LargeRaftTLCOneChild\,s for single-worker TLC and \LargeRaftTLCEightChild\,s for eight workers. Started as a new process per commit, DeltaCheck with its persistent store takes \LargeRaftCommitChild\,s, of which \LargeRaftCommitIo\,s is table input and output. Retained projection still reconstructs every successor and needs \LargeRaftProjectedChild\,s.
+
+SERVER-47430 at its committed configuration has \LargeMongoParentStates{} states before the edit and \LargeMongoStates{} after. With interned tables the run fits in memory (\LargeMongoProjectedRss\,GiB peak). The retained re-check evaluates no action and takes \LargeMongoProjectedChild\,s: \LargeMongoVsTLCOne$\times$ faster than single-worker TLC and \LargeMongoVsTLCEight$\times$ slower than eight-worker TLC. A cold run with fresh tables was faster, at \LargeMongoColdFreshProjectedChild\,s. In its profile, fresh effect evaluations take \LargeMongoEffectCold\,s, because projection already shares most of them within the run. The time goes to table lookups (\LargeMongoLookupCold\,s cold, \LargeMongoLookupRetained\,s retained) and to the exact state store (\LargeMongoStoreCold\,s cold, \LargeMongoStoreRetained\,s retained). The retained tables hold \LargeMongoEntriesRetained\,M entries against \LargeMongoEntriesCold\,M for fresh ones, and the resident process also maps the parent's \LargeMongoParentStoreGb\,GB state store.
+
+\section{Related work}
+\label{sec:related}
+
+\Cref{tab:related} compares DeltaCheck with the closest systems. ISSE \citep{isse} reuses recorded transitions of Java PathFinder across program versions and re-executes those that change information marks as possibly stale. Extreme model checking \citep{extreme} re-checks the abstract reachability tree of the previous version as a proof. Regression model checking \citep{rmc} uses the differences between two Java program versions to restrict an explicit-state search to the parts a change can affect. Precision reuse \citep{precisionreuse} and eVolCheck \citep{evolcheck} carry abstraction precisions and function summaries across versions of C programs. These systems reuse results at the level of program control flow; a TLA+ action has no control flow, and its guards, effects and bounds are conjuncts of one formula, which is why DeltaCheck certifies each part separately. LTSmin's PINS interface \citep{pins,ltsmin} exposes read, write and copy dependencies of transition groups and caches transitions within one model; DeltaCheck applies the same projection and asks whether a stored row is valid for the next revision. \citet{leino2015} cache verification results in a deductive verifier below the procedure level; they reuse proof outcomes, while DeltaCheck reuses concrete successor sets, whose validity also depends on witness bindings and on model bounds. Build systems record the hashes of a task's inputs, declared or discovered while the task runs, and rebuild when one changes \citep{buildsystems}. DeltaCheck's store follows this design; its keys come from a static read analysis over the specification, which we prove sound for a core and validate on every input.
+
+\begin{table}[t]
+\caption{Closest systems. ``Validity'' is how each decides that a stored result still holds after a change.}
+\label{tab:related}
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+System & Reused object & Setting & Validity & Correctness evidence\\
+\midrule
+ISSE & Recorded transitions & Java programs & Change marks & Experiments\\
+Extreme MC & Abstract reachability tree & C programs & Proof re-check & Re-check\\
+Regression MC & Explicit-state search & Java programs & Change impact & Experiments\\
+LTSmin PINS & Transitions by reads & One model & Dependency matrix & Within one run\\
+Leino--W\"ustholz & Proof obligations & Boogie programs & Checksums & Verifier\\
+DeltaCheck & Effect rows, graph & TLA+ revisions & Certificates & Lean proof, validation, tests\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Incremental computation maintains results under changes to inputs: self-adjusting computation tracks dynamic dependences \citep{selfadjust}, and differential dataflow and dynamic reachability maintain fixed points under input or edge updates \citep{differential,dynamic}. In our setting the change is a new specification text, and the edge changes are unknown until successors are recomputed. Apalache \citep{apalache} checks bounded TLA+ executions with an SMT solver and solves incrementally within one run. TLC can checkpoint a run, but a checkpoint belongs to one specification and is not reused after an edit.
+
+\section{Limitations}
+\label{sec:limitations}
+
+We did not prove the Java compiler correct. Translation validation covers the read and copy sets of every key we used; how the checker combines guards, witnesses and bounds is covered by the algorithm-level theorems and by testing. SANY's name resolution and TLC's evaluator are trusted by both DeltaCheck and the stock TLC oracle. DeltaCheck checks invariants only; we did not measure liveness checking or symmetry reduction, and the mined configurations were normalized to drop them, so our graphs are larger than what an upstream run with symmetry explores. The timed corpus has \MinedSequences{} sequences of small and medium models, timed \MinedRepeat{} times each on one laptop that was not idle; the committed configurations ran once per mode. Only SERVER-47430 gives a guard edit at full size, so the time benefit of plans on large models rests on one edit, where it was negative. DeltaCheck's search is single-threaded, and we did not compare it with a parallel version.
+
+\section{Conclusion}
+
+Per-object certificates let a TLA+ model checker reuse work across revisions without changing its answers: the read and copy sets of all \TranslationChecked{} table keys pass a proved check, and every mode matches stock TLC. On \MinedSequences{} public histories, keeping tables makes re-checks \MinedRetentionGeo$\times$ faster than the same engine run fresh, and reusing the reachable graph gives most of that gain. On an invariant-only edit at a committed MongoDB configuration, graph reuse re-checks in \LargeRaftGraphChild\,s against \LargeRaftTLCEightChild\,s for eight-worker TLC. On one guard edit at \LargeMongoStates{} states, lookups and exact storage outweighed the action evaluations that reuse removed.
+
+\section*{Reproducibility statement}
+
+The artifact contains the checker, the pinned TLC distribution, the Lean development, the history miner with pinned repository commits, every mined input, the differential, mutation and translation-validation harnesses, the raw timing records, and the scripts that regenerate every number, table and figure in this paper from those records.
+
+\section*{LLM usage}
+
+Generative AI tools (Claude and OpenAI Codex) assisted with the implementation, the experiment scripts and the drafting of this paper. The authors checked the proofs, the code and the measurements and are responsible for all content.
+
+\bibliography{references}
+\bibliographystyle{iclr2026_conference}
+
+\end{document}

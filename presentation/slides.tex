@@ -18,7 +18,7 @@
 \input{../paper/generated/numbers}
 
 \title{DeltaCheck: Reusing Model-Checking Work\\Across Edits to a TLA\textsuperscript{+} Specification}
-\author{Presenter: Mansoor Mamnoon}
+\author{Presenters: Mansoor Mamnoon and Vignesh Nydhruva}
 \date{}
 
 \begin{document}
@@ -137,11 +137,11 @@ A checker that skips work must still find every bug. We tested this in three way
 \begin{frame}{What do real commits change?}
 We looked at \EditsAll{} commits from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
 \begin{itemize}
-\item Most change no action's certificate: for example, they edit comments or invariants
+\item \EditsAllOutside{} use features DeltaCheck does not handle. Of the other \EditsAllInside{}, \EditsAllNoActionChange{} change no action's certificate: for example, they edit comments or invariants
 \item Only \EditsAllGuardOnly{} commits change a guard and nothing else, the case the guard/effect split was built for
 \item \EditsAllRevert{} commits are reverts, which restore an earlier version of the specification, and \EditsAllBound{} change only a bound or constraint
 \end{itemize}
-\closing{If most commits leave every action alone, how much does the more detailed reuse add over keeping the graph?}
+\closing{If more than half of these commits leave every action alone, how much does the more detailed reuse add over keeping the graph?}
 \end{frame}
 
 \begin{frame}{How much faster are re-checks?}

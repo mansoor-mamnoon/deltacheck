@@ -122,7 +122,7 @@ Retained tables cost memory only when they are larger than what full traversal a
 
 \subsection{Discussion: When Does Certified Reuse Pay?}
 
-\paragraph{The edit must leave most certified objects intact.} Reuse tracks the locality of an edit with respect to certified objects, not the size of its textual diff. Invariant-only edits and commits that touch no certified object are the common case, and the graph baseline already handles them; retained projection adds reuse on edits to some actions, and plans on the rare edits confined to guards.
+\paragraph{The edit must leave most certified objects intact.} Reuse tracks the locality of an edit with respect to certified objects, not the size of its textual diff. Invariant-only edits and commits that touch no certified object make up \EditsAllNoActionChange{} of the \EditsAllInside{} re-checks inside the certified fragment, and the graph baseline already handles them; retained projection adds reuse on edits to some actions, and plans on the rare edits confined to guards.
 
 \paragraph{Action evaluation must dominate the cost of a revision.} When TLC spends most of a run evaluating actions, avoided evaluations translate into time; once they are gone, lookup, reconstruction and invariants dominate (RQ6).
 
