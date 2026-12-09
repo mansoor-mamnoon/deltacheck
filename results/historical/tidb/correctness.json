@@ -10,7 +10,9 @@
     "projected_bounded",
     "rows",
     "repair",
-    "combined"
+    "combined",
+    "graph",
+    "auto"
   ],
   "stock": [
     {
