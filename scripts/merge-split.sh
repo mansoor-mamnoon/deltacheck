@@ -14,7 +14,7 @@ for m in (a, b):
     print(m["label"], m["model"], m["cpu"], int(m["memory_bytes"]) // 2**30, "GiB", m["java"], m.get("commit"))
 # Both machines must time the same checker; mined_eval also records a digest of its sources.
 import glob
-digests = {json.load(open(f))["checker"] for f in glob.glob("results/split/*/mined/timing-manifest-*.json")}
+digests = {json.dumps(json.load(open(f))["checker"]) for f in glob.glob("results/split/*/mined/timing-manifest-*.json")}
 if len(digests) != 1:
     raise SystemExit(f"Machines timed different checker sources: {sorted(digests)}")
 EOF
