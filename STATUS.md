@@ -6,9 +6,12 @@ Branch `oopsla/submission` (merged into `main`), 8 December 2026.
   artifact that regenerates every number, table and figure (`scripts/reproduce-oopsla.sh`), and
   an anonymized archive (`scripts/package-artifact.sh`). The authors report that the proofs, code
   and measurements have been independently reviewed. A DOI is added after acceptance.
-- **Pending:** the final mined-corpus timing campaign (5 repetitions × 13 variants), split
-  across two machines ([SPLIT.md](SPLIT.md)). Until it lands, the paper shows `??` for the
-  affected numbers.
+- **Measurements complete:** mined corpus 54 sequences × 13 variants × 3 repetitions on one M2
+  Pro (run in two halves, identical checker digest), MongoDB/FLASH (7) and TiDB (5) histories,
+  committed-configuration runs. No placeholders remain in the paper.
+- **Headline (honest):** retention 1.29× fresh projection (CI 1.16–1.46); commit workflow 1.16×
+  stock TLC, of which the engine alone gives 1.14× and the store 1.02× (not significant); graph
+  reuse nearly matches projection; guard plans cost 3%.
 - **Technique:** certified reuse of projected effect rows keyed by witnesses, freshly evaluated
   guards, target restrictions (primed bounds and TLC `CONSTRAINT`s), filtered rows, and
   reachability witnesses; content-addressed tables; graph reuse and an adaptive mode; an exact

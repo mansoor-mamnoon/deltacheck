@@ -40,12 +40,13 @@ This artifact supports every claim in the paper. Every number in the paper is re
 | Targeted guard-only cases (§6.4) | `./scripts/reproduce-oopsla.sh targeted` | hours | `results/targeted/` |
 | Every number, table and figure in the paper | `./scripts/reproduce-oopsla.sh paper` | ~1 min | `paper/generated/` |
 
-Timings depend on the machine. The paper's timings come from two 16 GiB Apple-silicon laptops
-that were not dedicated idle machines (`results/split/*/machine.json`). Each workload is timed
-entirely on one machine (`./scripts/split-run.sh A|B`, merged by `./scripts/merge-split.sh`;
-see `SPLIT.md`), so every paired ratio compares runs on the same hardware. The deterministic
-action-evaluation counts in the same files corroborate the timings. Repetition counts: 5 for
-the mined corpus, and 7, 5 and 7 for MongoDB, TiDB and FLASH.
+Timings depend on the machine. The paper's timings come from one 16 GiB Apple M2 Pro laptop
+that was not a dedicated idle machine (`results/split/*/machine.json`). The mined corpus was run
+in two halves on it (`./scripts/split-run.sh A|B`, merged by `./scripts/merge-split.sh`; see
+`SPLIT.md`), and the merge refuses halves timed with different checker sources. The
+deterministic action-evaluation counts in the same files corroborate the timings. Repetition
+counts: 3 for the mined corpus (the merge keeps the first 3 of every sequence), and 7, 5 and 7
+for MongoDB, TiDB and FLASH.
 
 Mining keeps a revision only if full traversal finishes within 60 seconds, so a slower
 machine can keep fewer revisions (a 4-core Linux workstation kept 205 of the 212

@@ -7,7 +7,7 @@ the paper reports both machines.
 
 | Role | Work |
 | --- | --- |
-| A | Mined corpus, half 1 (27 sequences, 5 repetitions × 13 variants); MongoDB and FLASH histories; component profile |
+| A | Mined corpus, half 1 (27 sequences, 5 repetitions × 13 variants; the merge keeps the first 3 of every sequence); MongoDB and FLASH histories; component profile |
 | B | Mined corpus, half 2 (27 sequences, balanced by state count); TiDB history |
 
 ## Machine B (the second Mac)
