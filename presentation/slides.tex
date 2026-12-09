@@ -10,7 +10,7 @@
 \input{../paper/metrics}
 \input{../paper/generated/numbers}
 \title{When Does It Pay to Verify Again?}
-\subtitle{DeltaCheck and successor reuse across TLA\textsuperscript{+} revisions}
+\subtitle{Certified reuse of model-checking work across TLA\textsuperscript{+} revisions}
 \author{Graduate systems research discussion}
 \date{December 2026}
 
@@ -19,109 +19,116 @@
 \titlepage
 \end{frame}
 
-\begin{frame}{One change, two questions}
-Two-phase commit changes its coordinator guard from \texttt{all prepared} to \texttt{some prepared}.
+\begin{frame}{The problem}
 \begin{itemize}
-\item The next-state relation changes.
-\item Unchanged message handlers can still compute the same successors.
-\item Reachability may change even for states produced by unchanged handlers.
+\item Specifications of production systems change with every commit.
+\item Each change is followed by a full TLC run from scratch.
+\item Most of that work is identical to the previous run.
 \end{itemize}
-Can we preserve exact closure and improve cumulative verification time?
+\medskip
+\textbf{Questions.} Which work survives an edit? How can we reuse it soundly? And does reuse actually pay on real histories?
 \end{frame}
 
-\begin{frame}{What prior work covers}
+\begin{frame}{Separate what an edit can affect}
+Successor generation is split into objects with their own validity conditions:
 \begin{itemize}
-\item ISSE reuses explicit exploration across Java revisions.
-\item LTSmin caches transitions by projected inputs and copies.
-\item Specula and Remix improve modeling and conformance workflows.
-\item Apalache reuses solver context within symbolic checking.
+\item \textbf{Effect rows}, keyed by an action's projected reads and its witness values.
+\item \textbf{Guards}, re-evaluated at every state rather than cached.
+\item \textbf{Target restrictions} (constraints), applied after reconstruction, and \textbf{filtered rows}.
+\item \textbf{The reachable graph}, reused only when no certificate changed.
 \end{itemize}
-DeltaCheck certifies reuse on TLC actions and measures the marginal value of retaining caches across revisions.
+Each object carries a \emph{certificate} computed from the resolved source text. Tables are stored by certificate, not by action name.
 \end{frame}
 
-\begin{frame}{Configured finite safety}
+\begin{frame}{The reuse rule}
 \[
-M_i=(S_i,I_i,\{T_{i,a}\}_{a\in A_i},P_i), \qquad
-R_i=\mu X.\left(I_i\cup\bigcup_a T_{i,a}[X]\right).
+ T_a(s)=\{\, s|_C\oplus d \;:\; d\in D_a(s|_R)\,\}
 \]
-Return the exact \(R_i\), outgoing edges at \(R_i\), and whether each reached state satisfies \(P_i\). A violation includes a revised path to a revised bad state.
-\end{frame}
-
-\begin{frame}{The revision certificate}
-\begin{enumerate}
-\item Resolve a group and its transitive helper calls using SANY.
-\item Compare group source slices, schema, configured constants and standard operator identities.
-\item Use a matching certificate to carry the cache across the revision.
-\item Evaluate uncertain groups using TLC. A failed decomposition takes native action partitions.
-\end{enumerate}
-Editing the ring successor helper invalidates each caller.
-\end{frame}
-
-\begin{frame}{Reuse across different states}
-\[
- T_a(s)=\{s|_C\oplus d : d\in D_a(s|_R)\}.
-\]
-\(C\) contains provably copied slots. \(R\) contains every slot the remaining expression may observe. For an action that increments \(x\) and copies \(y\), a run at \((x=1,y=7)\) can share its computation with \((x=1,y=9)\).
-\end{frame}
-
-\begin{frame}{Repair uses surviving paths}
-Suppose old edges \(r\to a,\ a\to b,\ b\to a\) are reached from \(r\).
-\begin{enumerate}
-\item Delete \(r\to a\). The cycle supplies no witness from the new initial set.
-\item Seed only paths with surviving predecessor witnesses.
-\item Close from these seeds using current transitions. Additional paths can recover \(a,b\).
-\end{enumerate}
-\(I_{\mathrm{new}}\subseteq B\subseteq R_{\mathrm{new}}\), so closure from \(B\) gives exactly \(R_{\mathrm{new}}\).
-\end{frame}
-
-\begin{frame}{Benchmarks and controls}
 \begin{itemize}
-\item Two-phase commit, Chang--Roberts, and alternating-bit transport at two scales apiece.
-\item Controlled edits change action membership, initialization, guards and shared helpers.
-\item The historical Chang--Roberts edit changes the type invariant only.
-\item Same evaluator across methods, fresh projection as a locality control, stock TLC for agreement.
+\item \(R\): every variable the action may observe. \(C\): variables it provably copies.
+\item Two states that agree on \(R\) have the same successors, up to the copied slots.
+\item So a row computed at one state is restored at any state that agrees on \(R\).
+\end{itemize}
+Soundness rests entirely on \(R\) and \(C\) being right.
+\end{frame}
+
+\begin{frame}{Is it sound? Four independent checks}
+\begin{itemize}
+\item \textbf{Proofs (Lean 4).} The reuse theorems, plus a proof that the read/copy analysis is sound for a TLA\textsuperscript{+} action core. Axioms: \texttt{propext}, \texttt{Quot.sound}.
+\item \textbf{Java $\leftrightarrow$ Lean.} On \TranslationInputs\ revisions, all \TranslationChecked\ distinct keys Java uses (\TranslationWholeChecked\ whole-action, \TranslationPlanChecked\ plan, \TranslationFilteredChecked\ filtered) pass a Lean check proved to imply soundness.
+\item \textbf{Differential testing.} \SuiteRevisions\ revisions in \SuiteSeries\ series agree with stock TLC on states, edges and verdicts, in every mode.
+\item \textbf{Fault injection.} \MutantsKilled\ of \MutantsTotal\ planted bugs are caught; the survivor is believed equivalent.
+\end{itemize}
+Testing and formalization each found a real soundness bug, now fixed.
+\end{frame}
+
+\begin{frame}{What real edits look like}
+\EditsAll\ re-checks from \EditsAllSequences\ public histories, classified by certificate:
+\begin{itemize}
+\item Most commits change \emph{no} action certificate at all.
+\item Guard-only edits, the case guard plans target, are rare: \EditsAllGuardOnly\ commits, plus \EditsAllGuardGroups\ commits with guard-only groups.
+\item \EditsAllRevert\ reverts, \EditsAllBound\ bound or constraint edits, \EditsAllRename\ renames.
+\end{itemize}
+\medskip
+This already predicts the results: simple reuse covers the common case.
+\end{frame}
+
+\begin{frame}{Mined histories: does reuse pay?}
+\MinedSequences\ sequences, \MinedRevisions\ revisions, all matching stock TLC; \MinedRepeat\ repetitions on one laptop.
+\begin{itemize}
+\item \textbf{Retention vs.\ fresh:} \MinedRetentionGeo$\times$ (95\% CI \MinedRetentionCi, up to \MinedRetentionMax$\times$).
+\item \MinedZeroEval\ of \MinedWarmRevisions\ re-checks need no action evaluation at all.
+\item \textbf{A simple graph-reuse baseline captures nearly all of it:} projection is only \MinedProjectedVsGraphReuseGeo$\times$ faster.
+\item \textbf{Guard plans: \MinedGuardPlansRetainedGeo$\times$} (CI \MinedGuardPlansRetainedCi), a small slowdown. Other mechanisms are neutral.
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Checking the checks}
-\begin{itemize}
-\item \CorrectRevisions\ stock-TLC comparisons of full states, graph edges, and verdicts.
-\item Counterexamples replay checker-native transitions and the final predicate.
-\item Bounded repair check covers 4,096 two-node cases and 114,688 three-node cases.
-\item A regression test exposed stale TLC definition indexes on repeated model loads.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Compute avoided versus time saved}
+\begin{frame}{Per-sequence picture}
 \centering
-\includegraphics[width=.97\textwidth]{../figures/performance.pdf}
+\IfFileExists{../paper/generated/mined.pdf}{\includegraphics[width=\textwidth,height=.8\textheight,keepaspectratio]{../paper/generated/mined.pdf}}{\fbox{figure missing}}
 \end{frame}
 
-\begin{frame}{Ablations and costs}
+\begin{frame}{Against stock TLC: engine, not reuse}
+One JVM per commit on both sides (the realistic CI setting):
 \begin{itemize}
-\item Fresh projected caching measures within-run locality without carryover.
-\item Exact and row baselines reuse results at identical source states.
-\item Repair can retain closure if roots and the action relation are unchanged.
-\item The bounded variant caps keys. Process RSS includes the JVM, live states and traversal data.
+\item DeltaCheck with its persistent store: \MinedCommitWorkflowVsStockTlcGeo$\times$ stock TLC (CI \MinedCommitWorkflowVsStockTlcCi).
+\item DeltaCheck with \emph{no} reuse: already \MinedColdDeltacheckVsStockTlcGeo$\times$.
+\item So the store itself adds \MinedCommitWorkflowVsColdDeltacheckGeo$\times$ (CI \MinedCommitWorkflowVsColdDeltacheckCi): not distinguishable from zero.
+\end{itemize}
+\medskip
+JVM start-up and table I/O eat what retention saves on small models. The resident \MinedProjectedVsStockTlcGeo$\times$ mostly measures start-up, so it is not the headline.
+\end{frame}
+
+\begin{frame}{At scale: MongoDB's committed configurations}
+\begin{itemize}
+\item \textbf{SERVER-45853} (\LargeRaftStates\ states, invariant-only edit): re-check \LargeRaftGraphChild\,s with graph reuse, vs.\ \LargeRaftTLCOneChild\,s TLC (1 worker) and \LargeRaftTLCEightChild\,s (8 workers).
+\item \textbf{SERVER-47430} (\LargeMongoStates\ states, guard edit): interned tables make it fit in 16\,GiB.
+\begin{itemize}
+\item Retained re-check: \LargeMongoProjectedChildEvals\ action evaluations, \LargeMongoProjectedChild\,s.
+\item But a fresh projected run is faster: \LargeMongoColdFreshProjectedChild\,s. Full traversal: \LargeMongoColdFullChild\,s.
+\item 8-worker TLC: \LargeMongoTLCEightChild\,s.
+\end{itemize}
+\end{itemize}
+At this scale lookups and exact state storage dominate, so projection pays and retention does not.
+\end{frame}
+
+\begin{frame}{Where reuse does not pay}
+\begin{itemize}
+\item \textbf{TiDB:} edits rewrite the main actions; multi-worker TLC is fastest (\TidbStockParallelWarm$\times$).
+\item \textbf{Large guard edit:} zero evaluations, still slower than fresh projection.
+\item \textbf{Across processes:} the persistent store adds almost nothing.
+\item \textbf{Cold runs:} exact state identity costs about 2$\times$ single-worker TLC.
+\item \textbf{Single-threaded:} 8-worker TLC beats every DeltaCheck mode at scale.
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Historical protocol fixes}
-Warm re-check of the revised model, median ratio to fresh projection with plans:
+\begin{frame}{Takeaways}
 \begin{itemize}
-\item MongoDB SERVER-47430 vote guard: \MongoCombinedEvals\ action evaluations; combined \MongoCombinedWarm$\times$, retained projection \MongoProjectedWarm$\times$, one-worker stock TLC \MongoStockWarm$\times$.
-\item FLASH cache coherence (unchanged graph, control): combined \FlashCombinedWarm$\times$, retained projection \FlashProjectedWarm$\times$.
-\item TiDB pessimistic transactions (adverse case): edits rewrite the main actions; combined \TidbCombinedWarm$\times$, and multi-worker stock TLC is fastest (\TidbStockParallelWarm$\times$).
-\item Mined histories (\MinedSequences\ sequences, \MinedRevisions\ revisions, all matched against stock TLC): \MinedCertified\ of groups certified, \MinedZeroEval\ of \MinedWarmRevisions\ re-checks need no action evaluation, retention \MinedRetentionGeo$\times$ fresh projection by geometric mean (up to \MinedRetentionMax$\times$).
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Interpretation and next test}
-\begin{itemize}
-\item Measure complete verification time and state churn alongside hit counts.
-\item Real histories: reuse pays when edits leave certified objects intact (MongoDB), not when they rewrite the main actions (TiDB).
-\item Quantify persistent cache cost for verification in separate CI processes.
-\item Use fresh projection and row reuse as controls for adaptive policies.
+\item Reuse can be made \emph{provably} sound, and checked against the implementation on every input.
+\item Real edits mostly leave actions untouched, so the cheap mechanism (graph reuse) gets most of the benefit.
+\item Within a run, retention gives a real but moderate \MinedRetentionGeo$\times$; across processes it barely helps.
+\item Invariant-only edits are the clear win: seconds instead of minutes at scale.
+\item Next: parallel search, and a larger benchmark of real edit histories.
 \end{itemize}
 \small OpenAI Codex substantially assisted the research and drafting. Independent academic review is required.
 \end{frame}
