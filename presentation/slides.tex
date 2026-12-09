@@ -51,24 +51,31 @@ The states it found, and the steps between them, form the reachable graph.
 \end{frame}
 
 \begin{frame}[fragile]{Consider one change}
-MongoDB's election action, and the one-line change SERVER-47430:
-{\scriptsize
+MongoDB's election action, and the change SERVER-47430:
+{\tiny
 \begin{verbatim}
 BecomeLeader(i) ==
   \E voteQuorum \in Quorums(config[i]) :
-    /\ i \in config[i]                                       \* guard
-    /\ \A v \in voteQuorum : CanVoteFor(v, i, newTerm)       \* guard
-    /\ currentTerm' = ...                                    \* effect
-    /\ state' = ...                                          \* effect
-
-CanVoteFor(voter, candidate, term) == ...                    \* a helper
+    /\ i \in config[i]                                         \* guard
+    /\ \A v \in voteQuorum : CanVoteFor(v, i, newTerm)         \* guard
+    /\ currentTerm' = ...                                      \* effect
+    /\ state' = ...                                            \* effect
+CanVoteFor(voter, candidate, term) == ...                      \* a helper
 -   /\ IsNewerConfig(candidate, voter)
 +   /\ HasSameConfig(candidate, voter)
+- IsNewerConfig(i, j) ==                                       \* old helper: removed
+-     \/ configTerm[i] > configTerm[j]
+-     \/ /\ configTerm[i] = configTerm[j]
+-        /\ configVersion[i] >= configVersion[j]
++ HasSameConfig(i, j) ==                                       \* new helper: added
++     /\ configTerm[i] = configTerm[j]
++     /\ configVersion[i] = configVersion[j]
 \end{verbatim}
 }
 \begin{itemize}
+\item A voter used to accept a candidate whose configuration was at least as new ($\geq$); now it must be the same ($=$)
+\item The text of \texttt{BecomeLeader} did not change at all. The change is in the helpers it calls
 \item TLC re-checks the new version in \LargeMongoTLCOneChild\,s on one core (\LargeMongoStates{} states)
-\item The text of \texttt{BecomeLeader} did not change at all. The change is in a helper it calls
 \end{itemize}
 \end{frame}
 
@@ -80,7 +87,7 @@ CanVoteFor(voter, candidate, term) == ...                    \* a helper
 \item Simple tests for ``did this change?'' fail in both directions:
 \begin{itemize}
 \item Comparing whole files is safe, but on our \MinedSequences{} real histories it allows reuse on \MinedFileRuleApplies{} of \MinedWarmRevisions{} re-checks
-\item Comparing each action's own text is unsafe: it misses the helper edit on the last slide
+\item Comparing each action's own text is unsafe: it misses the helper edits on the last slide
 \end{itemize}
 \end{itemize}
 \closing{How can a checker tell which old results are still correct, safely and often enough to help?}
@@ -91,8 +98,8 @@ CanVoteFor(voter, candidate, term) == ...                    \* a helper
 \item A certificate is the full text of a definition and of everything it uses, following every helper call, plus the constant values from the configuration
 \item DeltaCheck computes one for the initial states, for each action and for each constraint
 \item If a certificate is unchanged, that piece behaves the same as before
-\item In the MongoDB change, \texttt{CanVoteFor} is part of \texttt{BecomeLeader}'s certificate, so its certificate changes
-\item Comments, invariants and unused definitions are not part of any action's certificate
+\item In the MongoDB change, \texttt{CanVoteFor} and its helpers are part of \texttt{BecomeLeader}'s certificate, so its certificate changes
+\item Invariants and unused definitions are not part of any action's certificate. A comment counts only if it sits inside a definition an action uses; then the certificate changes, which errs on the safe side
 \end{itemize}
 \end{frame}
 
@@ -108,14 +115,14 @@ CanVoteFor(voter, candidate, term) == ...                    \* a helper
 \node[box, below=of test, text width=29mm] (search) {Level 2: search again; unchanged actions use stored results};
 \node[box, below=of graph] (out) {States, steps and verdict};
 \node[box, below=of rev] (old) {Results stored from earlier versions};
-\node[box, below=of comp] (lean) {Each stored result's key checked by Lean};
+\node[box, below=of comp, dashed] (lean) {Separate test step: Lean checks each $R$ and $C$};
 \draw[arr] (rev) -- (comp);
 \draw[arr] (comp) -- (test);
 \draw[arr] (test) -- node[above, font=\scriptsize] {yes} (graph);
 \draw[arr] (test) -- node[left, font=\scriptsize] {no} (search);
 \draw[arr] (graph) -- (out);
 \draw[arr] (search) -- (out);
-\draw[arr] (comp) -- (lean);
+\draw[arr, dashed] (comp) -- (lean);
 \draw[arr] (old) to[bend right=15] (search.south west);
 \end{tikzpicture}
 \end{frame}
@@ -155,7 +162,7 @@ Lemma & In words\\
 \begin{frame}{Checking that the code matches the proofs}
 The proofs are about a model of TLA\textsuperscript{+}; the checker is Java code. We connected them, and tested the checker against TLC:
 \begin{itemize}
-\item On every specification we ran, DeltaCheck printed the $R$ and $C$ it used, and a Lean program checked them against the proved rules: all \TranslationChecked{} distinct tables passed
+\item In a separate test run over every specification we used, DeltaCheck printed the $R$ and $C$ it uses, and a Lean program checked them against the proved rules: all \TranslationChecked{} distinct tables passed
 \item On \SuiteRevisions{} edited specifications, DeltaCheck and TLC found the same states, steps and bugs
 \item We planted \MutantsTotal{} bugs in DeltaCheck, such as certificates that skip helper text or constants. The tests caught \MutantsKilled{}
 \end{itemize}
@@ -174,16 +181,17 @@ We looked at \EditsAll{} revisions from \EditsAllSequences{} public TLA\textsupe
 \begin{frame}{Results on \MinedSequences{} real histories}
 Each history timed \MinedRepeat{} times on one laptop; these models are small (median \MinedMedianStates{} states).
 \begin{itemize}
-\item Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks and makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than a full search (95\% interval \MinedGraphReuseVsFullCi)
+\item Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks and makes re-checks \MinedGraphReuseVsFullGeo$\times$ faster than DeltaCheck's own full search (95\% interval \MinedGraphReuseVsFullCi)
 \item Across all histories, Level 2 adds no measurable gain over Level 1 (\MinedProjectedVsGraphReuseGeo$\times$)
 \item On the \MinedPartial{} re-checks that keep some actions and change others, Level 2 is \MinedPartialRetentionGeo$\times$ faster than starting the tables fresh, and runs less than half as many actions
 \item Guard plans cost 3\% on average, because guards are rechecked at every state
 \end{itemize}
+These ratios compare DeltaCheck with itself. Against stock TLC, with a new process for every version, DeltaCheck is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster, but \MinedColdDeltacheckVsStockTlcGeo$\times$ of that comes from its search engine without any reuse; stored results add \MinedCommitWorkflowVsColdDeltacheckGeo$\times$, which is within noise.
 \end{frame}
 
 \begin{frame}{At MongoDB's full size}
 \begin{itemize}
-\item Invariant-only edit (SERVER-45853, \LargeRaftStates{} states): Level 1 re-checks in \LargeRaftGraphChild\,s, against \LargeRaftTLCOneChild\,s for TLC on one core and \LargeRaftTLCEightChild\,s on eight
+\item Invariant-only edit (SERVER-45853, \LargeRaftStates{} states): in a process that is already running, Level 1 re-checks in \LargeRaftGraphChild\,s, against \LargeRaftTLCOneChild\,s for TLC on one core and \LargeRaftTLCEightChild\,s on eight. Started as a new process, DeltaCheck takes \LargeRaftCommitChild\,s, about the same as eight-core TLC
 \item Guard edit (SERVER-47430, \LargeMongoStates{} states): Level 2 runs no action and takes \LargeMongoProjectedChild\,s. Starting the tables fresh takes \LargeMongoColdFreshProjectedChild\,s, and TLC on eight cores takes \LargeMongoTLCEightChild\,s
 \end{itemize}
 \closing{At this size, looking up stored results and storing every full state cost more than recomputing the actions.}
@@ -192,7 +200,7 @@ Each history timed \MinedRepeat{} times on one laptop; these models are small (m
 \begin{frame}{Did it work?}
 \begin{itemize}
 \item Never give a wrong answer: yes on everything we tested, with the core rules proved in Lean
-\item Faster re-checks: yes when no action changed (Level 1), from \MinedGraphReuseVsFullGeo$\times$ on small models to seconds instead of minutes at MongoDB's size
+\item Faster re-checks: yes when no action changed (Level 1), \MinedGraphReuseVsFullGeo$\times$ over DeltaCheck's own full search on small models, and seconds instead of minutes at MongoDB's size when the checker stays running
 \item Per-action reuse (Level 2): helps on the minority of edits that keep some actions, but not at 14 million states
 \item Large specifications: DeltaCheck finishes, but TLC on eight cores is faster, since DeltaCheck searches on one core
 \end{itemize}

@@ -16,7 +16,7 @@ Walk through the loop. Introduce "reachable graph": all reachable states and the
 
 ## 4. Consider one change (2:00)
 
-Point at the two changed lines. The edit is in a helper; the action's own text is the same. Read the number: 2,065 seconds to re-check on one core.
+The change replaces a helper: a voter used to accept a candidate whose configuration was at least as new, and now requires the same configuration. The action's own text is the same. Read the number: 2,065 seconds to re-check on one core.
 
 ## 5. What is the problem? (2:50)
 
@@ -24,11 +24,11 @@ Redoing everything is wasteful; reusing wrongly misses bugs. Comparing files nev
 
 ## 6. A certificate for each piece (3:50)
 
-A certificate is the text of a definition and everything it calls, plus the constants. Unchanged certificate means unchanged behavior. Comments, invariants and unused definitions do not count.
+A certificate is the text of a definition and everything it calls, plus the constants. Unchanged certificate means unchanged behavior. Invariants and unused definitions do not count. A comment counts only if it is inside a definition an action uses, which is the safe direction.
 
 ## 7. Architecture (4:50)
 
-Left to right: compute certificates, ask whether the initial states, actions and constraints are unchanged. Yes: Level 1 reuses the old graph and only checks invariants. No: Level 2 searches again, and unchanged actions use stored results. Lean checks the key of every stored result.
+Left to right: compute certificates, ask whether the initial states, actions and constraints are unchanged. Yes: Level 1 reuses the old graph and only checks invariants. No: Level 2 searches again, and unchanged actions use stored results. The dashed box is a separate test step, not part of every run: Lean checks the R and C the code uses.
 
 ## 8. Level 2 (5:50)
 
@@ -48,11 +48,11 @@ Proofs are about a model; the checker is Java. Three checks: Lean checks the R a
 
 ## 12. Results (9:40)
 
-Level 1 applies to 70 of 170 re-checks and gives 1.22x over a full search. Level 2 adds nothing measurable overall, but 1.34x on the 11 partial edits. Mention that these models are small.
+Level 1 applies to 70 of 170 re-checks and gives 1.22x over a full search. Level 2 adds nothing measurable overall, but 1.34x on the 11 partial edits. Mention that these models are small, and that these ratios compare DeltaCheck with itself: against stock TLC, the stored results add only 1.02x, within noise.
 
 ## 13. MongoDB at full size (10:50)
 
-Invariant-only edit: 5.4 s against 108 s and 37 s. Guard edit at 14 million states: Level 2 runs no action but is slower than starting fresh; lookups and exact storage dominate.
+Invariant-only edit: 5.4 s in a running checker against 108 s and 37 s; started as a new process it takes 37.3 s, about the same as eight-core TLC. Guard edit at 14 million states: Level 2 runs no action but is slower than starting fresh; lookups and exact storage dominate.
 
 ## 14. Did it work? (11:50)
 
