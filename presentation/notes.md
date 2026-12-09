@@ -52,7 +52,7 @@ Proofs are about a model; the checker is Java. Three checks: Lean checks the R a
 
 ## 12. Results (9:40)
 
-Level 1 applies to 70 of 170 re-checks and gives 1.22x over a full search. Level 2 adds nothing measurable overall, but 1.34x on the 11 partial edits. Mention that these models are small, and that these ratios compare DeltaCheck with itself: against stock TLC, the stored results add only 1.02x, within noise.
+Level 1 applies to 70 of 170 re-checks and gives 1.22x over a full search. On 13 larger re-checks with up to 1.4 million states, Level 1 gives 5.64x (range 0.98 to 17.49; the 0.98 case is a revert, where graph mode searches afresh). Level 2 adds nothing measurable overall, but 1.34x on the 11 partial edits; on the two larger partial edits that finished it was slower than fresh tables. Mention that these models are small, and that these ratios compare DeltaCheck with itself: against stock TLC, the stored results add only 1.02x, within noise.
 
 ## 13. MongoDB at full size (10:50)
 
