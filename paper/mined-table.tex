@@ -1,15 +1,19 @@
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrr}
 \toprule
-Comparison & Seq. & Geomean & Range & Faster & Slower\\
+Comparison & Seq. & Geomean & 95\% CI & Range & Faster & Slower\\
 \midrule
-Projected vs. stock TLC & 53 & 6.87$\times$ & 0.98--29.25 & 52 & 0\\
-Combined vs. stock TLC & 53 & 6.97$\times$ & 0.83--26.16 & 52 & 1\\
-Retention & 53 & 1.31$\times$ & 0.91--7.38 & 29 & 3\\
-Projected vs. full & 53 & 1.29$\times$ & 0.81--6.89 & 30 & 5\\
-Combined vs. full & 53 & 1.31$\times$ & 0.66--9.72 & 27 & 15\\
-Guard plans (retained) & 53 & 1.01$\times$ & 0.81--1.24 & 9 & 5\\
-Guard plans (fresh) & 53 & 1.00$\times$ & 0.90--1.20 & 3 & 6\\
-Content addressing & 53 & 1.00$\times$ & 0.80--1.23 & 8 & 9\\
-Whole-action table first & 53 & 1.01$\times$ & 0.78--1.40 & 10 & 8\\
+Commit workflow vs. stock TLC & 54 & 1.16$\times$ & 1.05--1.32 & 0.88--6.49 & 21 & 9\\
+Commit workflow vs. cold DeltaCheck & 54 & 1.02$\times$ & 0.98--1.08 & 0.81--2.64 & 12 & 14\\
+Graph reuse vs. full & 54 & 1.22$\times$ & 1.07--1.41 & 0.51--9.34 & 26 & 18\\
+Adaptive vs. fresh projection & 54 & 1.30$\times$ & 1.15--1.51 & 0.58--8.83 & 30 & 12\\
+Adaptive vs. full & 54 & 1.27$\times$ & 1.12--1.47 & 0.55--8.42 & 28 & 11\\
+Projected vs. graph reuse & 54 & 1.03$\times$ & 0.99--1.07 & 0.68--1.52 & 19 & 11\\
+Projected vs. stock TLC & 54 & 6.74$\times$ & 5.47--8.22 & 0.99--26.18 & 53 & 0\\
+Retention & 54 & 1.29$\times$ & 1.16--1.46 & 0.87--6.64 & 29 & 5\\
+Projected vs. full & 54 & 1.26$\times$ & 1.13--1.43 & 0.51--6.34 & 28 & 7\\
+Guard plans (retained) & 54 & 0.97$\times$ & 0.95--0.99 & 0.62--1.22 & 3 & 12\\
+Content addressing & 54 & 0.99$\times$ & 0.97--1.01 & 0.82--1.23 & 3 & 10\\
+Whole-action table first & 54 & 1.01$\times$ & 0.99--1.03 & 0.84--1.31 & 8 & 5\\
+Filtered rows & 54 & 1.00$\times$ & 0.98--1.02 & 0.82--1.33 & 8 & 8\\
 \bottomrule
 \end{tabular}
