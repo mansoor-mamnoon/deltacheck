@@ -222,7 +222,7 @@ Level 2: actions evaluated on the partial edits & \multicolumn{2}{c}{\win{\Mined
 \end{frame}
 
 \begin{frame}{At MongoDB's full size}
-Re-check time after the edit, on one laptop:
+Re-check time after the edit, on one laptop (guard edit: median of \LargeMongoRuns{} runs):
 \vspace{0.6em}
 
 \centering
@@ -234,7 +234,7 @@ Re-check time after the edit, on one laptop:
 \midrule
 TLC, 1 core & \LargeRaftTLCOneChild\,s & \LargeMongoTLCOneChild\,s\\
 TLC, 8 cores & \LargeRaftTLCEightChild\,s & \LargeMongoTLCEightChild\,s\\
-\win{DeltaCheck, running checker} & \win{\LargeRaftGraphChild\,s} & \win{\LargeMongoProjectedChild\,s}\\
+\win{DeltaCheck, running checker} & \win{\LargeRaftGraphChild\,s} & \win{\LargeMongoRetainedMedian\,s}\\
 DeltaCheck, new process & \LargeRaftCommitChild\,s & \\
 \bottomrule
 \end{tabular}
