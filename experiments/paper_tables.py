@@ -7,6 +7,7 @@ results/mined/summary.json and results/validation/summary.json. Outputs go to pa
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,6 +101,9 @@ def edits_table(corpus, everything):
     return "\n".join(lines)
 
 
+LARGE_REPEATS = {}
+
+
 def large_table(records):
     """One row per workload/runner: cold and warm seconds and peak memory."""
     lines = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
@@ -122,6 +126,8 @@ def large_table(records):
             if "mode" not in r or r["runner"].startswith("stock"):
                 continue
             label = r["mode"].replace("_", " ") + ("$^\\ast$" if r.get("tables") == "interned" else "")
+            if id(r) in LARGE_REPEATS:
+                label += f" (median of {LARGE_REPEATS[id(r)]})"
             if r["runner"] == "cold-child" and "revisions" in r:
                 child = r["revisions"][0]
                 lines.append(f"{name} & DeltaCheck {label}, cold & {thousands(child['states'])} & -- & "
@@ -283,6 +289,24 @@ def main():
     large = {}
     for path in sorted((RESULTS / "large").glob("*.jsonl")):
         large[path.stem] = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    # Repeated runs of one mode (SERVER-47430's retained and fresh child) are reported by the
+    # run with the median child time, so the table, the prose and the slides quote one value.
+    repeats, large_all = {}, {k: list(v) for k, v in large.items()}
+    for workload, rows in large.items():
+        groups = {}
+        for r in rows:
+            if r.get("runner") in ("resident", "cold-child") and "revisions" in r:
+                groups.setdefault((r["runner"], r.get("mode"), r.get("tables")), []).append(r)
+        slot = {}
+        for (runner, *_), members in groups.items():
+            if len(members) > 1:
+                child = (lambda r, i=1 if runner == "resident" else 0: r["revisions"][i]["total_ms"])
+                keep = sorted(members, key=child)[(len(members) - 1) // 2]
+                repeats[id(keep)] = len(members)
+                slot[id(members[0])] = keep
+                slot.update({id(r): None for r in members[1:]})
+        large[workload] = [slot.get(id(r), r) for r in rows if slot.get(id(r), r) is not None]
+    LARGE_REPEATS.update(repeats)
     if large:
         (OUT / "large-table.tex").write_text(large_table(large))
         for workload, prefix in (("mongo-server47430", "LargeMongo"), ("mongo-server45853", "LargeRaft")):
@@ -434,7 +458,7 @@ def main():
         numbers.append(macro("MinedFileRuleApplies", file_rule["file_rule_applies"]))
     geo = lambda xs: math.exp(sum(map(math.log, xs)) / len(xs))
     # SERVER-47430 repetitions: retained (resident child) and fresh (cold child) re-check times.
-    reps = large.get("mongo-server47430", [])
+    reps = large_all.get("mongo-server47430", [])
     retained = [r["revisions"][1]["total_ms"] / 1000 for r in reps
                 if r.get("runner") == "resident" and r.get("tables") == "interned" and len(r.get("revisions", [])) == 2]
     fresh = [r["revisions"][0]["total_ms"] / 1000 for r in reps
@@ -446,6 +470,11 @@ def main():
         numbers.append(macro("LargeMongoRetainedRange", f"{min(retained):.0f}--{max(retained):.0f}"))
         numbers.append(macro("LargeMongoFreshMedian", f"{_st.median(fresh):.0f}"))
         numbers.append(macro("LargeMongoFreshRange", f"{min(fresh):.0f}--{max(fresh):.0f}"))
+        stock = {r["runner"]: r["wall_s"] for r in reps if r["runner"].startswith("stock") and r["revision"] == 1}
+        if "stock-tlc-1" in stock and "stock-tlc-8" in stock:
+            median = _st.median(retained)
+            numbers.append(macro("LargeMongoMedianVsTLCOne", f"{stock['stock-tlc-1'] / median:.1f}"))
+            numbers.append(macro("LargeMongoMedianVsTLCEight", f"{median / stock['stock-tlc-8']:.1f}"))
     # Extended study: larger real re-checks at published configurations.
     extended_dir = RESULTS / "extended"
     if (extended_dir / "selection.json").exists():
@@ -550,6 +579,19 @@ def main():
     for table in ("mutants-table", "history-table", "mined-table", "edits-table", "large-table", "profile-table"):
         if not (OUT / f"{table}.tex").exists():
             (OUT / f"{table}.tex").write_text(r"\textbf{?? table pending data ??}" + "\n")
+    # These macros come from inputs that are not archived in the repository (the SERVER-47430
+    # profile logs and results/extended/). Without them, keep the archived values rather than
+    # silently dropping macros, and say so.
+    defined = {line.split("}", 1)[0] for line in numbers}
+    previous = OUT / "numbers.tex"
+    if previous.exists():
+        kept = [line for line in previous.read_text().splitlines(keepends=True)
+                if line.startswith(("\\newcommand{\\LargeMongo", "\\newcommand{\\Ext"))
+                and line.split("}", 1)[0] not in defined]
+        if kept:
+            print(f"kept {len(kept)} archived macros whose inputs are absent:",
+                  " ".join(line.split("}", 1)[0].removeprefix("\\newcommand{\\") for line in kept), file=sys.stderr)
+            numbers += kept
     (OUT / "numbers.tex").write_text("".join(numbers))
     print(f"{len(numbers) - len(missing)} macros, {len(missing)} placeholders: {missing}")
 
