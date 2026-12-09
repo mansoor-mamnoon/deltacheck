@@ -1,49 +1,59 @@
-# Speaker notes
+# Speaker notes (15 minutes)
 
-## 1. Title
+Times are cumulative targets.
 
-The question is not only whether incremental checking can be sound, but whether it pays on real specification histories.
+## 1. Title (0:00)
 
-## 2. The problem
+Introduce the project in one sentence: checking a specification again after every commit repeats most of the work, and DeltaCheck reuses what is still valid.
 
-Every commit to a TLA+ specification triggers a full TLC run. Most of the state space and most action evaluations repeat the previous run. The talk asks which work survives an edit, how to reuse it soundly, and what reuse buys in practice.
+## 2. What is TLA+? (0:30)
 
-## 3. Separate what an edit can affect
+Define the four words the rest of the talk uses: state, action, guard, effect. Use the election action as the example of an action: its guard is "a quorum will vote for this server", its effect is "this server becomes leader and the terms go up".
 
-The key move is to stop treating "the action" as the unit of reuse. Effect rows, guards, target restrictions, filtered rows and the reachable graph each have their own validity condition. Each carries a certificate computed from resolved source text, so a renamed action keeps its table and an edited helper invalidates every caller.
+## 3. What is TLC? (1:30)
 
-## 4. The reuse rule
+Walk through the loop: start states, try every action at every state, check the invariant, stop when nothing new appears. The point to land is that TLC visits every reachable state, which is why it finds every bug in that configuration, and why it is slow.
 
-If an action reads only R and copies C, two states that agree on R have the same successors up to the copied slots. Soundness depends entirely on R and C being right, which motivates the next slide.
+## 4. Consider one commit (2:30)
 
-## 5. Four independent checks
+Point at the two changed lines. Read the numbers: 22 million states, about 34 minutes on one core for the re-check.
 
-The Lean proofs cover the algorithms and the analysis on a core. Translation validation connects them to the Java code on every input: all keys Java actually uses pass a check proved to imply soundness. Differential testing compares complete state and edge sets with stock TLC, and fault injection shows that the tests catch planted bugs. Mention that testing and the formalization each found a real bug.
+## 5. What is the problem? (3:30)
 
-## 6. What real edits look like
+One guard changed, everything else is identical, and TLC starts over. Then the risk: wrong reuse means a missed bug. Pause on the question.
 
-Most commits change no action certificate at all. Guard-only edits, the case the most sophisticated mechanism targets, are rare. This predicts that simple reuse captures most of the benefit.
+## 6. Reusing the result of an action (4:30)
 
-## 7. Mined histories
+Use the x and y example before the symbols. R is what the action reads, C is what it copies. Two states that agree on R get the same change.
 
-Retention gives about 1.3× over a fresh run of the same checker, with a confidence interval clearly above one. A trivial graph-reuse baseline captures nearly all of it. Guard plans cost a few percent. Present this as a finding, not a failure.
+## 7. Knowing when a stored result is still valid (5:45)
 
-## 8. Per-sequence picture
+A certificate is the text of the action and everything it uses, plus the constants. Same certificate after an edit means the stored results are still right. Mention helper edits and renames. End on the problem: the MongoDB edit changes the election action's certificate.
 
-The distribution is skewed: a minority of sequences give the large ratios.
+## 8. Splitting an action into guard and effect (6:45)
 
-## 9. Against stock TLC
+Guards are rechecked every time, effects are stored. The MongoDB edit only touches a guard, so the re-check runs no effect at all on the small configuration.
 
-This is the honest comparison. Most of the advantage over stock TLC comes from the engine; the persistent store adds an amount indistinguishable from zero across processes. Do not quote the resident 6.7× as the headline.
+## 9. When no action changed (7:45)
 
-## 10. At scale
+Invariant-only commits keep the whole reachable graph. Only the new invariant is checked.
 
-Invariant-only edits are the clear win: seconds instead of minutes. For the large guard edit, interning makes the run fit in memory, and the re-check evaluates no action, yet a fresh projected run is faster because lookups and exact storage dominate.
+## 10. Making sure reuse never changes the answer (8:30)
 
-## 11. Where reuse does not pay
+Three kinds of evidence, in plain terms: a machine-checked proof, a check that the code's R and C meet the proof's conditions on every specification we ran, and comparison against TLC on 152 edited specifications plus planted bugs.
 
-List the negative results plainly: TiDB, the large guard edit, cross-process persistence, cold-run cost and the lack of parallelism.
+## 11. What do real commits change? (9:45)
 
-## 12. Takeaways
+Most commits leave every action alone; guard-only edits are rare. Define revert as a commit that restores an earlier version.
 
-Reuse can be made provably sound and validated against the implementation. Real edits make the cheap mechanism the important one. Next steps are parallel search and a larger benchmark of real edit histories. Read the AI-assistance disclosure.
+## 12. How much faster are re-checks? (10:45)
+
+About 1.3x from keeping tables. Keeping just the graph gets almost all of it. Against TLC with a new process per commit, most of the 1.16x comes from DeltaCheck's engine, and the saved tables add very little.
+
+## 13. At MongoDB's full size (12:00)
+
+Invariant-only edit: seconds instead of minutes. Guard edit: it fits in memory after the fix and runs no action, but starting fresh is faster and eight-core TLC is faster still.
+
+## 14. Did it work? (13:15)
+
+Go through the four goals. Leave the closing question for discussion (about 1.5 minutes).
