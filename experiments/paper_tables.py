@@ -380,6 +380,30 @@ def main():
             numbers.append(macro(f"Mined{tag}FreshEvals", thousands(fresh_evals)))
             numbers.append(macro(f"Mined{tag}KeptEvals", thousands(kept_evals)))
         numbers.append(macro("MinedPartial", len(partial)))
+        # Sequence-level bootstrap for the partial subset: resample sequences, keep their revisions.
+        by_sequence = {}
+        for w, i in partial:
+            by_sequence.setdefault(w, []).append(med(w, "fresh_projected", i) / med(w, "projected", i))
+        groups = list(by_sequence.values())
+        rng = random.Random(480211)
+        boots = sorted(geo([x for g in (rng.choice(groups) for _ in groups) for x in g]) for _ in range(10000))
+        numbers.append(macro("MinedPartialRetentionSeqCi", f"{boots[249]:.2f}--{boots[9749]:.2f}"))
+        saved = sorted(med(w, "fresh_projected", i) - med(w, "projected", i) for w, i in partial)
+        numbers.append(macro("MinedPartialSavedMaxMs", f"{saved[-1]:,.0f}"))
+        numbers.append(macro("MinedPartialSavedMedianMs", f"{statistics.median(saved):,.0f}"))
+        # Why graph reuse does not apply on the other revisions, by certificate class.
+        classes = {(e["sequence"], e["revision"]): e["class"]
+                   for e in json.loads((RESULTS / "mined" / "edit-classes.json").read_text())}
+        no_graph_classes = [classes.get((w, i), "") for w, i in no_graph]
+        numbers.append(macro("MinedNoGraphOutside", no_graph_classes.count("outside certified fragment")))
+        numbers.append(macro("MinedNoGraphRevert", no_graph_classes.count("revert to an earlier revision")))
+        numbers.append(macro("MinedNoGraphNoSurvivor", sum(1 for w, i in no_graph
+                       if edits[(w, i)].get("same", 0) == 0 and classes.get((w, i)) not in
+                       ("outside certified fragment", "revert to an earlier revision"))))
+        # The ten sequences with the most states: per-action tables against graph mode.
+        largest = sorted(mined["sequences"].items(), key=lambda kv: -kv[1]["max_states"])[:10]
+        numbers.append(macro("MinedLargestTablesVsGraph", f"{geo([v['warm_ms']['graph'] / v['warm_ms']['projected'] for _, v in largest]):.3f}"))
+        numbers.append(macro("MinedLargestGraphVsFull", f"{geo([v['warm_ms']['full'] / v['warm_ms']['graph'] for _, v in largest]):.2f}"))
         numbers.append(macro("MinedPartialSequences", len({w for w, _ in partial})))
         for name, tag in (("examples/LoopInvariance/MCQuicksort", "Quicksort"),
                           ("examples/MisraReachability/MCParReach", "ParReach")):
@@ -389,6 +413,9 @@ def main():
                 numbers.append(macro(f"Mined{tag}Retention", f"{med(w, 'fresh_projected', i) / med(w, 'projected', i):.2f}"))
                 numbers.append(macro(f"Mined{tag}FreshEvals", thousands(evals[(w, 'fresh_projected', i)])))
                 numbers.append(macro(f"Mined{tag}KeptEvals", thousands(evals[(w, 'projected', i)])))
+    file_rule = load(RESULTS / "mined" / "file-rule.json")
+    if file_rule:
+        numbers.append(macro("MinedFileRuleApplies", file_rule["file_rule_applies"]))
     # Huang: the largest ratio against stock TLC, and the commit-workflow ratio without it.
     mined_summary = load(RESULTS / "mined" / "summary.json")
     if mined_summary:
