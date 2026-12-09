@@ -219,6 +219,8 @@ def main():
         if mined.get("dispersion"):
             spreads = [v["median_relative_spread"] for v in mined["dispersion"].values()]
             numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.0f}"))
+            worst = [v["max_relative_spread"] for v in mined["dispersion"].values()]
+            numbers.append(macro("MinedSpreadWorst", f"{100 * max(worst):.0f}"))
         for title, comparison in mined["comparisons"].items():
             key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
@@ -250,6 +252,8 @@ def main():
         numbers.append(macro("EditsAllNoActionChange", unchanged))
         numbers.append(macro("EditsAllInside", len(all_edits) - counts.get("outside certified fragment", 0)))
         numbers.append(macro("EditsAllOutside", counts.get("outside certified fragment", 0)))
+        acted = counts.get("action edited", 0) + counts.get("actions added or removed", 0)
+        numbers.append(macro("EditsAllOther", len(all_edits) - counts.get("outside certified fragment", 0) - unchanged - acted))
         numbers.append(macro("EditsAllAction", counts.get("action edited", 0) + counts.get("actions added or removed", 0)))
         corpus_counts = Counter(e["class"] for e in corpus_edits)
         numbers.append(macro("EditsCorpusNoChange", corpus_counts.get("no semantic change to certified objects", 0)))
@@ -321,6 +325,13 @@ def main():
             numbers.append(macro("LargeMongoVsTLCEight", f"{child_s / stock['stock-tlc-8']['wall_s']:.1f}"))
     if interned:
         numbers.append(macro("LargeMongoInternedValues", thousands(interned[-1]["values"])))
+    # Warm revisions on which the graph-reuse mode reused the previous graph (repetition 0).
+    graph_rows = [json.loads(line) for path in sorted((RESULTS / "mined").glob("timings-*.jsonl"))
+                  for line in path.read_text().splitlines() if line.strip()]
+    graph_rows = [r for r in graph_rows if r.get("mode") == "graph" and r.get("repeat") == 0]
+    if graph_rows:
+        numbers.append(macro("MinedGraphReused", sum(1 for r in graph_rows for v in r["revisions"][1:]
+                                                     if v.get("reused_graph"))))
     # Huang: the largest ratio against stock TLC, and the commit-workflow ratio without it.
     mined_summary = load(RESULTS / "mined" / "summary.json")
     if mined_summary:
@@ -349,6 +360,9 @@ def main():
         numbers.append(macro("TargetedTimeouts", statuses.count("timeout")))
         numbers.append(macro("TargetedFailed", statuses.count("failed")))
         numbers.append(macro("TargetedCompleted", statuses.count("ok")))
+        reasons = [v.get("reason", "") for r in runs for v in r["runs"].values() if v["status"] == "failed"]
+        numbers.append(macro("TargetedOom", sum("OutOfMemoryError" in x for x in reasons)))
+        numbers.append(macro("TargetedBudget", sum("state budget" in x for x in reasons)))
     translation = load(RESULTS / "validation" / "translation.json")
     if translation:
         numbers.append(macro("TranslationInputs", translation["inputs"]))
