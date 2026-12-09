@@ -13,6 +13,8 @@ root="$stage/deltacheck-artifact"
 
 # This script names the identifying strings it checks for, so it is not shipped.
 rm "$root/scripts/package-artifact.sh"
+# Class presentation material names the presenter and is not part of the artifact.
+rm -rf "$root/presentation"
 
 # Remove the contributor section from the README and repository links from every document.
 python3 - "$root" <<'EOF'
@@ -23,6 +25,7 @@ for path in root.rglob("*.md"):
     text = path.read_text()
     if path == root / "README.md":
         text = re.sub(r"(?ms)^## Contributors\n.*?(?=^## |\Z)", "", text)
+        text = re.sub(r"(?m)^.*presentation/.*\n", "", text)
     text = re.sub(r"https://github\.com/[^/\s)]+/deltacheck[^\s)`]*", "<anonymized repository>", text)
     path.write_text(text)
 EOF
