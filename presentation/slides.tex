@@ -93,6 +93,19 @@ CanVoteFor(voter, candidate, term) == ...                      \* a helper
 \closing{How can a checker tell which old results are still correct, safely and often enough to help?}
 \end{frame}
 
+\begin{frame}{Prior work}
+\small
+\begin{itemize}
+\item Sokolsky and Smolka (CAV 1994) update the result of a modal mu-calculus model check when transitions are added to or removed from the model
+\item ISSE (Lauterburg et al., ICSE 2008) reuses recorded transitions of a Java program's state-space search across program versions
+\item Regression model checking (Yang et al., ICSM 2009) uses the difference between two Java versions to search only what a change can affect
+\item Memoized symbolic execution (Yang et al., ISSTA 2012) stores a program's symbolic execution tree and reuses it for the next version
+\item LTSmin (Meijer et al., 2014) caches each transition under the variables it reads, within a single model
+\item Leino and W\"ustholz (2015) reuse a program verifier's results for parts of a program whose text has not changed
+\end{itemize}
+\closing{None of these handles TLA\textsuperscript{+}, where one action can depend on helpers and constants anywhere in the specification.}
+\end{frame}
+
 \begin{frame}{Our answer: a certificate for each piece}
 \begin{itemize}
 \item A certificate is the full text of a definition and of everything it uses, following every helper call, plus the constant values from the configuration
