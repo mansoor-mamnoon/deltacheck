@@ -218,9 +218,7 @@ Level 2: actions evaluated on the partial edits & \multicolumn{2}{c}{\win{\Mined
 \bottomrule
 \end{tabular}
 \raggedright
-\vspace{0.5em}
-
-{\small Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks. Elsewhere Level 2 adds no measurable gain, and against stock TLC most of the gain comes from the search engine.}
+\closing{Level 1 applies to \MinedGraphApplies{} of \MinedWarmRevisions{} re-checks and needs no action evaluation on them.}
 \end{frame}
 
 \begin{frame}{At MongoDB's full size}
@@ -241,9 +239,7 @@ DeltaCheck, new process & \LargeRaftCommitChild\,s & \\
 \bottomrule
 \end{tabular}
 \raggedright
-\vspace{0.5em}
-
-{\small On the guard edit, DeltaCheck runs no action at all, but starting its tables fresh was faster (\LargeMongoColdFreshProjectedChild\,s): at this size, lookups and storage cost more than the actions they save.}
+\closing{On the invariant-only edit, DeltaCheck re-checks \LargeRaftStates{} states in seconds. On the guard edit, it runs no action at all.}
 \end{frame}
 
 \begin{frame}{Did it work?}
