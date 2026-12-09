@@ -22,7 +22,11 @@ The change replaces a helper: a voter used to accept a candidate whose configura
 
 Redoing everything is wasteful; reusing wrongly misses bugs. Comparing files never allows reuse on our histories (0 of 170); comparing action text would miss this helper edit. End on the question.
 
-## 6. A certificate for each piece (3:50)
+## 5b. Prior work (3:30)
+
+One sentence per line; the point is the last line: prior reuse works on programs or on one model, and none handles TLA+ actions that depend on helpers and constants elsewhere in the specification. Keep this to about 30 seconds.
+
+## 6. A certificate for each piece (4:00)
 
 A certificate is the text of a definition and everything it calls, plus the constants. Unchanged certificate means unchanged behavior. Invariants and unused definitions do not count. A comment counts only if it is inside a definition an action uses, which is the safe direction.
 
