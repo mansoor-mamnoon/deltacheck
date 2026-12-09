@@ -44,7 +44,7 @@ Three kinds of evidence, in plain terms: a machine-checked proof, a check that t
 
 ## 11. What do real commits change? (9:45)
 
-Most commits leave every action alone; guard-only edits are rare. Define revert as a commit that restores an earlier version.
+Of the commits DeltaCheck can handle, more than half (142 of 239) leave every action alone; guard-only edits are rare. Define revert as a commit that restores an earlier version.
 
 ## 12. How much faster are re-checks? (10:45)
 
