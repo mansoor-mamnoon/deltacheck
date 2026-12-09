@@ -4,7 +4,7 @@ Times are cumulative targets.
 
 ## 1. Title (0:00)
 
-Introduce the project in one sentence: checking a specification again after every commit repeats most of the work, and DeltaCheck reuses what is still valid.
+Introduce the project in one sentence: checking a specification again after every edit repeats most of the work, and DeltaCheck reuses what is still valid.
 
 ## 2. What is TLA+? (0:30)
 
@@ -14,7 +14,7 @@ Define the four words the rest of the talk uses: state, action, guard, effect. U
 
 Walk through the loop: start states, try every action at every state, check the invariant, stop when nothing new appears. The point to land is that TLC visits every reachable state, which is why it finds every bug in that configuration, and why it is slow.
 
-## 4. Consider one commit (2:30)
+## 4. Consider one change (2:30)
 
 Point at the two changed lines. Read the numbers: 22 million states, about 34 minutes on one core for the re-check.
 
@@ -36,19 +36,19 @@ Guards are rechecked every time, effects are stored. The MongoDB edit only touch
 
 ## 9. When no action changed (7:45)
 
-Invariant-only commits keep the whole reachable graph. Only the new invariant is checked.
+Invariant-only edits keep the whole reachable graph. Only the new invariant is checked.
 
 ## 10. Making sure reuse never changes the answer (8:30)
 
 Three kinds of evidence, in plain terms: a machine-checked proof, a check that the code's R and C meet the proof's conditions on every specification we ran, and comparison against TLC on 152 edited specifications plus planted bugs.
 
-## 11. What do real commits change? (9:45)
+## 11. What do real edits change? (9:45)
 
-Of the commits DeltaCheck can handle, more than half (142 of 239) leave every action alone; guard-only edits are rare. Define revert as a commit that restores an earlier version.
+Of the revisions DeltaCheck can handle, more than half (142 of 239) leave every action alone; guard-only edits are rare. Define a revert as a revision that restores an earlier version.
 
 ## 12. How much faster are re-checks? (10:45)
 
-About 1.3x from keeping tables. Keeping just the graph gets almost all of it. Against TLC with a new process per commit, most of the 1.16x comes from DeltaCheck's engine, and the saved tables add very little.
+About 1.3x from keeping tables. Keeping just the graph gets almost all of it. Against TLC with a new process per revision, most of the 1.16x comes from DeltaCheck's engine, and the saved tables add very little.
 
 ## 13. At MongoDB's full size (12:00)
 

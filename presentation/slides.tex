@@ -48,8 +48,8 @@ TLC is the standard model checker for TLA\textsuperscript{+}. Given small values
 \closing{If a bug exists in that configuration, TLC finds it. The cost is that it has to visit every state, and real specifications have millions.}
 \end{frame}
 
-\begin{frame}[fragile]{Consider one commit}
-MongoDB's election action, and the one-line change made by commit SERVER-47430:
+\begin{frame}[fragile]{Consider one change}
+MongoDB's election action, and the one-line change SERVER-47430:
 {\scriptsize
 \begin{verbatim}
 BecomeLeader(i) ==
@@ -66,7 +66,7 @@ CanVoteFor(voter, candidate, term) == ...
 }
 \begin{itemize}
 \item At MongoDB's own configuration, TLC visits \LargeMongoParentStates{} states before the edit and \LargeMongoStates{} after
-\item Re-checking after the commit takes \LargeMongoTLCOneChild\,s on one core and \LargeMongoTLCEightChild\,s on eight
+\item Re-checking after the change takes \LargeMongoTLCOneChild\,s on one core and \LargeMongoTLCEightChild\,s on eight
 \end{itemize}
 \end{frame}
 
@@ -101,7 +101,7 @@ In general, for an action we compute two sets of variables from its text:
 \item Editing a helper definition changes the certificate of every action that calls it
 \item Renaming an action does not, because tables are stored under certificates, not under names
 \end{itemize}
-\closing{In the MongoDB commit, the edit is inside a guard, so the election action's certificate changes and its whole table would be thrown away. Can we keep part of it?}
+\closing{In the MongoDB change, the edit is inside a guard, so the election action's certificate changes and its whole table would be thrown away. Can we keep part of it?}
 \end{frame}
 
 \begin{frame}{Splitting an action into guard and effect}
@@ -109,14 +109,14 @@ In general, for an action we compute two sets of variables from its text:
 \item DeltaCheck splits an action into its guards and its effect, each with its own certificate
 \item Guards are checked again at every state and never stored, so a changed guard cannot give a stale answer
 \item Effects are stored, under the values of the variables they read and of the choices the action made (here, the server and the quorum)
-\item In the MongoDB commit only a guard changed, so every stored effect is still valid
+\item In the MongoDB change only a guard changed, so every stored effect is still valid
 \end{itemize}
-\closing{On a small MongoDB configuration, the re-check after this commit runs no effect at all: \MongoProjectedEvals{} action evaluations, against \MongoFullEvals{} for a full check.}
+\closing{On a small MongoDB configuration, the re-check after this change runs no effect at all: \MongoProjectedEvals{} action evaluations, against \MongoFullEvals{} for a full check.}
 \end{frame}
 
 \begin{frame}{When no action changed}
 \begin{itemize}
-\item Many commits only add or change an invariant
+\item Many edits only add or change an invariant
 \item Then every action has the same certificate, so the set of reachable states and the steps between them (the reachable graph) are the same as before
 \item DeltaCheck keeps that graph and only checks the new invariant on each stored state
 \item An adaptive mode uses this when no certificate changed, and the stored tables otherwise
@@ -134,14 +134,14 @@ A checker that skips work must still find every bug. We tested this in three way
 \closing{The proof and the testing each found a real bug in an earlier version of DeltaCheck, which we fixed.}
 \end{frame}
 
-\begin{frame}{What do real commits change?}
-We looked at \EditsAll{} commits from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
+\begin{frame}{What do real edits change?}
+We looked at \EditsAll{} revisions from \EditsAllSequences{} public TLA\textsuperscript{+} specification histories:
 \begin{itemize}
 \item \EditsAllOutside{} use features DeltaCheck does not handle. Of the other \EditsAllInside{}, \EditsAllNoActionChange{} change no action's certificate: for example, they edit comments or invariants
-\item Only \EditsAllGuardOnly{} commits change a guard and nothing else, the case the guard/effect split was built for
-\item \EditsAllRevert{} commits are reverts, which restore an earlier version of the specification, and \EditsAllBound{} change only a bound or constraint
+\item Only \EditsAllGuardOnly{} revisions change a guard and nothing else, the case the guard/effect split was built for
+\item \EditsAllRevert{} revisions are reverts, which restore an earlier version of the specification, and \EditsAllBound{} change only a bound or constraint
 \end{itemize}
-\closing{If more than half of these commits leave every action alone, how much does the more detailed reuse add over keeping the graph?}
+\closing{If more than half of these revisions leave every action alone, how much does the more detailed reuse add over keeping the graph?}
 \end{frame}
 
 \begin{frame}{How much faster are re-checks?}
@@ -152,7 +152,7 @@ We looked at \EditsAll{} commits from \EditsAllSequences{} public TLA\textsupers
 \item Keeping only the reachable graph is almost as fast. The detailed tables are \MinedProjectedVsGraphReuseGeo$\times$ faster than that
 \item The guard/effect split is \MinedGuardPlansRetainedGeo$\times$, slightly slower, because guards are rechecked at every state
 \end{itemize}
-Against TLC, with a new process for every commit, DeltaCheck is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster. DeltaCheck without any reuse is already \MinedColdDeltacheckVsStockTlcGeo$\times$, so the saved tables add only \MinedCommitWorkflowVsColdDeltacheckGeo$\times$.
+Against TLC, with a new process for every revision, DeltaCheck is \MinedCommitWorkflowVsStockTlcGeo$\times$ faster. DeltaCheck without any reuse is already \MinedColdDeltacheckVsStockTlcGeo$\times$, so the saved tables add only \MinedCommitWorkflowVsColdDeltacheckGeo$\times$.
 \end{frame}
 
 \begin{frame}{At MongoDB's full size}
