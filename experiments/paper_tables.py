@@ -218,9 +218,24 @@ def main():
         numbers.append(macro("MinedRepeat", mined.get("repetitions", "??")))
         if mined.get("dispersion"):
             spreads = [v["median_relative_spread"] for v in mined["dispersion"].values()]
-            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.0f}"))
+            numbers.append(macro("MinedSpreadMax", f"{100 * max(spreads):.1f}"))
             worst = [v["max_relative_spread"] for v in mined["dispersion"].values()]
             numbers.append(macro("MinedSpreadWorst", f"{100 * max(worst):.0f}"))
+        # Size of the corpus: states per sequence and the full search's warm time.
+        import statistics as _st
+        seq_states = [v["max_states"] for v in mined["sequences"].values()]
+        numbers.append(macro("MinedMedianStates", thousands(round(_st.median(seq_states)))))
+        numbers.append(macro("MinedUnderThousand", sum(x < 1000 for x in seq_states)))
+        numbers.append(macro("MinedOverHundredK", sum(x >= 100000 for x in seq_states)))
+        numbers.append(macro("MinedMedianFullMs", f"{_st.median(v['warm_ms']['full'] for v in mined['sequences'].values()):.0f}"))
+        strata = {"small (<10k states)": "Small", "medium (10k-100k)": "Medium", "large (>=100k)": "Large"}
+        for title, key in (("Graph reuse vs. full", "GraphVsFull"), ("Projected vs. graph reuse", "TablesVsGraph")):
+            for stratum, tag in strata.items():
+                entry = mined["comparisons"][title]["by_size"].get(stratum)
+                if entry:
+                    numbers.append(macro(f"Mined{key}{tag}", f"{entry['geomean']:.2f}"))
+                    numbers.append(macro(f"Mined{key}{tag}Ci", f"{entry['geomean_ci95'][0]:.2f}--{entry['geomean_ci95'][1]:.2f}"))
+                    numbers.append(macro(f"Mined{tag}Sequences", entry["sequences"]))
         for title, comparison in mined["comparisons"].items():
             key = "".join(word.capitalize() for word in re.split(r"[^A-Za-z0-9]+", title) if word)
             numbers.append(macro(f"Mined{key}Geo", fmt(comparison["geomean"])))
