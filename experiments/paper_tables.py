@@ -442,7 +442,7 @@ def main():
                        ("outside certified fragment", "revert to an earlier revision"))))
         # The ten sequences with the most states: per-action tables against graph mode.
         largest = sorted(mined["sequences"].items(), key=lambda kv: -kv[1]["max_states"])[:10]
-        numbers.append(macro("MinedLargestTablesVsGraph", f"{geo([v['warm_ms']['graph'] / v['warm_ms']['projected'] for _, v in largest]):.3f}"))
+        numbers.append(macro("MinedLargestTablesVsGraph", f"{geo([v['warm_ms']['graph'] / v['warm_ms']['projected'] for _, v in largest]):.2f}"))
         numbers.append(macro("MinedLargestGraphVsFull", f"{geo([v['warm_ms']['full'] / v['warm_ms']['graph'] for _, v in largest]):.2f}"))
         numbers.append(macro("MinedPartialSequences", len({w for w, _ in partial})))
         for name, tag in (("examples/LoopInvariance/MCQuicksort", "Quicksort"),
@@ -483,15 +483,18 @@ def main():
         records = [json.loads(f.read_text()) for f in sorted(extended_dir.glob("*--*.json"))]
         numbers.append(macro("ExtSelected", len(selection["selected"])))
         numbers.append(macro("ExtRun", len(records)))
+        numbers.append(macro("ExtRevert", sum(1 for r in records if r["class"] == "revert to an earlier revision")))
         first = [r["repetitions"][0]["full"] for r in records if r["repetitions"]]
         numbers.append(macro("ExtBudget", sum("state budget" in str(x.get("reason", "")) for x in first)))
         numbers.append(macro("ExtTimeout", sum(x["status"] == "timeout" for x in first)))
         numbers.append(macro("ExtDone", sum(1 for r in records if r["repetitions"] and all(v["status"] == "ok" for v in r["repetitions"][0].values()))))
         child = lambda run: run["revisions"][1]["total_ms"]
         for kind, tag in (("graph-eligible", "Graph"), ("partial", "Partial")):
-            chosen = [r for r in records if r["kind"] == kind]
+            # A revert needs tables from earlier revisions, which a two-revision case never holds.
+            chosen = [r for r in records if r["kind"] == kind and r["class"] != "revert to an earlier revision"]
             done = [r for r in chosen if r["repetitions"] and all(v["status"] == "ok" for v in r["repetitions"][0].values())]
-            numbers.append(macro(f"Ext{tag}Selected", sum(1 for e in selection["selected"] if e["kind"] == kind)))
+            numbers.append(macro(f"Ext{tag}Selected", len(chosen)))
+            numbers.append(macro(f"Ext{tag}Ewd", sum(1 for r in done if "ewd998" in r["sequence"].lower())))
             numbers.append(macro(f"Ext{tag}Done", len(done)))
             numbers.append(macro(f"Ext{tag}Failed", len(chosen) - len(done)))
             if not done:
