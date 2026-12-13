@@ -79,6 +79,9 @@ final class Reuse {
         private final Bucket[] tables;
         private final Bucket[] wholeTables;
         private final Bucket[] filteredTables;
+        // A plan has a fixed binding order. Its probe is reused during DFS,
+        // with an immutable snapshot taken before an object key is retained.
+        private final List<List<Value>> probes = new ArrayList<>();
         long hits;
         long misses;
         long evaluations;
@@ -101,6 +104,8 @@ final class Reuse {
             var nextNamed = new HashMap<String, TableKey>();
             for (int i = 0; i < tables.length; i++) {
                 Group group = groups.get(i);
+                probes.add(group.witnesses() == null ? List.of()
+                    : Arrays.asList(new Value[group.witnesses().keys().size()]));
                 if (group.version() == null) {
                     continue;
                 }
@@ -214,7 +219,7 @@ final class Reuse {
             long started = Profile.now();
             var targets = new ArrayList<State>();
             for (int i = 0; i < groups.length; i++) {
-                targets.addAll(getGroup(i, state, bound));
+                append(targets, getGroup(i, state, bound));
             }
             if (Profile.ON) {
                 Profile.group += System.nanoTime() - started;
@@ -239,8 +244,7 @@ final class Reuse {
             }
             var admitted = unfiltered(i, state, bound);
             if (filtered != null && entries < capacity) {
-                filtered.entries.put(filteredKey, filtered.slots == null ? List.copyOf(admitted)
-                    : admitted.stream().map(target -> project(target, filtered.residual)).toList());
+                filtered.entries.put(filteredKey, retain(filtered, admitted));
                 entries++;
             }
             return admitted;
@@ -250,7 +254,9 @@ final class Reuse {
             var witnesses = groups[i].witnesses();
             List<State> targets;
             if (witnesses == null) {
-                targets = generate(i, state, bound, null, null);
+                Bucket table = tables[i];
+                State input = table == null || table.slots == null ? state : project(state, table.slots);
+                targets = generate(i, state, input, bound, null, null);
             } else {
                 Bucket whole = wholeTables[i];
                 Object wholeKey = null;
@@ -270,10 +276,9 @@ final class Reuse {
                 if (targets == null) {
                     targets = new ArrayList<>();
                     State input = tables[i] == null || tables[i].slots == null ? state : project(state, tables[i].slots);
-                    enumerate(i, state, input, bound, witnesses, 0, Context.Empty, List.of(), targets);
+                    enumerate(i, state, input, bound, witnesses, 0, Context.Empty, probes.get(i), 0, targets);
                     if (whole != null && entries < capacity) {
-                        whole.entries.put(wholeKey, whole.slots == null ? List.copyOf(targets)
-                            : targets.stream().map(target -> project(target, whole.residual)).toList());
+                        whole.entries.put(wholeKey, retain(whole, targets));
                         entries++;
                     }
                 }
@@ -283,7 +288,21 @@ final class Reuse {
                 return targets;
             }
             long restricted = Profile.now();
-            var admitted = targets.stream().filter(target -> model.tool.isValid(predicate, model.bind(target))).toList();
+            // Allocate a filtered list only at the first rejected target.
+            List<State> admitted = targets;
+            for (int j = 0; j < targets.size(); j++) {
+                State target = targets.get(j);
+                if (!model.tool.isValid(predicate, model.bind(target))) {
+                    if (admitted == targets) {
+                        admitted = new ArrayList<>(targets.size() - 1);
+                        for (int k = 0; k < j; k++) {
+                            admitted.add(targets.get(k));
+                        }
+                    }
+                } else if (admitted != targets) {
+                    admitted.add(target);
+                }
+            }
             if (Profile.ON) {
                 Profile.restrict += System.nanoTime() - restricted;
             }
@@ -291,7 +310,7 @@ final class Reuse {
         }
 
         private void enumerate(int i, State state, State input, TLCState bound, Certificates.Witnesses plan,
-                               int depth, Context context, List<Value> key, List<State> targets) {
+                               int depth, Context context, List<Value> key, int offset, List<State> targets) {
             if (depth == plan.steps().size()) {
                 long guarded = Profile.now();
                 for (var guard : Certificates.MUTANT.equals("skip-last-guard")
@@ -309,7 +328,7 @@ final class Reuse {
                 if (Profile.ON) {
                     Profile.guard += System.nanoTime() - guarded;
                 }
-                targets.addAll(generate(i, state, input, bound, key, context));
+                append(targets, generate(i, state, input, bound, key, context));
                 return;
             }
             switch (plan.steps().get(depth)) {
@@ -317,24 +336,23 @@ final class Reuse {
                     var cases = model.tool.contexts(exists.quantifier(), context, bound,
                         TLCState.Empty, EvalControl.Clear);
                     for (Context next; (next = cases.nextElement()) != null;) {
-                        var extended = new ArrayList<>(key);
+                        int at = offset;
                         for (var symbol : exists.symbols()) {
-                            extended.add(FiniteValues.freeze((Value) next.lookup(symbol)));
+                            key.set(at++, FiniteValues.freeze((Value) next.lookup(symbol)));
                         }
-                        enumerate(i, state, input, bound, plan, depth + 1, next, extended, targets);
+                        enumerate(i, state, input, bound, plan, depth + 1, next, key, at, targets);
                     }
                 }
                 case Certificates.Apply apply -> {
                     var parameters = apply.definition().getParams();
-                    var extended = new ArrayList<>(key);
                     Context inner = context;
                     for (int a = 0; a < parameters.length; a++) {
                         Value value = FiniteValues.freeze(
                             (Value) model.tool.eval(apply.arguments().get(a), context, bound));
-                        extended.add(value);
+                        key.set(offset + a, value);
                         inner = inner.cons(parameters[a], value);
                     }
-                    enumerate(i, state, input, bound, plan, depth + 1, inner, extended, targets);
+                    enumerate(i, state, input, bound, plan, depth + 1, inner, key, offset + parameters.length, targets);
                 }
                 case Certificates.Let let -> {
                     Context inner = context;
@@ -342,15 +360,9 @@ final class Reuse {
                         inner = inner.cons(definition,
                             new LazyValue(definition.getBody(), inner, CostModel.DO_NOT_RECORD));
                     }
-                    enumerate(i, state, input, bound, plan, depth + 1, inner, key, targets);
+                    enumerate(i, state, input, bound, plan, depth + 1, inner, key, offset, targets);
                 }
             }
-        }
-
-        private List<State> generate(int i, State state, TLCState bound, Value[] unused, Context context) {
-            Bucket table = tables[i];
-            return generate(i, state, table == null || table.slots == null ? state : project(state, table.slots),
-                bound, null, context);
         }
 
         private List<State> generate(int i, State state, State input, TLCState bound, List<Value> witness,
@@ -378,9 +390,10 @@ final class Reuse {
             evaluations++;
             targets = evaluate(i, bound, context);
             if (entries < capacity) {
-                List<State> retained = table.slots == null ? targets
-                    : targets.stream().map(target -> project(target, table.residual)).toList();
-                table.entries.put(key, retained);
+                if (!interned && key instanceof WitnessKey probe) {
+                    key = new WitnessKey(input, List.copyOf(probe.witness()));
+                }
+                table.entries.put(key, retain(table, targets));
                 entries++;
             }
             return targets;
@@ -424,6 +437,30 @@ final class Reuse {
             || mode == Mode.FULL || mode == Mode.GRAPH || mode == Mode.ROWS || mode == Mode.REPAIR;
     }
 
+    private static void append(List<State> to, List<State> from) {
+        // ArrayList.addAll materializes a temporary array even for empty rows.
+        for (int i = 0; i < from.size(); i++) {
+            to.add(from.get(i));
+        }
+    }
+
+    private static List<State> retain(Bucket bucket, List<State> targets) {
+        if (targets.isEmpty()) {
+            return List.of();
+        }
+        if (bucket.slots == null) {
+            return List.copyOf(targets);
+        }
+        if (targets.size() == 1) {
+            return List.of(project(targets.getFirst(), bucket.residual));
+        }
+        var result = new ArrayList<State>(targets.size());
+        for (State target : targets) {
+            result.add(project(target, bucket.residual));
+        }
+        return result;
+    }
+
     private static State project(State state, int[] slots) {
         var result = new Value[slots.length];
         for (int i = 0; i < slots.length; i++) {
@@ -436,14 +473,24 @@ final class Reuse {
         if (stored.isEmpty()) {
             return List.of();
         }
+        if (stored.size() == 1) {
+            return List.of(restore(input, residual, stored.getFirst()));
+        }
         var outputs = new ArrayList<State>(stored.size());
         for (State item : stored) {
-            var values = input.values.clone();
-            for (int i = 0; i < residual.length; i++) {
-                values[residual[i]] = item.values[i];
-            }
-            outputs.add(new State(values));
+            outputs.add(restore(input, residual, item));
         }
         return outputs;
+    }
+
+    private static State restore(State input, int[] residual, State item) {
+        if (residual.length == 0) {
+            return input;
+        }
+        var values = input.values.clone();
+        for (int i = 0; i < residual.length; i++) {
+            values[residual[i]] = item.values[i];
+        }
+        return new State(values);
     }
 }

@@ -16,6 +16,8 @@ Run `./scripts/build.sh` after switching to refresh ignored classes.
 
 All search modes skip repeat normalization of unchanged input references, hash
 states on demand and avoid building sets for empty or single-successor actions.
+Witness enumeration reuses a lookup buffer per action and snapshots retained keys.
+Target predicates still run on every uncached row.
 
 With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree for
 counterexamples and skip per-action adjacency storage. The graph reuse test still
