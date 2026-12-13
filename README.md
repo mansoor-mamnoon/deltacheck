@@ -14,6 +14,27 @@ reverts.
 source revision with a clean working tree, run `git switch --detach 9952fa7069fa`.
 Run `./scripts/build.sh` after switching to refresh ignored classes.
 
+### Quick start on a 16 GB Mac
+
+Install Java 21 and run a finite safety model. The first invocation fetches and verifies
+the pinned TLC jar and builds into `.build-fast/`. Later runs reuse matching classes.
+
+    ./scripts/check.sh specs/generated/fixture/Fixture.tla specs/generated/fixture/Fixture.cfg
+
+Pass more module/config pairs in revision order to reuse work. Read `states`,
+`violations` and `trace_length` in each `DC_SEQUENCE` line. A successful process
+exit can still report violations. The fixture should report six states and none.
+Set `DELTACHECK_GRAPHS=.work/graphs` to export states, edges and counterexamples.
+
+The launcher uses `auto`, compact states, interned memo tables and Parallel GC.
+Defaults are `DELTACHECK_HEAP=6g`, `DELTACHECK_WORKERS=6`,
+`DELTACHECK_MEMO=300000` and `DELTACHECK_MAX_STATES=25000000`.
+These are ceilings for the JVM heap and search budgets. Actual memory also depends
+on value sizes, branching and native allocations. A large model can still exhaust
+the heap before reaching the state limit.
+
+### Engine changes
+
 All search modes skip repeat normalization of unchanged input references, hash
 states on demand and avoid building sets for empty or single-successor actions.
 Witness enumeration reuses a lookup buffer per action and snapshots retained keys.
