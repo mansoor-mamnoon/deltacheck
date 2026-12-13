@@ -8,6 +8,29 @@ restrictions (primed bounds and TLC `CONSTRAINT`s), filtered adjacency rows, and
 reachability witnesses. Tables are stored by certificate, so they survive renames and
 reverts.
 
+## Performance branch
+
+`perf/m2-traversal` starts at `9952fa7069fa` on GitHub main. To return to that exact
+source revision with a clean working tree, run `git switch --detach 9952fa7069fa`.
+Run `./scripts/build.sh` after switching to refresh ignored classes.
+
+Compare the current build with that revision on Java 21 and Python 3.11.
+
+    ./scripts/build.sh
+    python3 experiments/compare_builds.py --output .work/perf/paired.jsonl
+
+The runner alternates fresh 3 GiB JVMs, reports median elapsed and search time plus
+peak RSS on macOS, and checks state counts, violations, trace lengths and compact edge
+counts. Use a new output path for each run. Defaults cover three five-revision
+protocols in object, compact and compact with interned tables. Select workloads with
+`--case mongo --case flash --case tidb` (pinned downloads), a backend with
+`--engine object|compact|interned`, or a mode with `--mode projected`.
+Graph comparisons against stock TLC are separate (`python3 tests/differential.py`).
+
+## Archived research results
+
+The measurements below predate this performance branch.
+
 **OOPSLA manuscript:** [paper/oopsla.tex](paper/oopsla.tex) (build with
 `./scripts/reproduce-oopsla.sh paper`). Status and limits: [STATUS.md](STATUS.md).
 
