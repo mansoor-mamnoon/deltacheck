@@ -43,3 +43,33 @@ To repeat in the project root, choose an unused output path.
 
     ./scripts/setup.sh
     python3 experiments/compare_builds.py --case ring-5 --case twophase-5 --case ab-4 --case flash --case mongo --workers 6 --output .work/perf/repeat.jsonl
+
+## Larger histories
+
+These are single pairs with a 6 GiB heap limit. Treat them as scale checks.
+
+| Protocol | Backend | Wall seconds | Speedup | Search seconds | Peak RSS MiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| TiDB | interned | 49.986 → 9.317 | 5.37× | 49.586 → 8.923 | 1,986 → 1,533 |
+| MongoDB SERVER-45853 | interned | 49.548 → 13.919 | 3.56× | 49.140 → 13.484 | 2,244 → 2,221 |
+
+[Raw scale checks](large.jsonl) use the same settings as above except for the heap
+limit and repetition count.
+
+    python3 experiments/compare_builds.py --case tidb --case raft --engine interned --workers 6 --heap 6g --repeat 1 --output .work/perf/repeat-large.jsonl
+
+SERVER-45853 produced 371,368 states and no violations per revision, matching separate
+six-worker stock TLC checks on the same normalized specifications. This scale check
+compares counts and verdicts only. DeltaCheck reused the graph for the second
+revision, took 0.951 seconds of search time and evaluated no actions, versus 5.452
+seconds of search time on the base. Peak RSS was similar for this pair. Parallel
+memo partitions can duplicate work. The first revision evaluated 1,361,790 actions
+on the candidate and 463,819 on the base.
+
+## Scope
+
+These are local results on the workloads shown. The Java search intervals exclude
+process startup and parsing, and graph export is disabled for all timing runs. The compact `edges` counter
+counts successor visits, including repeats across actions. The differential suite
+compares sets of distinct edges, so the two counts can differ. No performance result
+here covers the 22-million-state SERVER-47430 configuration.

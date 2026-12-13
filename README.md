@@ -58,7 +58,9 @@ combinations. Across three paired trials per combination, object mode ran
 as fast. The latter comparison includes six requested workers versus one on the
 base. For the MongoDB election pair, median peak RSS with interned tables fell
 from 3,087 to 949 MiB. These measurements cover the tested inputs and JVM settings.
-See [all timings, raw runs and commands](results/performance/README.md).
+In separate single-pair scale checks, compact with interned tables took 9.32 s
+versus 49.99 s on TiDB and 13.92 s versus 49.55 s on SERVER-45853. See
+[all timings, raw runs and commands](results/performance/README.md).
 
 ### Engine changes
 
