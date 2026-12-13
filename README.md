@@ -41,6 +41,16 @@ These are ceilings for the JVM heap and search budgets. Actual memory also depen
 on value sizes, branching and native allocations. A large model can still exhaust
 the heap before reaching the state limit.
 
+### Measured performance
+
+On a 16 GiB M2 Pro, the median wall time fell in all 15 tested protocol/backend
+combinations. Across three paired trials per combination, object mode ran
+1.04–1.72× as fast as the base and compact with interned tables ran 1.11–3.04×
+as fast. The latter comparison includes six requested workers versus one on the
+base. For the MongoDB election pair, median peak RSS with interned tables fell
+from 3,087 to 949 MiB. These measurements cover the tested inputs and JVM settings.
+See [all timings, raw runs and commands](results/performance/README.md).
+
 ### Engine changes
 
 All search modes skip repeat normalization of unchanged input references, hash
