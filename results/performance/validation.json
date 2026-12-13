@@ -1,0 +1,2312 @@
+{
+  "verification_tree": "5702eb6d1bf0f5f9645a3609e9d281eb504ef090",
+  "verified-object": {
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "rows",
+      "repair",
+      "combined",
+      "graph",
+      "auto"
+    ],
+    "series": 18,
+    "revisions": 156,
+    "states": 217694,
+    "edges": 1253782
+  },
+  "verified-packed": {
+    "methods": [
+      "full",
+      "fresh_exact",
+      "exact",
+      "fresh_projected",
+      "projected",
+      "projected_coarse",
+      "projected_bounded",
+      "graph",
+      "auto"
+    ],
+    "series": 18,
+    "revisions": 156,
+    "states": 217694,
+    "edges": 1253782
+  },
+  "stock": {
+    "twophase-4": [
+      {
+        "states": 1568,
+        "edges": 5918,
+        "safe": true
+      },
+      {
+        "states": 272,
+        "edges": 991,
+        "safe": true
+      },
+      {
+        "states": 3328,
+        "edges": 13378,
+        "safe": false
+      },
+      {
+        "states": 2673,
+        "edges": 12596,
+        "safe": false
+      },
+      {
+        "states": 1568,
+        "edges": 5918,
+        "safe": true
+      }
+    ],
+    "twophase-5": [
+      {
+        "states": 8832,
+        "edges": 39210,
+        "safe": true
+      },
+      {
+        "states": 1056,
+        "edges": 4733,
+        "safe": true
+      },
+      {
+        "states": 22482,
+        "edges": 109185,
+        "safe": false
+      },
+      {
+        "states": 15795,
+        "edges": 88319,
+        "safe": false
+      },
+      {
+        "states": 8832,
+        "edges": 39210,
+        "safe": true
+      }
+    ],
+    "ring-4": [
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      },
+      {
+        "states": 24,
+        "edges": 45,
+        "safe": true
+      },
+      {
+        "states": 823,
+        "edges": 1775,
+        "safe": false
+      },
+      {
+        "states": 823,
+        "edges": 1775,
+        "safe": true
+      },
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      }
+    ],
+    "ring-5": [
+      {
+        "states": 3777,
+        "edges": 9728,
+        "safe": true
+      },
+      {
+        "states": 48,
+        "edges": 113,
+        "safe": true
+      },
+      {
+        "states": 5455,
+        "edges": 15081,
+        "safe": false
+      },
+      {
+        "states": 5455,
+        "edges": 15081,
+        "safe": true
+      },
+      {
+        "states": 3777,
+        "edges": 9728,
+        "safe": true
+      }
+    ],
+    "ab-3": [
+      {
+        "states": 528,
+        "edges": 1944,
+        "safe": true
+      },
+      {
+        "states": 432,
+        "edges": 1448,
+        "safe": true
+      },
+      {
+        "states": 13104,
+        "edges": 77480,
+        "safe": true
+      },
+      {
+        "states": 372,
+        "edges": 1300,
+        "safe": true
+      },
+      {
+        "states": 528,
+        "edges": 1944,
+        "safe": true
+      }
+    ],
+    "ab-4": [
+      {
+        "states": 980,
+        "edges": 3848,
+        "safe": true
+      },
+      {
+        "states": 820,
+        "edges": 2912,
+        "safe": true
+      },
+      {
+        "states": 107956,
+        "edges": 769644,
+        "safe": true
+      },
+      {
+        "states": 744,
+        "edges": 2836,
+        "safe": true
+      },
+      {
+        "states": 980,
+        "edges": 3848,
+        "safe": true
+      }
+    ],
+    "ring-history": [
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      },
+      {
+        "states": 685,
+        "edges": 1412,
+        "safe": true
+      }
+    ],
+    "random": [
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 36,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 22,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 38,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 42,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 6,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 32,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 4,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 30,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 18,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 26,
+        "safe": false
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 40,
+        "safe": false
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": false
+      }
+    ],
+    "targeted": [
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 4,
+        "edges": 8,
+        "safe": true
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": false
+      },
+      {
+        "states": 8,
+        "edges": 20,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": true
+      }
+    ],
+    "bounds": [
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      },
+      {
+        "states": 5,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 3,
+        "edges": 6,
+        "safe": true
+      }
+    ],
+    "witnesses": [
+      {
+        "states": 54,
+        "edges": 408,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 354,
+        "safe": true
+      },
+      {
+        "states": 2,
+        "edges": 2,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 594,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 348,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 380,
+        "safe": true
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 474,
+        "safe": false
+      },
+      {
+        "states": 54,
+        "edges": 516,
+        "safe": false
+      }
+    ],
+    "modules": [
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": true
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 12,
+        "edges": 28,
+        "safe": false
+      },
+      {
+        "states": 6,
+        "edges": 14,
+        "safe": false
+      },
+      {
+        "states": 10,
+        "edges": 22,
+        "safe": true
+      }
+    ],
+    "constraints": [
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 10,
+        "edges": 15,
+        "safe": true
+      },
+      {
+        "states": 25,
+        "edges": 47,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 25,
+        "safe": false
+      },
+      {
+        "states": 40,
+        "edges": 78,
+        "safe": false
+      },
+      {
+        "states": 15,
+        "edges": 25,
+        "safe": true
+      }
+    ],
+    "keys": [
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      },
+      {
+        "states": 7,
+        "edges": 42,
+        "safe": true
+      }
+    ],
+    "tlc": [
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": false
+      },
+      {
+        "states": 48,
+        "edges": 104,
+        "safe": false
+      },
+      {
+        "states": 36,
+        "edges": 75,
+        "safe": true
+      }
+    ],
+    "configuration": [
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      },
+      {
+        "states": 128,
+        "edges": 304,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 64,
+        "edges": 144,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 40,
+        "safe": true
+      },
+      {
+        "states": 16,
+        "edges": 44,
+        "safe": true
+      },
+      {
+        "states": 72,
+        "edges": 159,
+        "safe": true
+      }
+    ],
+    "primed": [
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      },
+      {
+        "states": 22,
+        "edges": 58,
+        "safe": true
+      },
+      {
+        "states": 19,
+        "edges": 46,
+        "safe": true
+      }
+    ],
+    "interning": [
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      },
+      {
+        "states": 6,
+        "edges": 12,
+        "safe": true
+      }
+    ]
+  },
+  "archived_replay": {
+    "examples/CigaretteSmokers/APCigaretteSmokers": [
+      {
+        "states": 6,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 6,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/CigaretteSmokers/CigaretteSmokers": [
+      {
+        "states": 6,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 6,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/CoffeeCan/APCoffeeCan": [
+      {
+        "states": 20,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 20,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/DieHard/DieHard": [
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/DieHard/MCDieHarder": [
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 2,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/DiningPhilosophers/DiningPhilosophers": [
+      {
+        "states": 67,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 67,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 243,
+        "violations": 2,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 1,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 11,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 243,
+        "violations": 2,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 1,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 11,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 161,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 731,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 81,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 58,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/DiningPhilosophers/DiningPhilosophersPCal": [
+      {
+        "states": 67,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 67,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/DiningPhilosophers/DiningPhilosophers_anim": [
+      {
+        "states": 243,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 11,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 243,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 82,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 11,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 161,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 731,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 81,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 70,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 58,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/Disruptor/MCDisruptor_MPMC": [
+      {
+        "states": 112929,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 112929,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/Disruptor/MCDisruptor_SPMC": [
+      {
+        "states": 8496,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 8496,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 8496,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/FlashProtocol/APFlashWithMutex": [
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 8096,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/FlashProtocol/MCFlashWithMutex": [
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 414,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 78,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 78,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 78,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 667
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 84
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 84
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 84
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 84
+      },
+      {
+        "states": 8096,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 22
+      }
+    ],
+    "examples/FlashProtocol/MCFlashWithMutexLive": [
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 667
+      },
+      {
+        "states": 131976,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 8096,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 22
+      }
+    ],
+    "examples/Huang/Huang": [
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      },
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      },
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      },
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      },
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      },
+      {
+        "states": 81256,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 402
+      }
+    ],
+    "examples/LearnProofs/MCFindHighest": [
+      {
+        "states": 742,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 742,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 742,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/LoopInvariance/MCBinarySearch": [
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 125
+      },
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 16
+      },
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 125
+      },
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 16
+      },
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 16
+      },
+      {
+        "states": 27953,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 16
+      }
+    ],
+    "examples/LoopInvariance/MCQuicksort": [
+      {
+        "states": 4548,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 3
+      },
+      {
+        "states": 4548,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 1
+      },
+      {
+        "states": 4548,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 3
+      },
+      {
+        "states": 4548,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 3
+      },
+      {
+        "states": 4548,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 3
+      }
+    ],
+    "examples/MisraReachability/MCParReach": [
+      {
+        "states": 393,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 393,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 393,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/MissionariesAndCannibals/MissionariesAndCannibals": [
+      {
+        "states": 64,
+        "violations": 1,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 64,
+        "violations": 1,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/Paxos/MCConsensus": [
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/Paxos/MCPaxos": [
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 25,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/Paxos/MCVoting": [
+      {
+        "states": 599,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 599,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 599,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 599,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/PaxosHowToWinATuringAward/MCConsensus": [
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/PaxosHowToWinATuringAward/MCVoting": [
+      {
+        "states": 6752,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 14
+      },
+      {
+        "states": 6752,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6752,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6752,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      }
+    ],
+    "examples/Prisoners/Prisoners": [
+      {
+        "states": 214,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 214,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ReadersWriters/MC": [
+      {
+        "states": 21527,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 21527,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/SDP_Verification/SDP_Attack_New_Solution_Spec/MC": [
+      {
+        "states": 2881,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 2881,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/SDP_Verification/SDP_Attack_Spec/MC": [
+      {
+        "states": 7995,
+        "violations": 3440,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 7995,
+        "violations": 3440,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/SlidingPuzzles/SlidingPuzzles": [
+      {
+        "states": 25955,
+        "violations": 964,
+        "reused_graph": false,
+        "parallel_batches": 133
+      },
+      {
+        "states": 25955,
+        "violations": 964,
+        "reused_graph": false,
+        "parallel_batches": 133
+      }
+    ],
+    "examples/SpecifyingSystems/AdvancedExamples/MCInnerSequential": [
+      {
+        "states": 3528,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 3528,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/SpecifyingSystems/Liveness/MCLiveInternalMemory": [
+      {
+        "states": 4408,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 2
+      },
+      {
+        "states": 4408,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/TLC/TestGraphs": [
+      {
+        "states": 2790,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 2790,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 2790,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 2790,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/TeachingConcurrency/Simple": [
+      {
+        "states": 723,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 723,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 723,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 723,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 723,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/TwoPhase/MCTwoPhase": [
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/allocator/AllocatorRefinement": [
+      {
+        "states": 1690,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1690,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/allocator/SchedulingAllocator": [
+      {
+        "states": 1690,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1690,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/byzpaxos/Consensus": [
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/byzpaxos/VoteProof": [
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 15
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      },
+      {
+        "states": 6962,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 2
+      }
+    ],
+    "examples/ewd687a/MCEWD687a": [
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 18028,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd840/APEWD840": [
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd840/APSyncTerminationDetection": [
+      {
+        "states": 129,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 129,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd840/EWD840": [
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 302,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd840/EWD840_json": [
+      {
+        "states": 1566,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1566,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1566,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1566,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1566,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd840/SyncTerminationDetection": [
+      {
+        "states": 129,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 129,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      },
+      {
+        "states": 129,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/ewd998/AsyncTerminationDetection": [
+      {
+        "states": 4097,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4097,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 4097,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/spanning/APspanning": [
+      {
+        "states": 26,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 26,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/spanning/MC_spanning": [
+      {
+        "states": 16,
+        "violations": 12,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 16,
+        "violations": 12,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/transaction_commit/2PCwithBTM": [
+      {
+        "states": 1245,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 1245,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/transaction_commit/TCommit": [
+      {
+        "states": 34,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 34,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "examples/transaction_commit/TwoPhase": [
+      {
+        "states": 288,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 288,
+        "violations": 0,
+        "reused_graph": true,
+        "parallel_batches": 0
+      }
+    ],
+    "tidb/CollapseRollbacks/Test2": [
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      }
+    ],
+    "tidb/ConcurrentPercolator/Test2": [
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      }
+    ],
+    "tidb/OptimizedCommitTS/Test2": [
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4780,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 4
+      },
+      {
+        "states": 4546,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 3
+      }
+    ],
+    "vanlightly-kafka/transactions/diary/02_AddPartitionsToTxn/tlaplus/kafka_transactions": [
+      {
+        "states": 10897,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 10897,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      },
+      {
+        "states": 10897,
+        "violations": 0,
+        "reused_graph": false,
+        "parallel_batches": 0
+      }
+    ]
+  }
+}

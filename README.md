@@ -84,6 +84,18 @@ with a 4 KiB chunk for small rows, grows on demand and decodes hits directly fro
 its buffer. A small identity cache skips repeated fingerprinting of the same
 frozen value. Fingerprint matches still require exact equality. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
 
+### Correctness on this branch
+
+- Fresh stock TLC agreed on reachable states, distinct edges and safety verdicts
+  across 156 revisions in 18 series. All 12 object modes and all nine compact modes
+  matched (3,276 revision/mode checks). The compact run used interned tables and
+  six workers where eligible.
+- Compact `auto` matched the archived counts and verdicts on 54 additional histories
+  (224 revisions). Those replays checked counts and safety, without exporting graphs.
+- [Validation records](results/performance/validation.json) include the Java source
+  tree ID, stock graph sizes and the per-revision replay results. The research tables
+  below refer to the older engine and suite.
+
 ### Verify and measure
 
 Use Java 21 and Python 3.11. The runtime tests exercise spill boundaries, state limits,
