@@ -61,6 +61,8 @@ protocols in object, compact and compact with interned tables. Select workloads 
 `--case mongo --case flash --case tidb` (pinned downloads), a backend with
 `--engine object|compact|interned`, or a mode with `--mode projected`.
 Graph comparisons against stock TLC are separate (`python3 tests/differential.py`).
+Once stock TLC has validated a reference graph, the suite compares identical exports
+byte for byte and parses differing exports to check semantic equivalence.
 
 ## Archived research results
 

@@ -63,11 +63,27 @@ def separate_processes(mode, revisions, work, export):
     return rows
 
 
-def graph_diff(mode, rows, baseline, paths, work):
-    for i, (row, expected) in enumerate(zip(rows, baseline)):
-        graph = candidate_graph(work / mode / "graphs" / f"{i}.tsv")
-        full = candidate_graph(work / "full" / "graphs" / f"{i}.tsv")
-        if (row["states"], row["violations"]) != (expected["states"], expected["violations"]) or graph[:2] != full[:2]:
+def identical_graph_files(candidate, reference):
+    """Compare actual bytes without caching by size or modification time."""
+    with candidate.open("rb") as left, reference.open("rb") as right:
+        while chunk := left.read(256 * 1024):
+            if chunk != right.read(len(chunk)):
+                return False
+        return not right.read(1)
+
+
+def graph_diff(mode, rows, baseline, paths, work, stock_checked=False):
+    for i, (row, expected) in enumerate(zip(rows, baseline, strict=True)):
+        candidate = work / mode / "graphs" / f"{i}.tsv"
+        reference = work / "full" / "graphs" / f"{i}.tsv"
+        counts_match = (row["states"], row["violations"]) == (expected["states"], expected["violations"])
+        # compare() already checked reference labels, uniqueness, edges and trace.
+        # If order or representation differs, use the full semantic comparison.
+        if stock_checked and counts_match and identical_graph_files(candidate, reference):
+            continue
+        graph = candidate_graph(candidate)
+        full = candidate_graph(reference)
+        if not counts_match or graph[:2] != full[:2]:
             report = {"revision": i, "mode": mode, "candidate": row, "baseline": expected,
                       "extra_edges": sorted(graph[1] - full[1])[:3],
                       "missing_edges": sorted(full[1] - graph[1])[:3]}
@@ -132,7 +148,7 @@ def validate(paths, work, stock=True, modes=None):
     for mode in modes[1:]:
         rows = sequence(mode, paths, work / mode)
         try:
-            graph_diff(mode, rows, baseline, paths, work)
+            graph_diff(mode, rows, baseline, paths, work, stock_checked=stock)
         except AssertionError:
             report = work / "disagreement.json"
             if report.exists():
