@@ -55,7 +55,7 @@ final class Reuse {
     private long retiredEntries;
     /** Keys and rows as interned value ids in int chunks (-Ddeltacheck.internedTables=true). */
     private final boolean interned = Boolean.getBoolean("deltacheck.internedTables");
-    private final InternedTable.Values pool = new InternedTable.Values();
+    private final ValuePool pool = new ValuePool();
     private final java.nio.file.Path tableDir = System.getProperty("deltacheck.tableDir") == null ? null
         : java.nio.file.Path.of(System.getProperty("deltacheck.tableDir"));
 

@@ -27,7 +27,8 @@ states, including initial states. Edges back to known states remain valid at the
 
 For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
 with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
-its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
+its buffer. A small identity cache skips repeated fingerprinting of the same
+frozen value. Fingerprint matches still require exact equality. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
 
 Compare the current build with that revision on Java 21 and Python 3.11.
 

@@ -11,7 +11,6 @@ import java.util.AbstractMap;
 import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +25,8 @@ import static deltacheck.Model.State;
  * A memo table whose keys and rows are kept as integer ids of interned TLC values instead of live
  * value trees (-Ddeltacheck.internedTables=true).
  *
- * <p>Every value that occurs in a key or a row is interned once in a {@link Values} pool, which
- * uses the same {@code Value.equals}/{@code hashCode} as the object tables, so two keys get the
+ * <p>Every value that occurs in a key or a row is interned once in a {@link ValuePool} pool, which
+ * uses TLC fingerprints and {@code Value.equals}, so two keys get the
  * same ids exactly when the object tables would consider them equal. An entry is stored as one
  * record of ints {@code [keyLength, key..., rowLength, row...]} in large int chunks (heap arrays,
  * or memory-mapped files with -Ddeltacheck.tableDir) and indexed by open addressing on a 64-bit
@@ -35,40 +34,10 @@ import static deltacheck.Model.State;
  * Rows are decoded into states that share the pooled values, so a hit allocates no value trees.
  */
 final class InternedTable extends AbstractMap<Object, List<State>> {
-    /** Interned values of one process; ids are stable for the process lifetime. */
-    static final class Values {
-        private final HashMap<Value, Integer> ids = new HashMap<>();
-        private final ArrayList<Value> values = new ArrayList<>();
-
-        int intern(Value value) {
-            Integer id = ids.get(value);
-            if (id == null) {
-                id = values.size();
-                values.add(value);
-                ids.put(value, id);
-            }
-            return id;
-        }
-
-        /** The id of an already interned value, or -1. */
-        int find(Value value) {
-            Integer id = ids.get(value);
-            return id == null ? -1 : id;
-        }
-
-        Value get(int id) {
-            return values.get(id);
-        }
-
-        int size() {
-            return values.size();
-        }
-    }
-
     private static final int CHUNK = 1 << 24;
     private static final int STATE_KEY = 0;
     private static final int WITNESS_KEY = 1;
-    private final Values pool;
+    private final ValuePool pool;
     private final Path directory;
     private final List<IntBuffer> chunks = new ArrayList<>();
     private int chunkUsed;
@@ -78,7 +47,7 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
     private int size;
     long storedInts;
 
-    InternedTable(Values pool, Path directory) {
+    InternedTable(ValuePool pool, Path directory) {
         this.pool = pool;
         this.directory = directory;
         Arrays.fill(locations, -1);
