@@ -30,11 +30,15 @@ final class Explore {
                   List<State> counterexample, int violations) {}
 
     static Result verify(Model model, Successors next, boolean captureEdges) {
+        return verify(model, next, captureEdges, admitted(model, model.initial(), Map.of(), new java.util.HashSet<>()));
+    }
+
+    static Result verify(Model model, Successors next, boolean captureEdges, List<State> roots) {
         var queue = new ArrayDeque<State>();
         var parents = new LinkedHashMap<State, State>();
         var edges = new LinkedHashMap<State, Set<State>>();
         var rejected = new java.util.HashSet<State>();
-        for (State initial : admitted(model, model.initial(), parents, rejected)) {
+        for (State initial : roots) {
             if (!parents.containsKey(initial)) {
                 checkStateBudget(parents.size());
                 parents.put(initial, null);
@@ -57,16 +61,23 @@ final class Explore {
                     bad = state;
                 }
             }
-            List<State> targets = admitted(model, next.get(state, bound), parents, rejected);
-            if (captureEdges) {
-                edges.put(state, new LinkedHashSet<>(targets));
-            }
-            for (State target : targets) {
+            Set<State> row = captureEdges ? new LinkedHashSet<>() : null;
+            for (State target : next.get(state, bound)) {
                 if (!parents.containsKey(target)) {
+                    if (model.constrained && (rejected.contains(target) || !model.admit(target))) {
+                        rejected.add(target);
+                        continue;
+                    }
                     checkStateBudget(parents.size());
                     parents.put(target, state);
                     queue.add(target);
                 }
+                if (captureEdges) {
+                    row.add(target);
+                }
+            }
+            if (captureEdges) {
+                edges.put(state, row);
             }
         }
         return new Result(parents, edges, trace(parents, bad), violations);

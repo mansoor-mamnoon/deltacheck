@@ -60,12 +60,22 @@ final class Repair {
         var constraints = revision.constraints;
         // Original rows are reused only when the group's row certificate matches below.
         boolean wholeGraph = old != null
+                && (!captureEdges || old.rows.size() == old.parents.size())
                 && (old.initial.equals(roots) || Certificates.MUTANT.equals("graph-ignores-init"))
                 && groups.size() == old.groups.size()
                 && Arrays.stream(matching).allMatch(i -> i >= 0)
                 && constraints != null && constraints.equals(old.constraints);
-        if (graphOnly && !wholeGraph) {
-            Arrays.fill(matching, -1);
+        var identities = groups.stream().map(group -> new Identity(group.name(), group.rowVersion())).toList();
+        if (graphOnly && !captureEdges && !wholeGraph) {
+            // Only the BFS tree is needed for rechecking invariants and tracing failures.
+            // Drop the obsolete snapshot before building its replacement.
+            old = null;
+            var result = Explore.verify(model, revision, false, List.copyOf(roots));
+            old = new Snapshot(model.schema, identities, roots, result.parents(), Map.of(), constraints);
+            return result;
+        }
+        if (!wholeGraph && (graphOnly || Arrays.stream(matching).allMatch(i -> i < 0))) {
+            old = null;
         }
         if ((seedWitnesses || graphOnly) && wholeGraph) {
             reusedGraph = true;
@@ -140,8 +150,10 @@ final class Repair {
                 rows.put(state, row);
             }
         }
-        old = new Snapshot(model.schema, groups.stream().map(group -> new Identity(group.name(), group.rowVersion())).toList(),
-            roots, parents, rows, constraints);
+        old = new Snapshot(model.schema, identities, roots, parents, rows, constraints);
+        if (!captureEdges && model.tool.getInvariants().length == 0) {
+            return new Explore.Result(parents, Map.of(), List.of(), 0);
+        }
         var edges = new LinkedHashMap<State, Set<State>>();
         State bad = null;
         int violations = 0;

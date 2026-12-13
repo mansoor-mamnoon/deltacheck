@@ -17,6 +17,10 @@ Run `./scripts/build.sh` after switching to refresh ignored classes.
 All search modes skip repeat normalization of unchanged input references, hash
 states on demand and avoid building sets for empty or single-successor actions.
 
+With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree for
+counterexamples and skip per-action adjacency storage. The graph reuse test still
+checks roots, schema, row certificates and constraints before rechecking invariants.
+
 For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
 with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
 its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
