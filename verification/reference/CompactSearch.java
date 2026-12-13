@@ -58,7 +58,7 @@ final class CompactSearch implements AutoCloseable {
         }
         if (graphReuse && previous != null && certified && roots.equals(previousRoots)
                 && model.schema.equals(previousSchema) && rows.equals(previousRows) && Objects.equals(constraints, previousConstraints)) {
-            return recheck(model, graph);
+            return recheck(model, graph, partitions);
         }
         if (previous != null) {
             previous.close();
@@ -71,7 +71,7 @@ final class CompactSearch implements AutoCloseable {
         int bad = -1;
         int violations = 0;
         try (BufferedWriter writer = graph == null ? null : Files.newBufferedWriter(graph);
-             var batch = partitions.length == 1 ? null : new BatchExpansion(partitions)) {
+             var batch = partitions.length == 1 ? null : new BatchExpansion(partitions, false)) {
             for (State root : roots) {
                 long added = store.add(root, -1, model);
                 if (writer != null && (added >>> 32) == 1) {
@@ -142,18 +142,24 @@ final class CompactSearch implements AutoCloseable {
     }
 
     /** The graph-reuse baseline: same graph, revised invariants. */
-    private Outcome recheck(Model model, Path graph) throws IOException {
+    private Outcome recheck(Model model, Path graph, Reuse.Revision[] partitions) throws IOException {
         int slots = model.schema.size();
         int bad = -1;
         int violations = 0;
         int toCheck = model.tool.getInvariants().length == 0 ? 0 : previous.size();
-        for (int id = 0; id < toCheck; id++) {
-            if (!model.safe(model.bind(previous.get(id, slots)))) {
-                violations++;
-                if (bad < 0) {
-                    bad = id;
+        int batches;
+        try (var batch = partitions.length == 1 ? null : new BatchExpansion(partitions, true)) {
+            for (int id = 0; id < toCheck; id++) {
+                var row = batch == null ? null : batch.take(model, previous, id);
+                boolean safe = row == null ? model.safe(model.bind(previous.get(id, slots))) : row.safe();
+                if (!safe) {
+                    violations++;
+                    if (bad < 0) {
+                        bad = id;
+                    }
                 }
             }
+            batches = batch == null ? 0 : batch.batches;
         }
         if (graph != null) {
             try (var reader = Files.newBufferedReader(previousGraph);
@@ -170,7 +176,7 @@ final class CompactSearch implements AutoCloseable {
             previousGraph = graph;
         }
         return new Outcome(previous.size(), -1, violations, trace(previous, bad, slots), true,
-            previous.collisions, previous.footprint(), 0);
+            previous.collisions, previous.footprint(), batches);
     }
 
     private static void writeState(BufferedWriter writer, Base64.Encoder base64, Model model, int id, State state)

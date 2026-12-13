@@ -18,18 +18,21 @@ final class BatchExpansion implements AutoCloseable {
 
     private final ExecutorService executor;
     private final Reuse.Revision[] partitions;
+    private final boolean invariantsOnly;
     private final Future<?>[] tasks;
     private final Row[] rows;
     private int start;
     private int end;
     int batches;
 
-    BatchExpansion(Reuse.Revision[] partitions) {
+    BatchExpansion(Reuse.Revision[] partitions, boolean invariantsOnly) {
         this.partitions = partitions;
+        this.invariantsOnly = invariantsOnly;
         int count = partitions.length;
         executor = Executors.newFixedThreadPool(count);
         tasks = new Future<?>[count];
-        rows = new Row[32 * count];
+        // Rechecks retain no successors, so we can amortize dispatch over more states.
+        rows = new Row[(invariantsOnly ? 256 : 32) * count];
     }
 
     /** Return null for small traversals or a narrow frontier. */
@@ -50,7 +53,7 @@ final class BatchExpansion implements AutoCloseable {
                     for (int j = from; j < to; j++) {
                         State state = store.get(id + j, model.slots.length);
                         var bound = model.bind(state);
-                        rows[j] = new Row(model.safe(bound), next.get(state, bound));
+                        rows[j] = new Row(model.safe(bound), invariantsOnly ? List.of() : next.get(state, bound));
                     }
                 });
             }

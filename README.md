@@ -36,7 +36,8 @@ states, including initial states. Edges back to known states remain valid at the
 
 For CPU-heavy compact searches, try `-Ddeltacheck.workers=6` (default 1).
 With certified actions, invariants and constraints, workers expand up to 32 states
-each per batch after the first 4,096 states. A coordinator commits results in BFS
+each per batch after the first 4,096 states. On graph reuse they evaluate revised
+invariants in batches of up to 256 states each without computing successors. A coordinator commits results in BFS
 order. The `parallel_batches` field counts batches actually used. Narrow frontiers,
 uncertified models, profiling and persistent caches use serial evaluation. Memo entry
 budgets are divided among workers. Duplicated projections can cost time and memory,

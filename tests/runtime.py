@@ -74,10 +74,17 @@ Safe == y < 30
 """)
         serial = self.root / "serial"
         self.sequence([module], graph=serial, compact=True, mode="full")
+        changed = self.root / "changed" / FIXTURE.name
+        changed.parent.mkdir()
+        changed.write_text(module.read_text().replace("y < 30", "y < 31"))
         for interned in [False, True]:
             output = self.root / "parallel"
-            row, = self.sequence([module], graph=output, compact=True, workers=4,
-                                 internedTables=interned, storeDir=self.root / "mapped")
+            row, recheck = self.sequence([module, changed], graph=output, compact=True, workers=4,
+                                         internedTables=interned, storeDir=self.root / "mapped")
+            self.assertTrue(recheck["reused_graph"])
+            self.assertEqual((recheck["evaluations"], recheck["violations"], recheck["trace_length"]),
+                             (0, 256, 32))
+            self.assertGreater(recheck["parallel_batches"], 0)
             self.assertEqual((row["states"], row["edges"], row["violations"]), (8192, 16384, 512))
             self.assertGreater(row["parallel_batches"], 0)
             self.assertEqual((output / "0.tsv").read_bytes(), (serial / "0.tsv").read_bytes())
