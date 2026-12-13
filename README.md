@@ -72,10 +72,25 @@ with a 4 KiB chunk for small rows, grows on demand and decodes hits directly fro
 its buffer. A small identity cache skips repeated fingerprinting of the same
 frozen value. Fingerprint matches still require exact equality. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
 
-Compare the committed branch tip with the base revision on Java 21 and Python 3.11.
+### Verify and measure
+
+Use Java 21 and Python 3.11. The runtime tests exercise spill boundaries, state limits,
+representation-sensitive values, parallel trace order and serial fallback.
+`tests/replay_fast.py` runs the archived histories in compact `auto` mode on a
+2 GiB heap and compares state counts, violation counts and verdicts to the archived
+manifests and TLC results. For a fresh stock-TLC graph comparison, run the
+differential tests below.
 
     ./scripts/build.sh
     python3 tests/runtime.py
+    python3 tests/replay_fast.py
+    python3 tests/differential.py --work .work/verify-object
+    DELTACHECK_JAVA_OPTS="-Ddeltacheck.compact=true -Ddeltacheck.internedTables=true -Ddeltacheck.workers=6" \
+      DELTACHECK_MODES=full,fresh_exact,exact,fresh_projected,projected,projected_coarse,projected_bounded,graph,auto \
+      python3 tests/differential.py --work .work/verify-packed
+
+Compare the committed branch tip with the base revision.
+
     python3 experiments/compare_builds.py --output .work/perf/paired.jsonl
 
 The runner compiles both Git revisions in a temporary directory, alternates fresh
