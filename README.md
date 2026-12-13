@@ -14,6 +14,10 @@ reverts.
 source revision with a clean working tree, run `git switch --detach 9952fa7069fa`.
 Run `./scripts/build.sh` after switching to refresh ignored classes.
 
+For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
+with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
+its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
+
 Compare the current build with that revision on Java 21 and Python 3.11.
 
     ./scripts/build.sh

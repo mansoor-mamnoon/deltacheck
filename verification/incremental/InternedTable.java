@@ -71,8 +71,8 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
     private final Values pool;
     private final Path directory;
     private final List<IntBuffer> chunks = new ArrayList<>();
-    private final List<FileChannel> channels = new ArrayList<>();
-    private int chunkUsed = CHUNK;
+    private int chunkUsed;
+    private int chunkCapacity;
     private long[] hashes = new long[1 << 10];
     private long[] locations = new long[1 << 10];
     private int size;
@@ -233,29 +233,35 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
     }
 
     private List<State> decodeRow(long at, int keyLength) {
-        long rowAt = at + 1 + keyLength;
-        int rowLength = read(rowAt);
-        int[] row = read(rowAt + 1, rowLength);
-        int count = row[0];
+        IntBuffer chunk = chunks.get((int) (at >>> 32));
+        int position = (int) at + 2 + keyLength;
+        int count = chunk.get(position++);
         if (count == 0) {
             return List.of();
         }
-        var states = new ArrayList<State>(count);
-        int position = 1;
+        var states = count > 1 ? new ArrayList<State>(count) : null;
         for (int i = 0; i < count; i++) {
-            int width = row[position++];
-            states.add(new State(values(row, position, width)));
-            position += width;
+            var values = new Value[chunk.get(position++)];
+            for (int j = 0; j < values.length; j++) {
+                values[j] = pool.get(chunk.get(position++));
+            }
+            var state = new State(values);
+            if (count == 1) {
+                return List.of(state);
+            }
+            states.add(state);
         }
         return states;
     }
 
     private boolean keyEquals(long at, int[] key) {
-        if (read(at) != key.length) {
+        var chunk = chunks.get((int) (at >>> 32));
+        int position = (int) at;
+        if (chunk.get(position++) != key.length) {
             return false;
         }
-        for (int i = 0; i < key.length; i++) {
-            if (read(at + 1 + i) != key[i]) {
+        for (int id : key) {
+            if (chunk.get(position++) != id) {
                 return false;
             }
         }
@@ -271,8 +277,10 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
         if (length > CHUNK) {
             throw new IllegalStateException("Memo entry larger than a chunk: " + length + " ints");
         }
-        if (chunkUsed + length > CHUNK) {
-            chunks.add(newChunk());
+        if (chunkUsed + length > chunkCapacity) {
+            // Many certificates have only a few rows. Grow from 4 KiB to 64 MiB per chunk.
+            chunkCapacity = Math.max(length, Math.min(CHUNK, Math.max(1024, chunkCapacity * 2)));
+            chunks.add(newChunk(chunkCapacity));
             chunkUsed = 0;
         }
         var chunk = chunks.get(chunks.size() - 1);
@@ -299,17 +307,19 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
         return result;
     }
 
-    private IntBuffer newChunk() {
+    private IntBuffer newChunk(int capacity) {
         if (directory == null) {
-            return IntBuffer.allocate(CHUNK);
+            return IntBuffer.allocate(capacity);
         }
         try {
             Files.createDirectories(directory);
             var path = Files.createTempFile(directory, "table-", ".bin");
-            var channel = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE,
-                StandardOpenOption.DELETE_ON_CLOSE);
-            channels.add(channel);
-            return channel.map(FileChannel.MapMode.READ_WRITE, 0, (long) CHUNK * Integer.BYTES).asIntBuffer();
+            // The mapping remains valid after closing the descriptor.
+            try (var channel = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE,
+                    StandardOpenOption.DELETE_ON_CLOSE)) {
+                return channel.map(FileChannel.MapMode.READ_WRITE, 0, (long) capacity * Integer.BYTES)
+                    .asIntBuffer();
+            }
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
@@ -347,17 +357,5 @@ final class InternedTable extends AbstractMap<Object, List<State>> {
     /** Resident bytes of the index and records (excluding the shared value pool). */
     long footprint() {
         return locations.length * 16L + storedInts * Integer.BYTES;
-    }
-
-    void close() {
-        for (var channel : channels) {
-            try {
-                channel.close();
-            } catch (IOException ex) {
-                throw new UncheckedIOException(ex);
-            }
-        }
-        channels.clear();
-        chunks.clear();
     }
 }
