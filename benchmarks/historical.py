@@ -87,6 +87,43 @@ CHECK_DEADLOCK FALSE
     return inputs
 
 
+# SERVER-45853, at the committed scale. Fetch just the required files rather
+# than materializing a checkout of the full MongoDB repository.
+RAFT_REVISIONS = (
+    ("90738ed5ec26818b06d521f6ce6e5c37b2ce7697",
+     "bab5791c15974e5a4913083bf16d4dd3441f4cf4c5415a2a5b55390fa37a79d1",
+     "08e69aaae2d84c796b232e796bcfc52eb45d8a34f8a1b3b8fe0879936c4b7c18"),
+    ("348880238de3229826053491b1163c88dc3a0575",
+     "61f1e1e43afb1bf78a8f94514b9637f91c6070dea92e8253eea5f1b93d668d31",
+     "d2b39b8518db72df39923f525b5ca8f8fefbb8f0e7f9d86ed7c64b4ea296147b"),
+)
+
+
+def mongo_raft(output, cache):
+    """Match experiments/large.py's normalization for this invariant-only edit."""
+    from benchmarks.mine_history import normalize
+
+    inputs = []
+    path = "src/mongo/db/repl/tla_plus/RaftMongo"
+    for revision, spec_hash, config_hash in RAFT_REVISIONS:
+        module = pinned_file(cache, "mongodb/mongo", revision, f"{path}/MCRaftMongo.tla",
+                             "6626c34d73c49c0aa3aedbbf833d082e5740b67cf2e7632dce96245fcb2e6733")
+        spec = pinned_file(cache, "mongodb/mongo", revision, f"{path}/RaftMongo.tla", spec_hash)
+        config = pinned_file(cache, "mongodb/mongo", revision, f"{path}/MCRaftMongo.cfg", config_hash)
+        normalized, reason = normalize(module, config, [spec])
+        if not normalized:
+            raise ValueError(reason)
+        directory = output / revision
+        directory.mkdir(parents=True, exist_ok=True)
+        tla = directory / "MCRaftMongo.tla"
+        cfg = directory / "MCRaftMongo.cfg"
+        (directory / "RaftMongo.tla").write_text(spec)
+        tla.write_text(normalized[0])
+        cfg.write_text(normalized[1])
+        inputs.append((tla, cfg))
+    return inputs
+
+
 FLASH_REVISIONS = (
     ("65b18dc1bc3db9cb386b4ad343be15277e82f1a1", "b3b0f2de66ff030b54b2ba650e548d09c642ad86087ad5b89fdd4767ecd5ec71"),
     ("82b75aeeeb8ad2f0d57559efada99f7a5b451b94", "047babc25b795ad376e2e41e0f4b5e20c17c669a0fef635922d9a1255b5c280d"),

@@ -70,18 +70,24 @@ with a 4 KiB chunk for small rows, grows on demand and decodes hits directly fro
 its buffer. A small identity cache skips repeated fingerprinting of the same
 frozen value. Fingerprint matches still require exact equality. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
 
-Compare the current build with that revision on Java 21 and Python 3.11.
+Compare the committed branch tip with the base revision on Java 21 and Python 3.11.
 
     ./scripts/build.sh
     python3 tests/runtime.py
     python3 experiments/compare_builds.py --output .work/perf/paired.jsonl
 
-The runner alternates fresh 3 GiB JVMs, reports median elapsed and search time plus
+The runner compiles both Git revisions in a temporary directory, alternates fresh
+3 GiB JVMs, reports median elapsed and search time plus
 peak RSS on macOS, and checks state counts, violations, trace lengths and compact edge
 counts. Use a new output path for each run. Defaults cover three five-revision
 protocols in object, compact and compact with interned tables. Select workloads with
 `--case mongo --case flash --case tidb` (pinned downloads), a backend with
 `--engine object|compact|interned`, or a mode with `--mode projected`.
+Use `--workers 6` to compare the new parallel compact path to the single-worker
+base. For the MongoDB SERVER-45853 invariant edit, use `--case raft --engine interned`.
+It downloads six checksum-pinned files and applies the same safety configuration
+normalization as `experiments/large.py`. The comparison runner uses a 500,000-state
+limit for both builds and accepts `--heap 6g` to raise both JVM heap limits.
 Graph comparisons against stock TLC are separate (`python3 tests/differential.py`).
 Once stock TLC has validated a reference graph, the suite compares identical exports
 byte for byte and parses differing exports to check semantic equivalence.

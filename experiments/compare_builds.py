@@ -1,7 +1,8 @@
-"""Compare two DeltaCheck builds in alternating fresh JVMs. Run scripts/build.sh first."""
+"""Compare committed DeltaCheck builds in alternating fresh JVMs. Run scripts/setup.sh first."""
 import argparse
 import json
 from pathlib import Path
+import platform
 import re
 from statistics import median
 import subprocess
@@ -12,15 +13,16 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from benchmarks.corpus import prepare
-from benchmarks.historical import flash, mongo_vote, tidb
+from benchmarks.historical import flash, mongo_raft, mongo_vote, tidb
 
 ENGINES = {"object": [], "compact": ["-Ddeltacheck.compact=true"],
            "interned": ["-Ddeltacheck.compact=true", "-Ddeltacheck.internedTables=true"]}
-HISTORY = {"mongo": mongo_vote, "flash": flash, "tidb": tidb}
+HISTORY = {"mongo": mongo_vote, "flash": flash, "tidb": tidb, "raft": mongo_raft}
 JAR = ROOT / ".deps/tla2tools.jar"
 
 
 def build(rev, folder):
+    folder.mkdir()
     files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", rev, "verification"],
                                     cwd=ROOT, text=True).splitlines()
     sources = []
@@ -32,8 +34,9 @@ def build(rev, folder):
     subprocess.run(["javac", "-cp", JAR, "-d", folder, *sources], check=True)
 
 
-def run(classes, paths, engine, mode):
-    cmd = ["java", "-XX:+UseParallelGC", "-Xmx3g", *ENGINES[engine], "-cp", f"{classes}:{JAR}",
+def run(classes, paths, engine, mode, workers, heap):
+    cmd = ["java", "-XX:+UseParallelGC", f"-Xmx{heap}", "-Ddeltacheck.stateLimit=500000",
+           f"-Ddeltacheck.workers={workers}", *ENGINES[engine], "-cp", f"{classes}:{JAR}",
            "deltacheck.Sequence", mode, "-", *(path for pair in paths for path in pair)]
     if sys.platform == "darwin":
         cmd = ["/usr/bin/time", "-l", *cmd]
@@ -55,12 +58,24 @@ def main():
     parser.add_argument("--case", action="append")
     parser.add_argument("--engine", choices=ENGINES, action="append")
     parser.add_argument("--mode", default="auto")
+    parser.add_argument("--workers", type=int, default=1, help="Candidate compact worker count")
+    parser.add_argument("--heap", default="3g", help="Same JVM heap limit for both builds")
     parser.add_argument("--output", type=Path, default=ROOT / ".work/perf/paired.jsonl")
     args = parser.parse_args()
+    if args.repeat < 1 or not 1 <= args.workers <= 64:
+        parser.error("repeat must be positive and workers must be between 1 and 64")
+
+    def resolve(ref):
+        return subprocess.check_output(["git", "rev-parse", "--verify", f"{ref}^{{commit}}"],
+                                       text=True, cwd=ROOT).strip()
+
+    revisions = {"base": resolve(args.base), "current": resolve("HEAD")}
+    java = subprocess.run(["java", "-version"], capture_output=True, text=True, check=True).stderr.splitlines()[0]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as scratch, args.output.open("x") as out:
         root = Path(scratch)
-        build(args.base, root)
+        for name, revision in revisions.items():
+            build(revision, root / name)
         cases = prepare(root)
         for case in args.case or ["ring-5", "twophase-5", "ab-4"]:
             if case in HISTORY:
@@ -69,9 +84,10 @@ def main():
                 runs = {"base": [], "current": []}
                 expected = None
                 for i in range(args.repeat):
-                    order = [("base", root), ("current", ROOT / ".build")]
+                    order = [("base", root / "base"), ("current", root / "current")]
                     for name, classes in order[::-1] if i % 2 else order:
-                        sample = run(classes, cases[case], engine, args.mode)
+                        workers = args.workers if name == "current" and engine != "object" else 1
+                        sample = run(classes, cases[case], engine, args.mode, workers, args.heap)
                         check = [(r["states"], r["violations"], r["trace_length"], r.get("edges"))
                                  for r in sample["rows"]]
                         if expected is not None and check != expected:
@@ -79,7 +95,8 @@ def main():
                         expected = check
                         runs[name].append(sample)
                         print(json.dumps(dict(case=case, engine=engine, mode=args.mode, build=name,
-                                              base=args.base, trial=i, **sample)), file=out, flush=True)
+                                              commit=revisions[name], workers=workers, heap=args.heap,
+                                              java=java, platform=platform.platform(), trial=i, **sample)), file=out, flush=True)
                 print(case, engine, args.mode, end="")
                 for metric in ["wall_s", "search_s", "rss_mib"]:
                     if sample[metric] is not None:
