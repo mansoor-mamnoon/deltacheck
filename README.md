@@ -34,7 +34,16 @@ Pass more module/config pairs in revision order to reuse work. Read `states`,
 exit can still report violations. The fixture should report six states and zero violations.
 Set `DELTACHECK_GRAPHS=.work/graphs` to export states, edges and counterexamples.
 
-The launcher uses `auto`, compact states, interned memo tables and Parallel GC.
+The launcher uses `auto` and Parallel GC. Select storage with `DELTACHECK_ENGINE`.
+
+| Setting | When to use it |
+| --- | --- |
+| `interned` (default) | Compact states and integer-encoded memo tables for large state spaces |
+| `compact` | Compact states with ordinary memo tables for moderate cache sizes |
+| `object` | Single-worker in-memory traversal for smaller models, fastest in the Chang–Roberts, TwoPhase and Alternating Bit trials |
+
+    DELTACHECK_ENGINE=object ./scripts/check.sh specs/generated/fixture/Fixture.tla specs/generated/fixture/Fixture.cfg
+
 Defaults are `DELTACHECK_HEAP=6g`, `DELTACHECK_WORKERS=6`,
 `DELTACHECK_MEMO=300000` and `DELTACHECK_MAX_STATES=25000000`.
 These are ceilings for the JVM heap and search budgets. Actual memory also depends
