@@ -41,9 +41,18 @@ final class FiniteValues {
                     : new FcnRcdValue(domain, children, function.isNormalized());
             }
             case SetEnumValue set -> {
-                Value[] children = set.elems.toArray();
-                Value[] frozen = freeze(children);
-                yield frozen == children ? value : new SetEnumValue(frozen, set.isNormalized());
+                Value[] copy = null;
+                for (int i = 0; i < set.elems.size(); i++) {
+                    Value child = set.elems.elementAt(i);
+                    Value frozen = freeze(child);
+                    if (frozen != child) {
+                        if (copy == null) {
+                            copy = set.elems.toArray();
+                        }
+                        copy[i] = frozen;
+                    }
+                }
+                yield copy == null ? value : new SetEnumValue(copy, set.isNormalized());
             }
             case FunctionValue function -> {
                 if (value.toFcnRcd() instanceof FcnRcdValue record) {

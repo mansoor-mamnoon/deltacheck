@@ -14,6 +14,9 @@ reverts.
 source revision with a clean working tree, run `git switch --detach 9952fa7069fa`.
 Run `./scripts/build.sh` after switching to refresh ignored classes.
 
+All search modes skip repeat normalization of unchanged input references, hash
+states on demand and avoid building sets for empty or single-successor actions.
+
 For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
 with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
 its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.

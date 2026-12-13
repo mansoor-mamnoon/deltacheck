@@ -52,19 +52,23 @@ final class Model {
 
     static final class State {
         final Value[] values;
-        private final int hash;
+        private int hash;
 
         State(Value[] values) {
             this.values = values;
-            hash = Arrays.hashCode(values);
         }
 
         @Override public int hashCode() {
+            // TLC hashes walk entire value trees. Compact and interned paths often
+            // consume the values without ever using the State as a hash key.
+            if (hash == 0) {
+                hash = Arrays.hashCode(values);
+            }
             return hash;
         }
 
         @Override public boolean equals(Object other) {
-            return other instanceof State state && hash == state.hash
+            return this == other || other instanceof State state && hashCode() == state.hashCode()
                 && Arrays.equals(values, state.values);
         }
     }
@@ -77,37 +81,49 @@ final class Model {
         return result;
     }
 
-    State extract(TLCState state) {
+    private State extract(TLCState state, TLCState input) {
         if (!tool.isGoodState(state)) {
             throw new IllegalArgumentException("TLC produced a partial state");
         }
-        state.deepNormalize();
         Value[] values = new Value[slots.length];
         for (int i = 0; i < slots.length; i++) {
-            values[i] = FiniteValues.freeze((Value) state.lookup(slots[i]));
+            Value value = (Value) state.lookup(slots[i]);
+            // Input values have already been normalized and frozen. Only skip
+            // the walk for an actual reference copy, never on a hash match.
+            if (input == null || value != input.lookup(slots[i])) {
+                value.deepNormalize();
+                value = FiniteValues.freeze(value);
+            }
+            values[i] = value;
         }
         return new State(values);
     }
 
-    private List<State> extract(StateVec states) {
+    private List<State> extract(StateVec states, TLCState input) {
+        if (states.size() == 0) {
+            return List.of();
+        }
+        if (states.size() == 1) {
+            return List.of(extract(states.elementAt(0), input));
+        }
         var distinct = new LinkedHashSet<State>();
         for (int i = 0; i < states.size(); i++) {
-            distinct.add(extract(states.elementAt(i)));
+            distinct.add(extract(states.elementAt(i), input));
         }
         return new ArrayList<>(distinct);
     }
 
     List<State> initial() {
-        return extract(tool.getInitStates());
+        return extract(tool.getInitStates(), null);
     }
 
     List<State> successors(Action action, TLCState input) {
-        return extract(tool.getNextStates(action, input));
+        return extract(tool.getNextStates(action, input), input);
     }
 
     List<State> successors(Action action, TLCState input, Context context) {
         return context == null ? successors(action, input)
-            : extract(tool.getNextStates(action, context, input));
+            : extract(tool.getNextStates(action, context, input), input);
     }
 
     /**
