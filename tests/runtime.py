@@ -82,6 +82,30 @@ Safe == 1 \in a
             row, = self.sequence([module], compact=True, packedValues=limit)
             self.assertEqual((row["states"], row["edges"]), (1, 1))
 
+    def test_million_state_grid(self):
+        # Cartesian product of two independent cycles. Only (1023,1023)
+        # violates the revised invariant, at distance 2046 from (0,0).
+        module = self.root / FIXTURE.name
+        module.write_text(r"""---- MODULE Fixture ----
+EXTENDS Naturals
+VARIABLE x, y
+Init == x = 0 /\ y = 0
+IncX == x' = (x+1) % 1024 /\ UNCHANGED y
+IncY == y' = (y+1) % 1024 /\ UNCHANGED x
+Next == IncX \/ IncY
+Safe == x+y <= 2046
+====
+""")
+        changed = self.root / "changed" / FIXTURE.name
+        changed.parent.mkdir()
+        changed.write_text(module.read_text().replace("<= 2046", "< 2046"))
+        first, second = self.sequence([module, changed], compact=True, workers=6,
+                                      stateLimit=1024**2, internedTables=True)
+        self.assertEqual((first["states"], first["edges"], first["violations"]), (1024**2, 2*1024**2, 0))
+        self.assertEqual((second["states"], second["violations"], second["trace_length"]), (1024**2, 1, 2047))
+        self.assertTrue(second["reused_graph"])
+        self.assertEqual(second["evaluations"], 0)
+
     def test_mixed_storage(self):
         for limit in (0, 2, 65536):
             graphs = self.root / str(limit)

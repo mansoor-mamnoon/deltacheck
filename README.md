@@ -75,7 +75,9 @@ frozen value. Fingerprint matches still require exact equality. Add `-Ddeltachec
 ### Verify and measure
 
 Use Java 21 and Python 3.11. The runtime tests exercise spill boundaries, state limits,
-representation-sensitive values, parallel trace order and serial fallback.
+representation-sensitive values, parallel trace order and serial fallback. A
+1,048,576-state grid exercises a graph recheck and validates a 2,047-state
+counterexample under a 256 MiB heap limit.
 `tests/replay_fast.py` runs the archived histories in compact `auto` mode on a
 2 GiB heap and compares state counts, violation counts and verdicts to the archived
 manifests and TLC results. For a fresh stock-TLC graph comparison, run the
