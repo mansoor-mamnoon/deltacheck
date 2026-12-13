@@ -24,6 +24,7 @@ final class Model {
     final boolean constrained;
 
     Model(Path file, Path config) throws IOException {
+        State.recent.remove();
         Path directory = file.toRealPath().getParent();
         String module = file.getFileName().toString().replaceFirst("\\.tla$", "");
         // TLC stores definition and slot indexes on globally interned names. Each
@@ -54,6 +55,24 @@ final class Model {
         final Value[] values;
         private int hash;
 
+        // Hashing TLC values recursively walks their contents. Copied slots
+        // and projected keys frequently reference the same frozen objects.
+        private static final ThreadLocal<Hashes> recent = ThreadLocal.withInitial(Hashes::new);
+
+        private static final class Hashes {
+            private final Value[] refs = new Value[2048];
+            private final int[] hashes = new int[refs.length];
+
+            int of(Value value) {
+                int slot = System.identityHashCode(value) & (refs.length - 1);
+                if (refs[slot] != value) {
+                    hashes[slot] = value.hashCode();
+                    refs[slot] = value;
+                }
+                return hashes[slot];
+            }
+        }
+
         State(Value[] values) {
             this.values = values;
         }
@@ -62,7 +81,12 @@ final class Model {
             // TLC hashes walk entire value trees. Compact and interned paths often
             // consume the values without ever using the State as a hash key.
             if (hash == 0) {
-                hash = Arrays.hashCode(values);
+                Hashes cache = recent.get();
+                int h = 1;
+                for (Value value : values) {
+                    h = 31 * h + cache.of(value);
+                }
+                hash = h;
             }
             return hash;
         }

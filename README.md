@@ -37,7 +37,8 @@ the heap before reaching the state limit.
 
 All search modes skip repeat normalization of unchanged input references, hash
 states on demand and avoid building sets for empty or single-successor actions.
-Witness enumeration reuses a lookup buffer per action and snapshots retained keys.
+Each thread caches hashes of up to 2,048 frozen values by reference. State comparison
+still checks value equality on a hash match. Witness enumeration reuses a lookup buffer per action and snapshots retained keys.
 Target predicates still run on every uncached row.
 
 With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree for
