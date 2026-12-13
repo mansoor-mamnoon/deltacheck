@@ -10,9 +10,17 @@ reverts.
 
 ## Performance branch
 
-`perf/m2-traversal` starts at `9952fa7069fa` on GitHub main. To return to that exact
-source revision with a clean working tree, run `git switch --detach 9952fa7069fa`.
-Run `./scripts/build.sh` after switching to refresh ignored classes.
+`perf/m2-traversal` starts at `9952fa7069fa` on GitHub main. With a clean working
+tree, use one of these commands to switch versions.
+
+| Destination | Command |
+| --- | --- |
+| Original research checkout | `git switch oopsla/revision-evidence` |
+| Exact pre-optimization main revision | `git switch --detach 9952fa7069fa` |
+| Optimized engine | `git switch perf/m2-traversal` |
+
+Run `./scripts/build.sh` after switching if you use the research harness. The
+launcher below keeps its build separate and checks the source digest on each run.
 
 ### Quick start on a 16 GB Mac
 
@@ -23,7 +31,7 @@ the pinned TLC jar and builds into `.build-fast/`. Later runs reuse matching cla
 
 Pass more module/config pairs in revision order to reuse work. Read `states`,
 `violations` and `trace_length` in each `DC_SEQUENCE` line. A successful process
-exit can still report violations. The fixture should report six states and none.
+exit can still report violations. The fixture should report six states and zero violations.
 Set `DELTACHECK_GRAPHS=.work/graphs` to export states, edges and counterexamples.
 
 The launcher uses `auto`, compact states, interned memo tables and Parallel GC.
@@ -38,7 +46,8 @@ the heap before reaching the state limit.
 All search modes skip repeat normalization of unchanged input references, hash
 states on demand and avoid building sets for empty or single-successor actions.
 Each thread caches hashes of up to 2,048 frozen values by reference. State comparison
-still checks value equality on a hash match. Witness enumeration reuses a lookup buffer per action and snapshots retained keys.
+still checks value equality on a hash match. Witness enumeration reuses a lookup
+buffer per action and snapshots retained keys.
 Target predicates still run on every uncached row.
 
 With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree for
@@ -59,11 +68,11 @@ streams graph exports during rechecks. The state limit applies to new admitted
 states, including initial states. Edges back to known states remain valid at the limit.
 
 For CPU-heavy compact searches, try `-Ddeltacheck.workers=6` (default 1).
-Workers expand up to 32 states
-each per batch after the first 4,096 states. On graph reuse they evaluate revised
-invariants in batches of up to 256 states each without computing successors. A coordinator commits results in BFS
-order. The `parallel_batches` field counts batches actually used. Narrow frontiers,
-models with unknown effects, profiling and persistent caches use serial evaluation.
+After the first 4,096 states, workers expand up to 32 states each per batch. On graph
+reuse they evaluate revised invariants in batches of up to 256 states each without
+computing successors. A coordinator commits results in BFS order. The `parallel_batches` field
+counts batches actually used. Narrow frontiers, models with unknown effects,
+profiling and persistent caches use serial evaluation.
 When a reuse certificate is unavailable, a separate check follows the selected
 operators, including recursive calls and higher-order arguments. It permits concurrent
 fresh evaluation of pure definitions without granting reuse. Memo entry
@@ -98,10 +107,9 @@ Compare the committed branch tip with the base revision.
 
     python3 experiments/compare_builds.py --output .work/perf/paired.jsonl
 
-The runner compiles both Git revisions in a temporary directory, alternates fresh
-3 GiB JVMs, reports median elapsed and search time plus
-peak RSS on macOS, and checks state counts, violations, trace lengths and compact edge
-counts. Use a new output path for each run. Defaults cover three five-revision
+The runner compiles both Git revisions in a temporary directory and alternates
+fresh 3 GiB JVMs. It reports median elapsed and search time plus peak RSS on macOS
+and checks state counts, violations, trace lengths and compact edge counts. Use a new output path for each run. Defaults cover three five-revision
 protocols in object, compact and compact with interned tables. Select workloads with
 `--case mongo --case flash --case tidb` (pinned downloads), a backend with
 `--engine object|compact|interned`, or a mode with `--mode projected`.
