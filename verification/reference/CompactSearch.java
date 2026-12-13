@@ -26,7 +26,7 @@ import static deltacheck.Model.State;
  */
 final class CompactSearch implements AutoCloseable {
     record Outcome(int states, long edges, int violations, List<State> counterexample, boolean reusedGraph,
-                   long collisions, long footprint) {}
+                   long collisions, long footprint, int batches) {}
 
     private final Path storeDirectory;
     private final boolean graphReuse;
@@ -42,7 +42,7 @@ final class CompactSearch implements AutoCloseable {
         this.graphReuse = graphReuse;
     }
 
-    Outcome run(Model model, Explore.Successors next, List<Certificates.Group> groups,
+    Outcome run(Model model, Reuse.Revision[] partitions, List<Certificates.Group> groups,
                 List<Certificates.Version> constraints, Path graph) throws IOException {
         var roots = new LinkedHashSet<State>();
         for (State initial : model.initial()) {
@@ -70,7 +70,8 @@ final class CompactSearch implements AutoCloseable {
         long edges = 0;
         int bad = -1;
         int violations = 0;
-        try (BufferedWriter writer = graph == null ? null : Files.newBufferedWriter(graph)) {
+        try (BufferedWriter writer = graph == null ? null : Files.newBufferedWriter(graph);
+             var batch = partitions.length == 1 ? null : new BatchExpansion(partitions)) {
             for (State root : roots) {
                 long added = store.add(root, -1, model);
                 if (writer != null && (added >>> 32) == 1) {
@@ -83,12 +84,21 @@ final class CompactSearch implements AutoCloseable {
                     System.err.printf("DC_PROGRESS {\"expanded\":%d,\"stored\":%d,\"seconds\":%.1f,\"store_bytes\":%d}%n",
                         id, store.size(), (System.nanoTime() - started) / 1e9, store.footprint());
                 }
-                State state = store.get(id, slots);
-                TLCState bound = model.bind(state);
-                long checked = Profile.now();
-                boolean safe = model.safe(bound);
-                if (Profile.ON) {
-                    Profile.invariant += System.nanoTime() - checked;
+                var row = batch == null ? null : batch.take(model, store, id);
+                boolean safe;
+                List<State> targets;
+                if (row != null) {
+                    safe = row.safe();
+                    targets = row.targets();
+                } else {
+                    State state = store.get(id, slots);
+                    TLCState bound = model.bind(state);
+                    long checked = Profile.now();
+                    safe = model.safe(bound);
+                    if (Profile.ON) {
+                        Profile.invariant += System.nanoTime() - checked;
+                    }
+                    targets = partitions[0].get(state, bound);
                 }
                 if (!safe) {
                     violations++;
@@ -96,7 +106,7 @@ final class CompactSearch implements AutoCloseable {
                         bad = id;
                     }
                 }
-                for (State target : next.get(state, bound)) {
+                for (State target : targets) {
                     long stored = Profile.now();
                     long added = store.add(target, id, model);
                     if (Profile.ON) {
@@ -126,7 +136,8 @@ final class CompactSearch implements AutoCloseable {
             previousRows = rows;
             previousConstraints = constraints;
             previousGraph = graph;
-            return new Outcome(store.size(), edges, violations, trace, false, store.collisions, store.footprint());
+            return new Outcome(store.size(), edges, violations, trace, false, store.collisions,
+                store.footprint(), batch == null ? 0 : batch.batches);
         }
     }
 
@@ -159,7 +170,7 @@ final class CompactSearch implements AutoCloseable {
             previousGraph = graph;
         }
         return new Outcome(previous.size(), -1, violations, trace(previous, bad, slots), true,
-            previous.collisions, previous.footprint());
+            previous.collisions, previous.footprint(), 0);
     }
 
     private static void writeState(BufferedWriter writer, Base64.Encoder base64, Model model, int id, State state)

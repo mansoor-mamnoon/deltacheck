@@ -61,6 +61,30 @@ Safe == x <= 65536
                 reference = graph
             self.assertEqual(graph, reference)
 
+    def test_ordered_parallel_expansion(self):
+        module = self.root / FIXTURE.name
+        module.write_text(r"""---- MODULE Fixture ----
+EXTENDS Naturals, TLC
+VARIABLE x, y
+Init == x \in 0..255 /\ y = 0
+Step == x' \in {x, (x+1) % 256} /\ y' = (y+1) % 32
+Next == Step
+Safe == y < 30
+====
+""")
+        serial = self.root / "serial"
+        self.sequence([module], graph=serial, compact=True, mode="full")
+        for interned in [False, True]:
+            output = self.root / "parallel"
+            row, = self.sequence([module], graph=output, compact=True, workers=4,
+                                 internedTables=interned, storeDir=self.root / "mapped")
+            self.assertEqual((row["states"], row["edges"], row["violations"]), (8192, 16384, 512))
+            self.assertGreater(row["parallel_batches"], 0)
+            self.assertEqual((output / "0.tsv").read_bytes(), (serial / "0.tsv").read_bytes())
+        module.write_text(module.read_text().replace("Step == ", 'Step == Assert(TRUE, "test") /\\ '))
+        row, = self.sequence([module], compact=True, workers=4)
+        self.assertEqual((row["workers"], row["parallel_batches"]), (1, 0))
+
     def test_recheck_trace(self):
         changed = self.root / FIXTURE.name
         changed.write_text(FIXTURE.read_text().replace("Safe == x < 3", "Safe == x < 2"))

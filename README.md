@@ -34,6 +34,14 @@ Compact search grows storage on demand, probes constrained targets once and
 streams graph exports during rechecks. The state limit applies to new admitted
 states, including initial states. Edges back to known states remain valid at the limit.
 
+For CPU-heavy compact searches, try `-Ddeltacheck.workers=6` (default 1).
+With certified actions, invariants and constraints, workers expand up to 32 states
+each per batch after the first 4,096 states. A coordinator commits results in BFS
+order. The `parallel_batches` field counts batches actually used. Narrow frontiers,
+uncertified models, profiling and persistent caches use serial evaluation. Memo entry
+budgets are divided among workers. Duplicated projections can cost time and memory,
+so try one worker for small models or workloads with high reuse.
+
 For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
 with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
 its buffer. A small identity cache skips repeated fingerprinting of the same

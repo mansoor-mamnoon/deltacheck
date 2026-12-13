@@ -20,7 +20,18 @@ public final class Sequence {
         }
         FP64.Init();
         var mode = Reuse.Mode.valueOf(args[0].toUpperCase(Locale.ROOT));
-        var cache = new Reuse(mode);
+        int workers = Integer.getInteger("deltacheck.workers", 1);
+        if (workers < 1 || workers > 64) {
+            throw new IllegalArgumentException("Expected 1 to 64 workers");
+        }
+        if (!Boolean.getBoolean("deltacheck.compact") || Profile.ON || System.getProperty("deltacheck.cacheDir") != null) {
+            workers = 1;
+        }
+        var caches = new Reuse[workers];
+        for (int w = 0; w < workers; w++) {
+            caches[w] = new Reuse(mode, workers);
+        }
+        var cache = caches[0];
         if (System.getProperty("deltacheck.cacheDir") != null) {
             cache.persistence = new PersistentTables(Path.of(System.getProperty("deltacheck.cacheDir")),
                 Toolchain.identity(), Long.getLong("deltacheck.cacheBytes", 4L << 30));
@@ -33,7 +44,7 @@ public final class Sequence {
         };
         Path graphs = args[1].equals("-") ? null : Files.createDirectories(Path.of(args[1]));
         var edits = new EditClassifier();
-        // Large state spaces: exact states stored serialized (optionally in memory-mapped files).
+        // Large state spaces: packed or serialized exact states (optionally in memory-mapped files).
         CompactSearch compact = null;
         if (Boolean.getBoolean("deltacheck.compact")) {
             if (repair != null && mode != Reuse.Mode.GRAPH && mode != Reuse.Mode.AUTO) {
@@ -74,8 +85,20 @@ public final class Sequence {
             long prepared = System.nanoTime();
             int index = (i - 2) / 2;
             if (compact != null) {
-                var outcome = compact.run(model, reuse, groups, reuse.constraints,
+                boolean parallel = workers > 1 && reuse.constraints != null
+                    && reuse.certifiedGroups == groups.size() && certificates.invariants() != null
+                    && groups.stream().allMatch(g -> g.rowVersion() != null);
+                var partitions = new Reuse.Revision[parallel ? workers : 1];
+                partitions[0] = reuse;
+                for (int w = 1; w < partitions.length; w++) {
+                    partitions[w] = caches[w].new Revision(model, groups);
+                }
+                prepared = System.nanoTime();
+                var outcome = compact.run(model, partitions, groups, reuse.constraints,
                     graphs == null ? null : graphs.resolve(index + ".tsv"));
+                for (int w = 1; w < partitions.length; w++) {
+                    reuse.addCounters(partitions[w]);
+                }
                 if (outcome.violations() > 0 && !Explore.validTrace(model, outcome.counterexample())) {
                     throw new IllegalStateException("Invalid counterexample");
                 }
@@ -86,16 +109,18 @@ public final class Sequence {
                     + "\"evaluations\":%d,\"hits\":%d,\"misses\":%d,\"groups\":%d,"
                     + "\"certified_groups\":%d,\"projected_groups\":%d,\"kept_groups\":%d,"
                     + "\"entries\":%d,\"dropped_entries\":%d,\"revived_groups\":%d,\"retained_states\":0,\"reused_rows\":0,"
-                    + "\"reused_graph\":%b,\"compact\":true,\"edges\":%d,\"collisions\":%d,\"store_bytes\":%d}%n",
+                    + "\"reused_graph\":%b,\"compact\":true,\"workers\":%d,\"parallel_batches\":%d,"
+                    + "\"edges\":%d,\"collisions\":%d,\"store_bytes\":%d}%n",
                     index, time(done - started), time(parsed - started), time(prepared - parsed),
                     time(done - prepared), outcome.states(), outcome.violations(), outcome.counterexample().size(),
                     reuse.evaluations, reuse.hits, reuse.misses, reuse.count(), reuse.certifiedGroups,
                     reuse.projectedGroups, reuse.keptGroups, reuse.entries, reuse.droppedEntries, reuse.revivedGroups,
-                    outcome.reusedGraph(), outcome.edges(), outcome.collisions(), outcome.footprint());
+                    outcome.reusedGraph(), partitions.length, outcome.batches(), outcome.edges(), outcome.collisions(), outcome.footprint());
                 cache.persist();
                 printPersistence(cache);
                 if (cache.internedValues() >= 0) {
-                    System.out.println("DC_INTERNED {\"values\":" + cache.internedValues() + "}");
+                    long values = java.util.Arrays.stream(caches).mapToLong(Reuse::internedValues).sum();
+                    System.out.println("DC_INTERNED {\"values\":" + values + "}");
                 }
                 printProfile();
                 System.out.println("DC_EDIT " + edits.classify(index, groups, certificates));

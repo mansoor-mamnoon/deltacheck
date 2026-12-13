@@ -43,7 +43,7 @@ final class Reuse {
     private final boolean resetMemo = Boolean.getBoolean("deltacheck.resetMemo");
     private final boolean contentAddressed = Boolean.parseBoolean(
         System.getProperty("deltacheck.contentAddressed", "true"));
-    private final long retiredBudget = Long.getLong("deltacheck.retiredEntries", 300_000L);
+    private final long retiredBudget;
     private Map<TableKey, Bucket> buckets = Map.of();
     private Map<String, TableKey> named = Map.of();
     /** Tables unused by the latest revision, oldest first, kept within an entry budget for reverts. */
@@ -68,9 +68,11 @@ final class Reuse {
         return interned ? pool.size() : -1;
     }
 
-    Reuse(Mode mode) {
+    Reuse(Mode mode, int partitions) {
         this.mode = mode;
-        capacity = mode == Mode.PROJECTED_BOUNDED ? 1_024 : Long.getLong("deltacheck.memoCapacity", 300_000L).intValue();
+        retiredBudget = Long.getLong("deltacheck.retiredEntries", 300_000L) / partitions;
+        capacity = (mode == Mode.PROJECTED_BOUNDED ? 1_024 : Integer.getInteger("deltacheck.memoCapacity", 300_000))
+            / partitions;
     }
 
     final class Revision implements Explore.Successors {
@@ -406,6 +408,16 @@ final class Reuse {
                 Profile.effect += System.nanoTime() - started;
             }
             return targets;
+        }
+
+        // Combine only per-entry and per-evaluation metrics after the last join.
+        // Certificates and group counts describe one revision, independent of partition count.
+        void addCounters(Revision other) {
+            entries += other.entries;
+            droppedEntries += other.droppedEntries;
+            hits += other.hits;
+            misses += other.misses;
+            evaluations += other.evaluations;
         }
 
         int count() {
