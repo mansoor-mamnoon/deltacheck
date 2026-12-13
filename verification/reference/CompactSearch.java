@@ -31,6 +31,7 @@ final class CompactSearch implements AutoCloseable {
     private final Path storeDirectory;
     private final boolean graphReuse;
     private CompactStore previous;
+    private List<String> previousSchema;
     private Set<State> previousRoots;
     private Map<String, Certificates.RowVersion> previousRows;
     private List<Certificates.Version> previousConstraints;
@@ -56,14 +57,14 @@ final class CompactSearch implements AutoCloseable {
             rows.put(group.name(), group.rowVersion());
         }
         if (graphReuse && previous != null && certified && roots.equals(previousRoots)
-                && rows.equals(previousRows) && Objects.equals(constraints, previousConstraints)) {
+                && model.schema.equals(previousSchema) && rows.equals(previousRows) && Objects.equals(constraints, previousConstraints)) {
             return recheck(model, graph);
         }
         if (previous != null) {
             previous.close();
+            previous = null;
         }
-        var store = new CompactStore(storeDirectory == null ? null
-            : storeDirectory.resolve("revision-" + System.nanoTime()));
+        var store = new CompactStore(storeDirectory);
         var base64 = Base64.getEncoder();
         int slots = model.schema.size();
         long edges = 0;
@@ -71,7 +72,7 @@ final class CompactSearch implements AutoCloseable {
         int violations = 0;
         try (BufferedWriter writer = graph == null ? null : Files.newBufferedWriter(graph)) {
             for (State root : roots) {
-                long added = store.add(root, -1);
+                long added = store.add(root, -1, model);
                 if (writer != null && (added >>> 32) == 1) {
                     writeState(writer, base64, model, (int) added, root);
                 }
@@ -96,26 +97,13 @@ final class CompactSearch implements AutoCloseable {
                     }
                 }
                 for (State target : next.get(state, bound)) {
-                    long added;
                     long stored = Profile.now();
-                    Explore.checkStateBudget(store.size());
-                    if (model.constrained) {
-                        int known = store.find(target);
-                        if (known >= 0) {
-                            added = known;
-                        } else if (model.admit(target)) {
-                            added = store.add(target, id);
-                        } else {
-                            if (Profile.ON) {
-                                Profile.store += System.nanoTime() - stored;
-                            }
-                            continue;
-                        }
-                    } else {
-                        added = store.add(target, id);
-                    }
+                    long added = store.add(target, id, model);
                     if (Profile.ON) {
                         Profile.store += System.nanoTime() - stored;
+                    }
+                    if (added < 0) {
+                        continue;
                     }
                     edges++;
                     if (writer != null) {
@@ -133,6 +121,7 @@ final class CompactSearch implements AutoCloseable {
                 }
             }
             previous = store;
+            previousSchema = model.schema;
             previousRoots = roots;
             previousRows = rows;
             previousConstraints = constraints;
@@ -146,7 +135,8 @@ final class CompactSearch implements AutoCloseable {
         int slots = model.schema.size();
         int bad = -1;
         int violations = 0;
-        for (int id = 0; id < previous.size(); id++) {
+        int toCheck = model.tool.getInvariants().length == 0 ? 0 : previous.size();
+        for (int id = 0; id < toCheck; id++) {
             if (!model.safe(model.bind(previous.get(id, slots)))) {
                 violations++;
                 if (bad < 0) {
@@ -155,8 +145,9 @@ final class CompactSearch implements AutoCloseable {
             }
         }
         if (graph != null) {
-            try (BufferedWriter writer = Files.newBufferedWriter(graph)) {
-                for (String line : Files.readAllLines(previousGraph, StandardCharsets.UTF_8)) {
+            try (var reader = Files.newBufferedReader(previousGraph);
+                 var writer = Files.newBufferedWriter(graph)) {
+                for (String line; (line = reader.readLine()) != null;) {
                     if (!line.startsWith("c\t")) {
                         writer.write(line + "\n");
                     }
@@ -197,6 +188,7 @@ final class CompactSearch implements AutoCloseable {
     @Override public void close() throws IOException {
         if (previous != null) {
             previous.close();
+            previous = null;
         }
     }
 }

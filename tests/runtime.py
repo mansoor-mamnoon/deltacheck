@@ -1,0 +1,58 @@
+"""Regression checks for storage boundaries and the no-export traversal."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+from oracle import CLASSPATH, ROOT, candidate_graph
+
+FIXTURE = ROOT / "specs/generated/fixture/Fixture.tla"
+
+
+class RuntimeTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+
+    def sequence(self, modules, *, graph="-", mode="auto", error=None, **flags):
+        cmd = ["java", "-Xmx256m", *(f"-Ddeltacheck.{k}={v}" for k, v in flags.items()),
+               "-cp", CLASSPATH, "deltacheck.Sequence", mode, graph,
+               *(p for module in modules for p in (module, FIXTURE.with_suffix(".cfg")))]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if error:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(error, result.stderr)
+            return
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        rows = [json.loads(r) for r in re.findall("^DC_SEQUENCE (.*)$", result.stdout, re.M)]
+        self.assertEqual(len(rows), len(modules))
+        return rows
+
+    def test_state_limit(self):
+        self.assertEqual(self.sequence([FIXTURE], compact=True, stateLimit=6)[0]["states"], 6)
+        for limit in [1, 5]:
+            self.sequence([FIXTURE], compact=True, stateLimit=limit,
+                          error=f"Reached state budget of {limit}")
+
+    def test_recheck_trace(self):
+        changed = self.root / FIXTURE.name
+        changed.write_text(FIXTURE.read_text().replace("Safe == x < 3", "Safe == x < 2"))
+        graphs = self.root / "graphs"
+        for options in [{}, dict(compact=True, storeDir=self.root / "mapped", graph=graphs)]:
+            for mode in ["auto", "graph"]:
+                rows = self.sequence([FIXTURE, changed, FIXTURE], mode=mode, **options)
+                self.assertEqual([r["reused_graph"] for r in rows], [False, True, True])
+                self.assertEqual([r["violations"] for r in rows], [0, 2, 0])
+                self.assertEqual([r["trace_length"] for r in rows], [0, 3, 0])
+                if options:
+                    exported = [candidate_graph(graphs / f"{i}.tsv") for i in range(3)]
+                    self.assertEqual([len(g[2]) for g in exported], [0, 3, 0])
+                    self.assertEqual(exported[0][:2], exported[1][:2])
+                    self.assertEqual(exported[0], exported[2])
+
+
+if __name__ == "__main__":
+    unittest.main()

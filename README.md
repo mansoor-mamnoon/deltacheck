@@ -21,6 +21,10 @@ With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree fo
 counterexamples and skip per-action adjacency storage. The graph reuse test still
 checks roots, schema, row certificates and constraints before rechecking invariants.
 
+Compact search now grows storage on demand, probes constrained targets once and
+streams graph exports during rechecks. The state limit applies to new admitted
+states, including initial states. Edges back to known states remain valid at the limit.
+
 For large memo tables use `-Ddeltacheck.internedTables=true`. Each table now starts
 with a 4 KiB chunk for small rows, grows on demand and decodes hits directly from
 its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
@@ -28,6 +32,7 @@ its buffer. Add `-Ddeltacheck.tableDir=.work/tables` for memory-mapped chunks.
 Compare the current build with that revision on Java 21 and Python 3.11.
 
     ./scripts/build.sh
+    python3 tests/runtime.py
     python3 experiments/compare_builds.py --output .work/perf/paired.jsonl
 
 The runner alternates fresh 3 GiB JVMs, reports median elapsed and search time plus

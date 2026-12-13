@@ -5,7 +5,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
-import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,14 +37,14 @@ import static deltacheck.Model.State;
 final class CompactStore implements AutoCloseable {
     private static final int CHUNK = 1 << 26;
     private final List<ByteBuffer> chunks = new ArrayList<>();
-    private final List<FileChannel> channels = new ArrayList<>();
     private final Path directory;
-    private int chunkUsed = CHUNK;
-    private long[] location = new long[1 << 16];
-    private int[] length = new int[1 << 16];
-    private long[] fingerprint = new long[1 << 16];
-    private int[] parent = new int[1 << 16];
-    private int[] table = new int[1 << 17];
+    private int chunkUsed;
+    private int chunkCapacity;
+    private long[] location = new long[1 << 10];
+    private int[] length = new int[1 << 10];
+    private long[] fingerprint = new long[1 << 10];
+    private int[] parent = new int[1 << 10];
+    private int[] table = new int[1 << 11];
     private int size;
     long collisions;
     long storedBytes;
@@ -89,10 +88,9 @@ final class CompactStore implements AutoCloseable {
     }
 
     private byte[] bytes(int id) {
-        var buffer = chunks.get((int) (location[id] >>> 32)).duplicate();
-        buffer.position((int) location[id]);
+        var buffer = chunks.get((int) (location[id] >>> 32));
         var result = new byte[length[id]];
-        buffer.get(result);
+        buffer.get((int) location[id], result);
         return result;
     }
 
@@ -109,27 +107,12 @@ final class CompactStore implements AutoCloseable {
         }
     }
 
-    /** The id of {@code state} if stored, or -1. */
-    int find(State state) {
-        long fp = fingerprint(state);
-        byte[] candidate = null;
-        int mask = table.length - 1;
-        for (int slot = (int) mix(fp) & mask; table[slot] >= 0; slot = (slot + 1) & mask) {
-            int id = table[slot];
-            if (fingerprint[id] == fp) {
-                if (candidate == null) {
-                    candidate = serialize(state);
-                }
-                if (Arrays.equals(candidate, bytes(id)) || get(id, state.values.length).equals(state)) {
-                    return id;
-                }
-            }
-        }
-        return -1;
-    }
-
-    /** Store {@code state} with {@code parentId} unless present; returns its id and whether it is new. */
-    long add(State state, int parentId) {
+    /**
+     * Return the id with bit 32 set for a new state or -1 for a rejected one.
+     * Roots have already passed the constraint check. On successor hits we know
+     * the target is admitted, so only check constraints after an exact miss.
+     */
+    long add(State state, int parentId, Model model) {
         long fp = fingerprint(state);
         byte[] candidate = null;
         int mask = table.length - 1;
@@ -147,6 +130,10 @@ final class CompactStore implements AutoCloseable {
                 sameFingerprint = true;
             }
         }
+        if (parentId >= 0 && model.constrained && !model.admit(state)) {
+            return -1;
+        }
+        Explore.checkStateBudget(size);
         if (sameFingerprint) {
             collisions++;
         }
@@ -168,13 +155,13 @@ final class CompactStore implements AutoCloseable {
     }
 
     private long append(byte[] bytes) {
-        if (chunkUsed + bytes.length > CHUNK) {
+        if (chunks.isEmpty() || bytes.length > chunkCapacity - chunkUsed) {
+            int next = Math.max(1 << 16, Math.min(CHUNK / 2, chunkCapacity) * 2);
+            chunkCapacity = Math.max(next, bytes.length);
             chunks.add(newChunk());
             chunkUsed = 0;
         }
-        var buffer = chunks.get(chunks.size() - 1).duplicate();
-        buffer.position(chunkUsed);
-        buffer.put(bytes);
+        chunks.getLast().put(chunkUsed, bytes);
         long at = ((long) (chunks.size() - 1) << 32) | chunkUsed;
         chunkUsed += bytes.length;
         return at;
@@ -182,15 +169,14 @@ final class CompactStore implements AutoCloseable {
 
     private ByteBuffer newChunk() {
         if (directory == null) {
-            return ByteBuffer.allocate(CHUNK);
+            return ByteBuffer.allocate(chunkCapacity);
         }
         try {
-            var path = directory.resolve("states-" + chunks.size() + ".bin");
-            var channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ,
-                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.DELETE_ON_CLOSE);
-            channels.add(channel);
-            MappedByteBuffer mapped = channel.map(FileChannel.MapMode.READ_WRITE, 0, CHUNK);
-            return mapped;
+            var path = Files.createTempFile(directory, "states-", ".bin");
+            try (var channel = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE,
+                    StandardOpenOption.DELETE_ON_CLOSE)) {
+                return channel.map(FileChannel.MapMode.READ_WRITE, 0, chunkCapacity);
+            }
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
@@ -232,11 +218,7 @@ final class CompactStore implements AutoCloseable {
         return location.length * (8L + 4 + 8 + 4) + table.length * 4L + storedBytes;
     }
 
-    @Override public void close() throws IOException {
-        for (var channel : channels) {
-            channel.close();
-        }
-        channels.clear();
+    @Override public void close() {
         chunks.clear();
     }
 }
