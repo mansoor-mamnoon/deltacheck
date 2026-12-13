@@ -24,6 +24,8 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     archive = ROOT / "results/mined"
     stock = json.loads((archive / "correctness.json").read_text())
+    # Long histories can exceed the single-revision smoke timeout on a laptop.
+    os.environ.setdefault("DELTACHECK_TIMEOUT", "900")
     os.environ["DELTACHECK_JAVA_OPTS"] = (
         f"-Ddeltacheck.workers={args.workers} -Ddeltacheck.compact=true -Ddeltacheck.internedTables=true")
     seen = set()

@@ -17,6 +17,7 @@ import tla2sany.semantic.ExprNode;
 import tla2sany.semantic.LetInNode;
 import tla2sany.semantic.ModuleNode;
 import tla2sany.semantic.OpApplNode;
+import tla2sany.semantic.OpArgNode;
 import tla2sany.semantic.OpDefNode;
 import tla2sany.semantic.SemanticNode;
 import tla2sany.semantic.SymbolNode;
@@ -205,20 +206,32 @@ final class Certificates {
      * text, like the root's, keyed by module name. Instances and inner modules stay rejected.
      */
     private boolean userModule(ModuleNode module, Path rootFile) {
+        Path candidate = localFile(module, rootFile);
+        if (candidate == null) {
+            return false;
+        }
+        try {
+            texts.put(module.getName().toString(), Files.readAllLines(candidate));
+        } catch (IOException | RuntimeException ex) {
+            return false;
+        }
+        userModules.add(module);
+        return true;
+    }
+
+    private Path localFile(ModuleNode module, Path rootFile) {
         String name = module.getName().toString();
         Path candidate = rootFile.toAbsolutePath().getParent().resolve(name + ".tla");
         var input = model.tool.getResolver().resolve(name + ".tla", true);
         try {
             if (!(input instanceof TLAFile resource) || resource.isLibraryModule()
                     || !Files.isSameFile(resource.toPath(), candidate)) {
-                return false;
+                return null;
             }
-            texts.put(name, Files.readAllLines(candidate));
+            return candidate;
         } catch (IOException | RuntimeException ex) {
-            return false;
+            return null;
         }
-        userModules.add(module);
-        return true;
     }
 
     private boolean user(ModuleNode module) {
@@ -267,6 +280,101 @@ final class Certificates {
             result.add(scan.version());
         }
         return List.copyOf(result);
+    }
+
+    /**
+     * Concurrent fresh evaluations need no read/copy proof or cross-revision
+     * identity. Check the reachable operator bodies for nonlocal effects only.
+     * This never authorizes a cache hit or changes a group certificate.
+     */
+    boolean parallelSafe(Path source) {
+        var cfg = model.tool.getModelConfig();
+        if (!overrides.isEmpty() || !cfg.getModOverrides().isEmpty() || !cfg.getModConstants().isEmpty()) {
+            return false;
+        }
+        // An uncertifiable configuration can have stopped module discovery early.
+        var modules = new HashSet<>(userModules);
+        for (var module : model.tool.getSpecProcessor().getModuleTbl().getModuleNodes()) {
+            if (!modules.contains(module) && !officialModule(module)) {
+                if (localFile(module, source) == null) {
+                    return false;
+                }
+                modules.add(module);
+            }
+        }
+        var scan = new Effects(modules);
+        if (!scan.operator(root.getOpDef(cfg.getNext()))) {
+            return false;
+        }
+        for (var names : List.of(cfg.getInvariants(), cfg.getConstraints())) {
+            for (int i = 0; i < names.size(); i++) {
+                if (!(names.elementAt(i) instanceof String name) || !scan.operator(root.getOpDef(name))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private final class Effects {
+        private final Set<ModuleNode> modules;
+        private final Set<OpDefNode> visited = new HashSet<>();
+
+        Effects(Set<ModuleNode> modules) {
+            this.modules = modules;
+        }
+
+        boolean operator(SymbolNode symbol) {
+            if (symbol == null) {
+                return false;
+            }
+            if (!(symbol instanceof OpDefNode def) || def.getKind() == BuiltInKind) {
+                return switch (symbol.getKind()) {
+                    case BuiltInKind, VariableDeclKind, FormalParamKind, BoundSymbolKind -> true;
+                    case ConstantDeclKind -> symbol.getArity() == 0;
+                    default -> false;
+                };
+            }
+            if (!visited.add(def)) {
+                return true;
+            }
+            ModuleNode origin = def.getOriginallyDefinedInModuleNode();
+            if (modules.contains(origin)) {
+                return def.getBody() != null && expression(def.getBody());
+            }
+            if (origin == null || !officialModule(origin)) {
+                return false;
+            }
+            return switch (origin.getName().toString()) {
+                case "TLC" -> PURE_TLC.contains(def.getName().toString());
+                case "TLCExt", "Json" -> false;
+                default -> true;
+            };
+        }
+
+        boolean expression(SemanticNode node) {
+            if (node == null) {
+                return false;
+            }
+            if (node instanceof LetInNode let) {
+                return Arrays.stream(let.getLets()).allMatch(this::operator) && expression(let.getBody());
+            }
+            // Formal operators are safe only because all actual operators are
+            // checked here and configuration substitutions are excluded.
+            if (node instanceof OpArgNode arg) {
+                return operator(arg.getOp());
+            }
+            if (node instanceof OpApplNode call) {
+                var bounds = call.getBdedQuantBounds();
+                return operator(call.getOperator())
+                    && (bounds == null || Arrays.stream(bounds).allMatch(this::expression))
+                    && Arrays.stream(call.getArgs()).allMatch(this::expression);
+            }
+            return switch (node.getKind()) {
+                case NumeralKind, StringKind, AtNodeKind -> true;
+                default -> false;
+            };
+        }
     }
 
     List<Group> groups() {

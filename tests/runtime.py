@@ -146,6 +146,27 @@ Safe == y < 30
         row, = self.sequence([module], compact=True, workers=4)
         self.assertEqual((row["workers"], row["parallel_batches"]), (1, 0))
 
+    def test_higher_order_fresh_evaluation(self):
+        module = self.root / FIXTURE.name
+        source = r"""---- MODULE Fixture ----
+EXTENDS Naturals, TLC
+VARIABLE x, y
+Init == x \in 0..127 /\ y = 0
+Apply(F(_), v) == F(v)
+Advance(v) == (v+1) % 64
+Step == UNCHANGED x /\ y' = Apply(Advance, y)
+Next == Step
+Safe == y < 64
+====
+"""
+        for effect in (False, True):
+            module.write_text(source.replace("(v+1) % 64",
+                              'IF Assert(TRUE, "test") THEN (v+1) % 64 ELSE v') if effect else source)
+            row, = self.sequence([module], compact=True, workers=4)
+            self.assertEqual((row["states"], row["edges"], row["violations"]), (8192, 8192, 0))
+            self.assertEqual((row["certified_groups"], row["hits"], row["evaluations"]), (0, 0, 8192))
+            self.assertEqual(row["parallel_batches"] > 0, not effect)
+
     def test_recheck_trace(self):
         changed = self.root / FIXTURE.name
         changed.write_text(FIXTURE.read_text().replace("Safe == x < 3", "Safe == x < 2"))

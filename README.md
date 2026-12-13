@@ -59,11 +59,14 @@ streams graph exports during rechecks. The state limit applies to new admitted
 states, including initial states. Edges back to known states remain valid at the limit.
 
 For CPU-heavy compact searches, try `-Ddeltacheck.workers=6` (default 1).
-With certified actions, invariants and constraints, workers expand up to 32 states
+Workers expand up to 32 states
 each per batch after the first 4,096 states. On graph reuse they evaluate revised
 invariants in batches of up to 256 states each without computing successors. A coordinator commits results in BFS
 order. The `parallel_batches` field counts batches actually used. Narrow frontiers,
-uncertified models, profiling and persistent caches use serial evaluation. Memo entry
+models with unknown effects, profiling and persistent caches use serial evaluation.
+When a reuse certificate is unavailable, a separate check follows the selected
+operators, including recursive calls and higher-order arguments. It permits concurrent
+fresh evaluation of pure definitions without granting reuse. Memo entry
 budgets are divided among workers. Duplicated projections can cost time and memory,
 so try one worker for small models or workloads with high reuse.
 

@@ -85,9 +85,9 @@ public final class Sequence {
             long prepared = System.nanoTime();
             int index = (i - 2) / 2;
             if (compact != null) {
-                boolean parallel = workers > 1 && reuse.constraints != null
+                boolean parallel = workers > 1 && ((reuse.constraints != null
                     && reuse.certifiedGroups == groups.size() && certificates.invariants() != null
-                    && groups.stream().allMatch(g -> g.rowVersion() != null);
+                    && groups.stream().allMatch(g -> g.rowVersion() != null)) || certificates.parallelSafe(source));
                 var partitions = new Reuse.Revision[parallel ? workers : 1];
                 partitions[0] = reuse;
                 for (int w = 1; w < partitions.length; w++) {
