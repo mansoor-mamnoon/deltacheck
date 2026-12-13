@@ -52,6 +52,11 @@ the heap before reaching the state limit.
 
 ### Measured performance
 
+Across all seven original workloads, single-worker `auto` with object storage
+achieved a [1.21× geometric mean speedup](results/performance/README.md#original-workloads-with-one-worker)
+over main. This comparison used three pairs per workload and covers one mode.
+The full original 630-run experiment has not been repeated on this branch.
+
 On a 16 GiB M2 Pro, the median wall time fell in all 15 tested protocol/backend
 combinations. Across three paired trials per combination, object mode ran
 1.04–1.72× as fast as the base and compact with interned tables ran 1.11–3.04×

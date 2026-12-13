@@ -44,6 +44,33 @@ To repeat in the project root, choose an unused output path.
     ./scripts/setup.sh
     python3 experiments/compare_builds.py --case ring-5 --case twophase-5 --case ab-4 --case flash --case mongo --workers 6 --output .work/perf/repeat.jsonl
 
+## Original workloads with one worker
+
+All seven workloads from [the original timing archive](../raw/timings.jsonl) ran
+in object mode with one worker, a 3 GiB heap and three paired trials per workload.
+The geometric mean of the seven median wall-time ratios was 1.21×. This measures
+`auto` on both builds. The archive's ten modes and nine repetitions per workload
+were a different experiment. These trials do not reproduce its 630 runs.
+
+| Workload | Base wall seconds | Candidate wall seconds | Speedup |
+| --- | ---: | ---: | ---: |
+| ab-3 | 0.530 | 0.492 | 1.08× |
+| ab-4 | 1.297 | 0.754 | 1.72× |
+| ring-4 | 0.625 | 0.608 | 1.03× |
+| ring-5 | 0.897 | 0.825 | 1.09× |
+| ring-history | 0.475 | 0.459 | 1.03× |
+| twophase-4 | 0.560 | 0.488 | 1.15× |
+| twophase-5 | 1.287 | 0.820 | 1.57× |
+
+Three workloads come from [the first measurements](protocols.jsonl) and four from
+[a follow-up session](original-auto.jsonl) on the same Mac with the same checker
+sources. The smallest differences may be noise. Whole-sequence timings can also hide
+slower individual edits. For example, outside these seven workloads, the FLASH object
+run improved from 582 to 561 ms, but its second revision's median `total_ms` rose
+from 102.7 to 111.7 ms.
+
+    python3 experiments/compare_builds.py --case ring-4 --case twophase-4 --case ab-3 --case ring-history --engine object --repeat 3 --output .work/perf/original-auto.jsonl
+
 ## Larger histories
 
 These are single pairs with a 6 GiB heap limit. Treat them as scale checks.
