@@ -58,7 +58,8 @@ combinations. Across three paired trials per combination, object mode ran
 as fast. The latter comparison includes six requested workers versus one on the
 base. For the MongoDB election pair, median peak RSS with interned tables fell
 from 3,087 to 949 MiB. These measurements cover the tested inputs and JVM settings.
-In separate single-pair scale checks, compact with interned tables took 9.32 s
+A separate single-pair check across all 12 single-worker object modes on TwoPhase
+showed 1.11–1.52× speedups. In single-pair scale checks, compact with interned tables took 9.32 s
 versus 49.99 s on TiDB and 13.92 s versus 49.55 s on SERVER-45853. See
 [all timings, raw runs and commands](results/performance/README.md).
 
@@ -113,6 +114,8 @@ frozen value. Fingerprint matches still require exact equality. Add `-Ddeltachec
   six workers where eligible.
 - Compact `auto` matched the archived counts and verdicts on 54 additional histories
   (224 revisions). Those replays checked counts and safety, without exporting graphs.
+- Separate JVMs with persistent caches passed 93 checks over 31 revisions in
+  `full`, `projected` and `auto`.
 - [Validation records](results/performance/validation.json) include the Java source
   tree ID, stock graph sizes and the per-revision replay results. The research tables
   below refer to the older engine and suite.

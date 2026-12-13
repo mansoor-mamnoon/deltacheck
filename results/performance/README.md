@@ -66,6 +66,32 @@ seconds of search time on the base. Peak RSS was similar for this pair. Parallel
 memo partitions can duplicate work. The first revision evaluated 1,361,790 actions
 on the candidate and 463,819 on the base.
 
+## Single-worker check across modes
+
+All 12 object modes ran the five TwoPhase revisions at scale 5. This is a single
+pair per mode with a 3 GiB heap limit, alternating which build ran first across
+modes. Each pair matched on state counts, violation counts and trace lengths.
+These samples are separate from the three-trial medians above.
+
+| Mode | Base wall seconds | Candidate wall seconds | Speedup |
+| --- | ---: | ---: | ---: |
+| `full` | 1.395 | 1.120 | 1.25× |
+| `fresh_exact` | 1.607 | 1.331 | 1.21× |
+| `exact` | 1.236 | 1.115 | 1.11× |
+| `fresh_projected` | 1.220 | 0.820 | 1.49× |
+| `projected` | 1.165 | 0.782 | 1.49× |
+| `projected_coarse` | 1.186 | 0.814 | 1.46× |
+| `projected_bounded` | 1.670 | 1.185 | 1.41× |
+| `rows` | 1.289 | 1.095 | 1.18× |
+| `repair` | 1.352 | 1.144 | 1.18× |
+| `combined` | 1.149 | 0.783 | 1.47× |
+| `graph` | 1.549 | 1.122 | 1.38× |
+| `auto` | 1.239 | 0.815 | 1.52× |
+
+[Raw mode checks](modes.jsonl). To repeat a single pair, replace `repair` with the desired mode.
+
+    python3 experiments/compare_builds.py --case twophase-5 --engine object --mode repair --repeat 1 --output .work/perf/repair.jsonl
+
 ## Scope
 
 These are local results on the workloads shown. The Java search intervals exclude
