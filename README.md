@@ -21,7 +21,14 @@ With graph export disabled (`-`), `auto` and `graph` keep the BFS parent tree fo
 counterexamples and skip per-action adjacency storage. The graph reuse test still
 checks roots, schema, row certificates and constraints before rechecking invariants.
 
-Compact search now grows storage on demand, probes constrained targets once and
+Compact search (`-Ddeltacheck.compact=true`) stores each state as two bytes per
+variable when its values fit in a per-search dictionary. After 65,536 distinct values,
+states with new values use TLC serialization. Set `-Ddeltacheck.packedValues=0` for
+serialization throughout or a smaller positive cap for high-cardinality models.
+`store_bytes` includes the index, per-state arrays and used payload. It excludes
+dictionary values, spare chunk capacity and memo tables. Use peak RSS for process memory.
+
+Compact search grows storage on demand, probes constrained targets once and
 streams graph exports during rechecks. The state limit applies to new admitted
 states, including initial states. Edges back to known states remain valid at the limit.
 
@@ -190,8 +197,7 @@ includes a negative control that exposes stale filtered adjacency. See
 ### Large workloads, persistence and baselines
 
 - **Compact exact store** (`-Ddeltacheck.compact=true`, optional `-Ddeltacheck.storeDir`). States
-  are stored serialized and indexed by TLC fingerprint, with exact comparison on every match,
-  so collisions are resolved rather than trusted. `-Ddeltacheck.memoCapacity` lifts the
+  use packed value IDs or serialized bytes with exact comparison on every index match. `-Ddeltacheck.memoCapacity` lifts the
   300,000-row memo default.
 - **Persistent store** (`-Ddeltacheck.cacheDir`, `-Ddeltacheck.cacheBytes`). Memo tables
   survive across JVM processes. Files are versioned and bound to the toolchain identity,

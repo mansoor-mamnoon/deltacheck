@@ -37,6 +37,30 @@ class RuntimeTests(unittest.TestCase):
             self.sequence([FIXTURE], compact=True, stateLimit=limit,
                           error=f"Reached state budget of {limit}")
 
+    def test_dictionary_exhaustion(self):
+        # Fill every unsigned 16-bit ID, spill one value to serialization, then
+        # find both packed and serialized duplicates after index and chunk growth.
+        module = self.root / FIXTURE.name
+        module.write_text("""---- MODULE Fixture ----
+EXTENDS Naturals
+VARIABLE x
+Init == x = 0
+Next == x' = (x+1) % 65537 \/ x' = x
+Safe == x <= 65536
+====
+""")
+        row, = self.sequence([module], mode="full", compact=True, storeDir=self.root / "mapped")
+        self.assertEqual((row["states"], row["edges"], row["violations"]), (65537, 131074, 0))
+
+    def test_mixed_storage(self):
+        for limit in (0, 2, 65536):
+            graphs = self.root / str(limit)
+            self.sequence([FIXTURE], compact=True, packedValues=limit, graph=graphs)
+            graph = candidate_graph(graphs / "0.tsv")
+            if limit == 0:
+                reference = graph
+            self.assertEqual(graph, reference)
+
     def test_recheck_trace(self):
         changed = self.root / FIXTURE.name
         changed.write_text(FIXTURE.read_text().replace("Safe == x < 3", "Safe == x < 2"))

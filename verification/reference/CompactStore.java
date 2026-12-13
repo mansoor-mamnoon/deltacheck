@@ -24,17 +24,20 @@ import static deltacheck.Model.State;
  * An exact set of reached states with breadth-first ids, for state spaces too large to keep as
  * live TLC values.
  *
- * <p>Each state is stored once as its TLC serialization in large byte chunks, which are heap
- * arrays or, with a directory, memory-mapped files that the operating system pages to disk. An
- * open-addressing index maps TLC's representation-independent 64-bit fingerprint to ids. A
- * fingerprint match is never trusted: the stored state is compared with the candidate by its
- * bytes and, if those differ, by deserializing it and comparing TLC values. Two distinct states
- * with equal fingerprints therefore both get ids (and are counted in {@link #collisions}).
+ * <p>Store tuples of exact value ids while a bounded dictionary can represent them.
+ * A tuple containing a value outside the full dictionary uses TLC serialization instead.
+ * This choice is stable: ids are never evicted, and once full the dictionary never admits
+ * another value. Equal states therefore always take the same path. The index compares
+ * every id on packed hits and the bytes or decoded values on serialized hits.
  *
  * <p>Ids are assigned in insertion order, so a breadth-first search uses the id order as its
  * queue. Parents are kept as ids for counterexample traces.
  */
 final class CompactStore implements AutoCloseable {
+    private static final int PACKED = -1;
+    private final int limit = Math.clamp(Integer.getInteger("deltacheck.packedValues", 65536), 0, 65536);
+    private final ValuePool dictionary = limit == 0 ? null : new ValuePool();
+    private char[] ids;
     private static final int CHUNK = 1 << 26;
     private final List<ByteBuffer> chunks = new ArrayList<>();
     private final Path directory;
@@ -95,6 +98,15 @@ final class CompactStore implements AutoCloseable {
     }
 
     State get(int id, int slots) {
+        if (length[id] == PACKED) {
+            var buffer = chunks.get((int) (location[id] >>> 32));
+            int offset = (int) location[id];
+            Value[] values = new Value[slots];
+            for (int i = 0; i < slots; i++) {
+                values[i] = dictionary.get(buffer.getChar(offset + 2 * i));
+            }
+            return new State(values);
+        }
         try {
             var in = new ValueInputStream(new ByteArrayInputStream(bytes(id)));
             var values = new Value[slots];
@@ -107,13 +119,52 @@ final class CompactStore implements AutoCloseable {
         }
     }
 
+    // One schema per store. Reuse the probe buffer, copying it only on insertion.
+    private boolean encode(State state) {
+        if (dictionary == null) {
+            return false;
+        }
+        if (ids == null) {
+            ids = new char[state.values.length];
+        }
+        for (int i = 0; i < ids.length; i++) {
+            int id = dictionary.intern(state.values[i], limit);
+            if (id < 0) {
+                return false;
+            }
+            ids[i] = (char) id;
+        }
+        return true;
+    }
+
+    private long packedHash() {
+        long h = 0x9E3779B97F4A7C15L;
+        for (char id : ids) {
+            h = (h ^ id) * 0xff51afd7ed558ccdL;
+            h ^= h >>> 29;
+        }
+        return h;
+    }
+
+    private boolean matches(int id) {
+        var buffer = chunks.get((int) (location[id] >>> 32));
+        int offset = (int) location[id];
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i] != buffer.getChar(offset + 2 * i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * Return the id with bit 32 set for a new state or -1 for a rejected one.
      * Roots have already passed the constraint check. On successor hits we know
      * the target is admitted, so only check constraints after an exact miss.
      */
     long add(State state, int parentId, Model model) {
-        long fp = fingerprint(state);
+        boolean packed = encode(state);
+        long fp = packed ? packedHash() : fingerprint(state);
         byte[] candidate = null;
         int mask = table.length - 1;
         int slot = (int) mix(fp) & mask;
@@ -121,11 +172,17 @@ final class CompactStore implements AutoCloseable {
         for (; table[slot] >= 0; slot = (slot + 1) & mask) {
             int id = table[slot];
             if (fingerprint[id] == fp) {
-                if (candidate == null) {
-                    candidate = serialize(state);
-                }
-                if (Arrays.equals(candidate, bytes(id)) || get(id, state.values.length).equals(state)) {
-                    return id;
+                if (packed && length[id] == PACKED) {
+                    if (matches(id)) {
+                        return id;
+                    }
+                } else if (!packed && length[id] != PACKED) {
+                    if (candidate == null) {
+                        candidate = serialize(state);
+                    }
+                    if (Arrays.equals(candidate, bytes(id)) || get(id, state.values.length).equals(state)) {
+                        return id;
+                    }
                 }
                 sameFingerprint = true;
             }
@@ -137,17 +194,16 @@ final class CompactStore implements AutoCloseable {
         if (sameFingerprint) {
             collisions++;
         }
-        if (candidate == null) {
+        if (!packed && candidate == null) {
             candidate = serialize(state);
         }
         int id = size++;
         ensureCapacity(size);
         location[id] = append(candidate);
-        length[id] = candidate.length;
+        length[id] = packed ? PACKED : candidate.length;
         fingerprint[id] = fp;
         parent[id] = parentId;
         table[slot] = id;
-        storedBytes += candidate.length;
         if (size * 2L > table.length) {
             rehash();
         }
@@ -155,15 +211,24 @@ final class CompactStore implements AutoCloseable {
     }
 
     private long append(byte[] bytes) {
-        if (chunks.isEmpty() || bytes.length > chunkCapacity - chunkUsed) {
+        int count = bytes == null ? ids.length * 2 : bytes.length;
+        if (chunks.isEmpty() || count > chunkCapacity - chunkUsed) {
             int next = Math.max(1 << 16, Math.min(CHUNK / 2, chunkCapacity) * 2);
-            chunkCapacity = Math.max(next, bytes.length);
+            chunkCapacity = Math.max(next, count);
             chunks.add(newChunk());
             chunkUsed = 0;
         }
-        chunks.getLast().put(chunkUsed, bytes);
+        var buffer = chunks.getLast();
+        if (bytes == null) {
+            for (int i = 0; i < ids.length; i++) {
+                buffer.putChar(chunkUsed + 2 * i, ids[i]);
+            }
+        } else {
+            buffer.put(chunkUsed, bytes);
+        }
         long at = ((long) (chunks.size() - 1) << 32) | chunkUsed;
-        chunkUsed += bytes.length;
+        chunkUsed += count;
+        storedBytes += count;
         return at;
     }
 
@@ -213,7 +278,7 @@ final class CompactStore implements AutoCloseable {
         return x;
     }
 
-    /** Approximate resident bytes: per-state arrays, index and stored states. */
+    /** Index and payload bytes, excluding dictionary values and unused chunk space. */
     long footprint() {
         return location.length * (8L + 4 + 8 + 4) + table.length * 4L + storedBytes;
     }
