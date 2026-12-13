@@ -70,6 +70,49 @@ final class FiniteValues {
         };
     }
 
+    // Called only for TLC-equal frozen values. Operators such as ToString
+    // can distinguish nested intervals from enumerated sets, for example.
+    static boolean sameRepresentation(Value a, Value b) {
+        if (a == b) {
+            return true;
+        }
+        if (a.getClass() != b.getClass()) {
+            return false;
+        }
+        return switch (a) {
+            case IntervalValue x -> x.low == ((IntervalValue) b).low && x.high == ((IntervalValue) b).high;
+            case TupleValue x -> sameRepresentation(x.elems, ((TupleValue) b).elems);
+            case RecordValue x -> sameRepresentation(x.values, ((RecordValue) b).values);
+            case FcnRcdValue x -> {
+                var y = (FcnRcdValue) b;
+                yield (x.intv == null ? y.intv == null && sameRepresentation(x.domain, y.domain)
+                    : y.intv != null && sameRepresentation(x.intv, y.intv))
+                    && sameRepresentation(x.values, y.values);
+            }
+            case SetEnumValue x -> {
+                var y = (SetEnumValue) b;
+                for (int i = 0; i < x.elems.size(); i++) {
+                    if (!sameRepresentation(x.elems.elementAt(i), y.elems.elementAt(i))) {
+                        yield false;
+                    }
+                }
+                yield true;
+            }
+            default -> true;
+        };
+    }
+
+    private static boolean sameRepresentation(Value[] a, Value[] b) {
+        if (a != b) {
+            for (int i = 0; i < a.length; i++) {
+                if (!sameRepresentation(a[i], b[i])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static Value[] freeze(Value[] source) {
         Value[] result = source;
         for (int i = 0; i < source.length; i++) {

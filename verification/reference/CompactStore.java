@@ -26,9 +26,8 @@ import static deltacheck.Model.State;
  *
  * <p>Store tuples of exact value ids while a bounded dictionary can represent them.
  * A tuple containing a value outside the full dictionary uses TLC serialization instead.
- * This choice is stable: ids are never evicted, and once full the dictionary never admits
- * another value. Equal states therefore always take the same path. The index compares
- * every id on packed hits and the bytes or decoded values on serialized hits.
+ * Equal values can have different printed representations. Both encodings use the same
+ * semantic hash and fall back to exact TLC equality when ids or serialized bytes differ.
  *
  * <p>Ids are assigned in insertion order, so a breadth-first search uses the id order as its
  * queue. Parents are kept as ids for counterexample traces.
@@ -66,14 +65,6 @@ final class CompactStore implements AutoCloseable {
 
     int parent(int id) {
         return parent[id];
-    }
-
-    static long fingerprint(State state) {
-        long fp = FP64.New();
-        for (Value value : state.values) {
-            fp = value.fingerPrint(fp);
-        }
-        return fp;
     }
 
     static byte[] serialize(State state) {
@@ -137,10 +128,11 @@ final class CompactStore implements AutoCloseable {
         return true;
     }
 
-    private long packedHash() {
+    private long fingerprint(State state, boolean packed) {
         long h = 0x9E3779B97F4A7C15L;
-        for (char id : ids) {
-            h = (h ^ id) * 0xff51afd7ed558ccdL;
+        for (int i = 0; i < state.values.length; i++) {
+            long fp = packed ? dictionary.fingerprint(ids[i]) : state.values[i].fingerPrint(FP64.New());
+            h = (h ^ fp) * 0xff51afd7ed558ccdL;
             h ^= h >>> 29;
         }
         return h;
@@ -164,7 +156,7 @@ final class CompactStore implements AutoCloseable {
      */
     long add(State state, int parentId, Model model) {
         boolean packed = encode(state);
-        long fp = packed ? packedHash() : fingerprint(state);
+        long fp = fingerprint(state, packed);
         byte[] candidate = null;
         int mask = table.length - 1;
         int slot = (int) mix(fp) & mask;
@@ -180,9 +172,12 @@ final class CompactStore implements AutoCloseable {
                     if (candidate == null) {
                         candidate = serialize(state);
                     }
-                    if (Arrays.equals(candidate, bytes(id)) || get(id, state.values.length).equals(state)) {
+                    if (Arrays.equals(candidate, bytes(id))) {
                         return id;
                     }
+                }
+                if (get(id, state.values.length).equals(state)) {
+                    return id;
                 }
                 sameFingerprint = true;
             }

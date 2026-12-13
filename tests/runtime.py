@@ -52,6 +52,36 @@ Safe == x <= 65536
         row, = self.sequence([module], mode="full", compact=True, storeDir=self.root / "mapped")
         self.assertEqual((row["states"], row["edges"], row["violations"]), (65537, 131074, 0))
 
+    def test_equal_representations(self):
+        # Equal sets can print differently, even inside tuples. Keep the first
+        # state's spelling but deduplicate its alternative across the spill boundary.
+        module = self.root / FIXTURE.name
+        module.write_text(r"""---- MODULE Fixture ----
+EXTENDS Naturals, TLC
+VARIABLE a, b, c
+Init == a = <<1..2>> /\ b = <<{1, 2}>> /\ c = 0
+Step == UNCHANGED <<a,b>> /\ c' = IF ToString(a) = ToString(b) THEN 1 ELSE 2
+Alias == a' = b /\ UNCHANGED <<b,c>>
+Next == Step \/ Alias
+Safe == c # 1
+====
+""")
+        for limit in (0, 1, 3, 65536):
+            row, = self.sequence([module], compact=True, packedValues=limit, internedTables=True)
+            self.assertEqual((row["states"], row["violations"]), (2, 0))
+
+        module.write_text(r"""---- MODULE Fixture ----
+EXTENDS Naturals
+VARIABLE a
+Init == a = 1..2
+Next == a' = {1,2}
+Safe == 1 \in a
+====
+""")
+        for limit in (1, 2):
+            row, = self.sequence([module], compact=True, packedValues=limit)
+            self.assertEqual((row["states"], row["edges"]), (1, 1))
+
     def test_mixed_storage(self):
         for limit in (0, 2, 65536):
             graphs = self.root / str(limit)

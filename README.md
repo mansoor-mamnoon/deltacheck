@@ -50,7 +50,9 @@ variable when its values fit in a per-search dictionary. After 65,536 distinct v
 states with new values use TLC serialization. Set `-Ddeltacheck.packedValues=0` for
 serialization throughout or a smaller positive cap for high-cardinality models.
 `store_bytes` includes the index, per-state arrays and used payload. It excludes
-dictionary values, spare chunk capacity and memo tables. Use peak RSS for process memory.
+dictionary values, spare chunk capacity and memo tables. Stored values preserve
+representations visible to `ToString`. When IDs or encodings differ, the state
+index still uses TLC equality to resolve matching fingerprints. Use peak RSS for process memory.
 
 Compact search grows storage on demand, probes constrained targets once and
 streams graph exports during rechecks. The state limit applies to new admitted

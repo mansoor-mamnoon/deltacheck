@@ -7,7 +7,7 @@ import tlc2.value.impl.Value;
 
 /**
  * Stable ids for frozen TLC values. A fingerprint only locates candidates, and
- * identity or TLC equality decides membership. A small direct cache avoids
+ * equality and representation decide membership. A small direct cache avoids
  * fingerprinting the same unchanged tree across actions and successive rows.
  * Like the stores that own it, this pool is confined to a single traversal thread.
  */
@@ -25,6 +25,10 @@ final class ValuePool {
 
     Value get(int id) {
         return values[id];
+    }
+
+    long fingerprint(int id) {
+        return fingerprints[id];
     }
 
     int find(Value value) {
@@ -46,7 +50,8 @@ final class ValuePool {
         int slot = locate(fp);
         while (index[slot] != 0) {
             int id = index[slot] - 1;
-            if (fingerprints[id] == fp && (values[id] == value || value.equals(values[id]))) {
+            if (fingerprints[id] == fp && (values[id] == value
+                    || value.equals(values[id]) && FiniteValues.sameRepresentation(value, values[id]))) {
                 recent[cacheSlot] = id + 1;
                 return id;
             }

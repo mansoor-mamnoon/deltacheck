@@ -26,8 +26,8 @@ import static deltacheck.Model.State;
  * value trees (-Ddeltacheck.internedTables=true).
  *
  * <p>Every value that occurs in a key or a row is interned once in a {@link ValuePool} pool, which
- * uses TLC fingerprints and {@code Value.equals}, so two keys get the
- * same ids exactly when the object tables would consider them equal. An entry is stored as one
+ * requires TLC equality and matching representation. This can conservatively
+ * miss on different representations of equal values. An entry is stored as one
  * record of ints {@code [keyLength, key..., rowLength, row...]} in large int chunks (heap arrays,
  * or memory-mapped files with -Ddeltacheck.tableDir) and indexed by open addressing on a 64-bit
  * hash of the key ids. A hash match is confirmed by comparing every key id, so lookups are exact.
